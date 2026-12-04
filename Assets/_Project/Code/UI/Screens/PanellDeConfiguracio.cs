@@ -6,9 +6,11 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // El panell de configuració. De moment, l'idioma (un desplegable amb els
-    // idiomes escrits en el seu propi idioma; es nota a l'acte i es recorda)
-    // i restaurar les compres, que Apple exigeix.
+    // El panell de configuració: l'idioma (un desplegable amb els idiomes
+    // escrits en el seu propi idioma; es nota a l'acte i es recorda), el
+    // volum, restaurar les compres (Apple ho exigeix), la política de
+    // privacitat, els crèdits i la versió. Reiniciar la partida és un
+    // BotoDeReiniciar dins del panell.
     public class PanellDeConfiguracio : MonoBehaviour
     {
         public static PanellDeConfiguracio Instancia { get; private set; }
@@ -34,6 +36,17 @@ namespace IdleFrogs.UI
         [Tooltip("Opcional: \"Compres restaurades: 1\"")]
         [SerializeField] private TMP_Text textRestaurar;
 
+        [Header("Privacitat i crèdits")]
+        [Tooltip("La web de la política de privacitat (les botigues l'exigeixen)")]
+        [SerializeField] private string urlDePrivacitat = "https://";
+        [SerializeField] private Button botoPrivacitat;
+        [SerializeField] private Button botoCredits;
+        [Tooltip("El que s'obre amb Crèdits (amb el seu text i un botó per tancar)")]
+        [SerializeField] private GameObject panellDeCredits;
+        [SerializeField] private Button botoTancarCredits;
+        [Tooltip("Opcional: \"Versió 1.0\"")]
+        [SerializeField] private TMP_Text textVersio;
+
         private void Awake()
         {
             if (Instancia != null && Instancia != this)
@@ -55,6 +68,14 @@ namespace IdleFrogs.UI
             }
 
             if (botoRestaurar != null) botoRestaurar.onClick.AddListener(Restaurar);
+            if (botoPrivacitat != null) botoPrivacitat.onClick.AddListener(() =>
+            {
+                if (!string.IsNullOrEmpty(urlDePrivacitat) && urlDePrivacitat != "https://") Application.OpenURL(urlDePrivacitat);
+                else Debug.LogWarning("PanellDeConfiguracio: falta la URL de la política de privacitat");
+            });
+            if (botoCredits != null) botoCredits.onClick.AddListener(() => MostrarCredits(true));
+            if (botoTancarCredits != null) botoTancarCredits.onClick.AddListener(() => MostrarCredits(false));
+            if (panellDeCredits != null) panellDeCredits.SetActive(false);
             if (volumMusica != null)
                 volumMusica.onValueChanged.AddListener(v => { if (GestorDAudio.Instancia != null) GestorDAudio.Instancia.CanviarVolumDeLaMusica(v); });
             if (volumEfectes != null)
@@ -88,8 +109,18 @@ namespace IdleFrogs.UI
             }
 
             if (desplegableDIdioma != null) desplegableDIdioma.SetValueWithoutNotify((int)Textos.Actual);
+            if (textVersio != null) textVersio.text = Textos.F("config.versio", Application.version);
+            if (panellDeCredits != null) panellDeCredits.SetActive(false);
             if (arrel != null && !arrel.activeSelf) GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) arrel.SetActive(true);
+        }
+
+        private void MostrarCredits(bool si)
+        {
+            if (panellDeCredits == null) return;
+            GestorDAudio.Sonar(si ? So.Obrir : So.Tancar);
+            panellDeCredits.SetActive(si);
+            if (si) panellDeCredits.transform.SetAsLastSibling();
         }
 
         public void Tancar()

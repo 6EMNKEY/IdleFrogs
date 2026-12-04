@@ -299,6 +299,11 @@ namespace IdleFrogs.Game
             ["rec.pase"] = new[] { "{0}{1} every day for {2} days", "{0}{1} cada día durante {2} días", "{0}{1} cada dia durant {2} dies" },
             ["config.musica"]         = new[] { "Music",                    "Música",                     "Música" },
             ["config.efectes"]        = new[] { "Sound effects",            "Efectos de sonido",          "Efectes de so" },
+            ["config.privacitat"] = new[] { "Privacy policy", "Política de privacidad", "Política de privacitat" },
+            ["config.credits"] = new[] { "Credits", "Créditos", "Crèdits" },
+            ["config.credits_text"] = new[] { "idleFrogs\n\nMade by the idleFrogs team\n\nThanks for playing!", "idleFrogs\n\nHecho por el equipo de idleFrogs\n\n¡Gracias por jugar!", "idleFrogs\n\nFet per l'equip d'idleFrogs\n\nGràcies per jugar!" },
+            ["config.versio"] = new[] { "Version {0}", "Versión {0}", "Versió {0}" },
+            ["config.so"] = new[] { "Sound", "Sonido", "So" },
             ["config.restaurar"] = new[] { "Restore purchases", "Restaurar compras", "Restaurar compres" },
             ["config.restaurats"] = new[] { "Purchases restored: {0}", "Compras restauradas: {0}", "Compres restaurades: {0}" },
 
