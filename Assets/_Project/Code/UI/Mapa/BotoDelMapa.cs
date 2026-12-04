@@ -30,11 +30,27 @@ namespace IdleFrogs.UI
 
         private void OnDisable() => Textos.EnCanviDIdioma -= Refrescar;
 
+        private PuntDAvis _avis;
+
+        // El punt vermell: a la botiga, si hi ha alguna cosa gratis per recollir.
+        // Sense un punt posat a mà, se'n fa un (PuntDAvis).
         private void Update()
         {
-            if (puntDAvis == null) return;
             bool avis = accio == AccioDelMapa.Botiga && GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.HiHaGratisPerRecollir;
-            if (puntDAvis.activeSelf != avis) puntDAvis.SetActive(avis);
+            if (puntDAvis != null)
+            {
+                if (puntDAvis.activeSelf != avis) puntDAvis.SetActive(avis);
+                return;
+            }
+            if (_avis == null) _avis = PuntDAvisDe(gameObject);
+            _avis.Mostrar(avis);
+        }
+
+        // El d'aquest objecte, o un de nou (sense ?? : amb objectes de Unity no és fiable).
+        public static PuntDAvis PuntDAvisDe(GameObject go)
+        {
+            PuntDAvis p = go.GetComponent<PuntDAvis>();
+            return p != null ? p : go.AddComponent<PuntDAvis>();
         }
 
         private void Tocar()

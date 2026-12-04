@@ -17,11 +17,27 @@ namespace IdleFrogs.UI
         [SerializeField] private UnitatMillorable unitat;
 
         private TMP_Text _textNivell;
+        private PuntDAvis _avis;
+        private float _rellotge;
 
         private void Awake()
         {
             if (unitat == null) unitat = GetComponentInParent<UnitatMillorable>();
             _textNivell = GetComponentInChildren<TMP_Text>();
+            _avis = GetComponent<PuntDAvis>();
+            if (_avis == null) _avis = gameObject.AddComponent<PuntDAvis>();
+        }
+
+        // El punt vermell: si ja es pot pagar com a mínim un nivell.
+        private void Update()
+        {
+            _rellotge -= Time.unscaledDeltaTime;
+            if (_rellotge > 0f) return;
+            _rellotge = 0.25f;
+            CurrencyManager c = CurrencyManager.Instancia;
+            bool pot = unitat != null && c != null && unitat.EstaComprat && unitat.Nivell < unitat.NivellMaxim &&
+                       c.doblersActuals >= unitat.CostDeMillora(1);
+            _avis.Mostrar(pot);
         }
 
         private void Start()

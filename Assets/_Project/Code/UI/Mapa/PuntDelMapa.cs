@@ -53,7 +53,15 @@ namespace IdleFrogs.UI
             if (textNom != null) textNom.text = Textos.T(ClauDelNom(accio));
 
             bool avis = accio == AccioDelMapa.Botiga && GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.HiHaGratisPerRecollir;
-            if (puntDAvis != null && puntDAvis.activeSelf != avis) puntDAvis.SetActive(avis);
+            if (puntDAvis != null)
+            {
+                if (puntDAvis.activeSelf != avis) puntDAvis.SetActive(avis);
+            }
+            else if (avis || GetComponent<PuntDAvis>() != null)
+            {
+                // Sense un punt posat a mà, se'n fa un (PuntDAvis).
+                BotoDelMapa.PuntDAvisDe(gameObject).Mostrar(avis);
+            }
         }
     }
 }

@@ -349,6 +349,21 @@ namespace IdleFrogs.Game
             return total;
         }
 
+        // Si algun territori obert ha guanyat prou per valer la pena anar-ho a
+        // recollir: almenys aquesta fracció del que té el seu país (el punt
+        // vermell del botó del mapa).
+        public bool HiHaGuanysPerRecollir(double fraccioDeLaCartera)
+        {
+            if (_dades?.zones == null) return false;
+            for (int z = 0; z < _dades.zones.Length; z++)
+            {
+                if (!_dades.TeZona(z) || !EsObert(z)) continue;
+                double guanys = GuanysPendents(z);
+                if (guanys > 0 && guanys >= DoblersDelPais(Territoris.PaisDe(z)) * fraccioDeLaCartera) return true;
+            }
+            return false;
+        }
+
         // Ho passa a la cartera d'aquell país i torna a comptar des d'ara.
         // Torna el que s'ha recollit.
         public double RecollirDeLaZona(int z)
