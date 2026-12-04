@@ -48,7 +48,7 @@ namespace IdleFrogs.Game
         [Tooltip("Una comanda simultània més cada tants pantans comprats")]
         [Min(1)] public int pantansPerComandaMes = 4;
         [Min(1)] public int comandesMaximes = 6;
-        [Tooltip("El que tarda a arribar una comanda nova després de servir-ne una")]
+        [Tooltip("El que tarda a omplir-se un lloc de comanda nou (en desbloquejar-ne més). Després de servir-ne una, la següent arriba de seguida")]
         [Min(0)] public float segonsPerNovaComanda = 45;
         [Tooltip("El que tarda a arribar-ne una de nova després de rebutjar-ne una")]
         [Min(0)] public float segonsDespresDeRebutjar = 120;

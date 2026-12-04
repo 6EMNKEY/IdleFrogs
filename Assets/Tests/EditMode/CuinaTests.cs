@@ -199,5 +199,15 @@ namespace IdleFrogs.Tests.EditMode
             Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara.AddSeconds(45), 45, new Random(1)));
             Assert.IsTrue(d.comandes[1].activa);
         }
+
+        [Test]
+        public void UnLlocBuitSenseEsperaSOmpleAlMoment()
+        {
+            // Així queda un lloc després de servir la comanda.
+            var d = new DadesDeCuina();
+            d.comandes.Add(new ComandaGuardada { activa = false, properaUtc = 0 });
+            Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1)));
+            Assert.IsTrue(d.comandes[0].activa);
+        }
     }
 }

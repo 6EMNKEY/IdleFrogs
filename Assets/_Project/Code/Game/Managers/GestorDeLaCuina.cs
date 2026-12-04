@@ -243,7 +243,13 @@ namespace IdleFrogs.Game
             ModelDeCuina.Servir(_dades, c);
             CurrencyManager.Instancia.AfegirDoblers(diners);
             EnComandaServida?.Invoke(diners, c);
-            Buidar(c, Config.segonsPerNovaComanda);
+            // Servida, el client següent arriba de seguida (rebutjar-la sí que fa esperar).
+            c.activa = false;
+            c.linies.Clear();
+            c.properaUtc = 0;
+            Tick();
+            Desar();
+            EnCanvi?.Invoke();
             return diners;
         }
 
