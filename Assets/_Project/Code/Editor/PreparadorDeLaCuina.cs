@@ -301,6 +301,7 @@ namespace IdleFrogs.EditorTools
             Localitzat(Text("MesDiners", c, 0.04f, 0.79f, 0.49f, 0.875f, "More money", LletraPetita, Vora, TextAlignmentOptions.Left), "panta.mes_diners");
             Localitzat(Text("MesIngredients", c, 0.51f, 0.79f, 0.96f, 0.875f, "More ingredients", LletraPetita, Vora, TextAlignmentOptions.Right), "panta.mes_ingredients");
             Slider slider = Barra("Control", c, 0.05f, 0.705f, 0.95f, 0.785f);
+            Trams(slider);
             TMP_Text diners = Text("TextDiners", c, 0.04f, 0.6f, 0.5f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Left);
             TMP_Text ingr = Text("TextIngredients", c, 0.5f, 0.6f, 0.96f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Right);
 
@@ -693,6 +694,25 @@ namespace IdleFrogs.EditorTools
             Assignar(c, "icona", icona);
             Assignar(c, "text", text);
             return c;
+        }
+
+        // Una marca a cada tram del control (0, 0,25, 0,5, 0,75, 1), sota la bola.
+        private static void Trams(Slider s)
+        {
+            s.minValue = 0;
+            s.maxValue = ModelDeCuina.TramsDelControl;
+            s.wholeNumbers = true;
+            s.value = ModelDeCuina.TramsDelControl / 2;
+            if (s.handleRect == null) return;
+            var zona = (RectTransform)s.handleRect.parent;
+            for (int i = 0; i <= ModelDeCuina.TramsDelControl; i++)
+            {
+                float x = i / (float)ModelDeCuina.TramsDelControl;
+                Image marca = Caixa($"Tram {i}", zona, x, -0.25f, x, 1.25f, Vora);
+                marca.rectTransform.sizeDelta = new Vector2(8, 0);
+                marca.raycastTarget = false;
+                marca.transform.SetAsFirstSibling();
+            }
         }
 
         private static Slider Barra(string nom, Transform pare, float x0, float y0, float x1, float y1)

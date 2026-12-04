@@ -158,7 +158,7 @@ namespace IdleFrogs.Game
 
         public void CanviarControl(int panta, float ingredients)
         {
-            Control(panta).ingredients = Mathf.Clamp01(ingredients);
+            Control(panta).ingredients = ModelDeCuina.ArrodonirControl(ingredients);
             EnCanvi?.Invoke();
         }
 
@@ -196,7 +196,8 @@ namespace IdleFrogs.Game
         }
 
         // Activa o treu una mosca d'un pantà: n'ha de quedar com a mínim una i
-        // no n'hi pot haver més que granotes ('maxim').
+        // no n'hi pot haver més que granotes ('maxim'); si ja n'hi ha tantes,
+        // la nova ocupa el lloc de la més antiga.
         public bool AlternarIngredient(int panta, string id, int maxim)
         {
             ControlDePanta c = Control(panta);
@@ -210,8 +211,7 @@ namespace IdleFrogs.Game
             {
                 IngredientSO i = Config != null ? Config.Ingredient(id) : null;
                 if (i == null || !ModelDeCuina.Permes(i.Def, _territori, panta)) return false;
-                if (c.seleccionats.Count >= maxim) return false;
-                c.seleccionats.Add(id);
+                ModelDeCuina.Triar(c.seleccionats, id, maxim);
             }
             EnCanvi?.Invoke();
             return true;

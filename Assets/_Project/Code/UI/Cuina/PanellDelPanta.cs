@@ -46,10 +46,14 @@ namespace IdleFrogs.UI
             if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
             if (control != null)
             {
-                control.minValue = 0; control.maxValue = 1;
+                // Per trams: 0, 0,25, 0,5, 0,75 i 1.
+                control.minValue = 0; control.maxValue = ModelDeCuina.TramsDelControl;
+                control.wholeNumbers = true;
                 control.onValueChanged.AddListener(v =>
                 {
-                    if (_panta != null && GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.CanviarControl(_panta.Index, v);
+                    if (_panta != null && GestorDeLaCuina.Instancia != null)
+                        GestorDeLaCuina.Instancia.CanviarControl(_panta.Index, v / ModelDeCuina.TramsDelControl);
+                    GestorDAudio.Sonar(So.Toc);
                     Refrescar();
                 });
             }
@@ -70,7 +74,8 @@ namespace IdleFrogs.UI
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             if (textTitol != null) textTitol.text = panta.NomVisible;
-            if (control != null) control.SetValueWithoutNotify(g.Control(panta.Index).ingredients);
+            if (control != null)
+                control.SetValueWithoutNotify(Mathf.Round(ModelDeCuina.ArrodonirControl(g.Control(panta.Index).ingredients) * ModelDeCuina.TramsDelControl));
             // Les barres de progrés avancen mentre és obert.
             g.EnCanvi -= Refrescar;
             g.EnCanvi += Refrescar;

@@ -188,6 +188,22 @@ namespace IdleFrogs.Game
         // La caça: cada granota del pantà caça una de les mosques triades
         // ---------------------------------------------------------------
 
+        // El control va per trams: 0 (tot diners, x2), 0,25, 0,5, 0,75 i 1
+        // (tot ingredients, la meitat de temps).
+        public const int TramsDelControl = 4;
+
+        public static float ArrodonirControl(float v) =>
+            Math.Max(0f, Math.Min(1f, (float)Math.Round(v * TramsDelControl) / TramsDelControl));
+
+        // Activa una mosca més: si ja n'hi ha tantes com granotes, la més
+        // antiga deixa lloc a la nova (amb una granota, és canviar-la).
+        public static void Triar(List<string> triades, string id, int maxim)
+        {
+            if (triades == null || string.IsNullOrEmpty(id) || triades.Contains(id)) return;
+            while (triades.Count >= Math.Max(1, maxim)) triades.RemoveAt(0);
+            triades.Add(id);
+        }
+
         // Quantes mosques ingredient pot triar un pantà: una per granota, i
         // tantes com n'hi hagi de permeses (almenys una).
         public static int MaximDeMosques(int granotes, int permeses) => Math.Max(1, Math.Min(granotes, permeses));

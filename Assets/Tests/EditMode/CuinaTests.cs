@@ -151,6 +151,32 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void AmbTotesLesGranotesOcupadesLaNovaSubstitueixLaMesAntiga()
+        {
+            var una = new List<string> { "blava" };
+            ModelDeCuina.Triar(una, "vermella", 1);
+            CollectionAssert.AreEqual(new[] { "vermella" }, una, "amb una granota, canviar-la");
+
+            var dues = new List<string> { "blava", "verda" };
+            ModelDeCuina.Triar(dues, "vermella", 2);
+            CollectionAssert.AreEqual(new[] { "verda", "vermella" }, dues);
+
+            var lloc = new List<string> { "blava" };
+            ModelDeCuina.Triar(lloc, "vermella", 3);
+            CollectionAssert.AreEqual(new[] { "blava", "vermella" }, lloc, "si hi cap, s'afegeix");
+        }
+
+        [Test]
+        public void ElControlVaPerTrams()
+        {
+            Assert.AreEqual(0f, ModelDeCuina.ArrodonirControl(0.1f));
+            Assert.AreEqual(0.25f, ModelDeCuina.ArrodonirControl(0.2f));
+            Assert.AreEqual(0.5f, ModelDeCuina.ArrodonirControl(0.5f));
+            Assert.AreEqual(0.75f, ModelDeCuina.ArrodonirControl(0.8f));
+            Assert.AreEqual(1f, ModelDeCuina.ArrodonirControl(1.3f));
+        }
+
+        [Test]
         public void LaGranotaAcumulaFinsATenirLaMoscaAPunt()
         {
             var c = new ControlDePanta();
