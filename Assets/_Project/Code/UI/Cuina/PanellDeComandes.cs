@@ -170,8 +170,7 @@ namespace IdleFrogs.UI
                 LiniaDeComanda li = c.linies[i];
                 int tinc = g.Quantitat(li.id);
                 string color = tinc >= li.quantitat ? "#2E7D32" : "#C62828";
-                string marca = tinc >= li.quantitat ? " <color=#2E7D32>✓</color>" : string.Empty;
-                _linies[i].Omplir(li.id, $"<color={color}>{tinc}/{li.quantitat}</color>{marca}");
+                _linies[i].Omplir(li.id, $"<color={color}>{tinc}/{li.quantitat}</color>");
             }
 
             if (botoEnviar != null)

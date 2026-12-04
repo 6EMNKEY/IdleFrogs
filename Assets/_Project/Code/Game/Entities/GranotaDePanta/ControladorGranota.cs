@@ -153,8 +153,11 @@ namespace IdleFrogs.Game
         }
         // Dura exactament 'temps', amb llengua o sense: les llenguades només
         // omplen l'espera, no la canvien.
-        // 'especial' (o -1): la mosca ingredient que l'última llenguada va a buscar.
-        private IEnumerator Recollir(float temps, int especial)
+        // 'especial' (o -1): la mosca ingredient de la granota. 'porta': ja la
+        // té a punt (l'última llenguada l'atrapa). 'nomesEspecial': tot
+        // ingredients; totes les llenguades hi van i, fins que la té a punt,
+        // s'escapa (cap mosca normal).
+        private IEnumerator Recollir(float temps, int especial, bool porta, bool nomesEspecial)
         {
             int n = _llengua != null
                 ? PlaDeLlenguades.Calcular(temps, llenguades, _llengua.Duracio, duracioMinima, _pla)
@@ -164,8 +167,10 @@ namespace IdleFrogs.Game
             for (int i = 0; i < n; i++)
             {
                 while (Time.time - inici < _pla[i].inici) yield return null;
-                bool atrapa = (n - 1 - i) % llenguadesPerMosca == 0;
-                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa, i == n - 1 ? especial : -1);
+                bool darrera = i == n - 1;
+                bool atrapa = nomesEspecial ? darrera && porta : (n - 1 - i) % llenguadesPerMosca == 0;
+                int objectiu = nomesEspecial || (darrera && porta) ? especial : -1;
+                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa, objectiu);
             }
             while (Time.time - inici < temps) yield return null;
         }
@@ -197,7 +202,8 @@ namespace IdleFrogs.Game
             // Si la seva mosca ingredient ja és a punt, aquest viatge la caça.
             int k = _pantaPare.IndexDeGranota(this);
             bool portaIngredient = _pantaPare.IngredientLlest(k, out int especial);
-            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle), portaIngredient ? especial : -1);
+            bool nomesEspecial = especial >= 0 && _pantaPare.NomesIngredients;
+            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle), especial, portaIngredient, nomesEspecial);
 
             // 2. Moures cap a la capsa
             estatActual = EstatGranota.MoventseACaixa;

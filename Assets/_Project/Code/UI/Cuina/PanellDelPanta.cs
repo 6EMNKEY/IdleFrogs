@@ -115,8 +115,8 @@ namespace IdleFrogs.UI
                 IngredientSO ing = tots[i];
                 bool permes = ModelDeCuina.Permes(ing.Def, g.Territori, _panta.Index);
                 double base_ = r != null ? r.SegonsDeCaca(ing.id) : ing.segonsDeCaca;
-                // Amb el control a tot diners no se'n caça cap: s'ensenya el temps del mig.
-                double segons = s > 0.001f ? base_ / (2 * s) : base_;
+                // Amb el control a tot diners no se'n caça cap (-1: una X).
+                double segons = s > 0.001f ? base_ / (2 * s) : -1;
                 _botons[i].Omplir(ing, permes, c.seleccionats.Contains(ing.id), segons, _panta.ProgresDeLaMosca(ing.id), g.Ple);
             }
             if (textMosques != null) textMosques.text = Textos.F("panta.mosques_n", c.seleccionats.Count, maxim);

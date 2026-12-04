@@ -122,9 +122,9 @@ namespace IdleFrogs.Game
             }
 
             _eixam = eixam;
-            _moscaDeLEixam = eixam == null ? -1
-                           : especial >= 0 ? eixam.ReservarEspecial(especial)
-                           : -1;
+            _moscaDeLEixam = eixam == null || especial < 0 ? -1
+                           : atrapa ? eixam.ReservarEspecial(especial)
+                           : eixam.ApuntarEspecial(especial);
             if (_moscaDeLEixam < 0 && eixam != null) _moscaDeLEixam = eixam.Reservar(transform.position);
             bool deLEixam = _moscaDeLEixam >= 0;
 

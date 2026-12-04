@@ -114,6 +114,15 @@ namespace IdleFrogs.Game
             }
         }
 
+        // La mosca ingredient j per apuntar-hi sense atrapar-la (s'escaparà):
+        // no es reserva, i diverses llengües hi poden anar alhora. -1 si no vola.
+        public int ApuntarEspecial(int j)
+        {
+            if (_mosques == null || j < 0 || j >= MaximDEspecials || !_especialActiva[j]) return -1;
+            int i = quantes + j;
+            return _estats[i] == EstatDeMosca.Volant || _estats[i] == EstatDeMosca.Reservada ? i : -1;
+        }
+
         // La mosca ingredient j, si vola: reservada per a la llengua que la
         // va a buscar. -1 si ara no hi és (se l'acaben de menjar).
         public int ReservarEspecial(int j)

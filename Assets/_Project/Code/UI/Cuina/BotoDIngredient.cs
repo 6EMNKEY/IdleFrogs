@@ -37,7 +37,8 @@ namespace IdleFrogs.UI
             if (boto != null) boto.onClick.AddListener(() => EnTocar?.Invoke(this));
         }
 
-        // segons: el que tarda amb el control d'ara. avanc: de 0 a 1 (-1 si no
+        // segons: el que tarda amb el control d'ara (-1: no se'n caça, tot
+        // diners; surt una X vermella). avanc: de 0 a 1 (-1 si no
         // la caça cap granota). rebostPle: la té a punt però no hi cap.
         public void Omplir(IngredientSO ing, bool permes, bool triat, double segons, double avanc, bool rebostPle)
         {
@@ -50,7 +51,10 @@ namespace IdleFrogs.UI
                         : triat && avanc >= 1 && rebostPle ? Textos.T("panta.rebost_ple")
                         : string.Empty;
             if (textBloqueig != null) textBloqueig.text = avis;
-            if (textTemps != null) textTemps.text = string.IsNullOrEmpty(avis) && segons > 0 ? FormatadorDeNombres.TempsCurt(segons) : string.Empty;
+            if (textTemps != null)
+                textTemps.text = !string.IsNullOrEmpty(avis) ? string.Empty
+                    : segons < 0 ? "<color=#C62828>X</color>"
+                    : FormatadorDeNombres.TempsCurt(segons);
 
             bool caca = permes && triat && avanc >= 0;
             if (barra != null) barra.SetActive(caca);

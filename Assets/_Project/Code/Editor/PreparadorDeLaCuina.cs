@@ -331,7 +331,7 @@ namespace IdleFrogs.EditorTools
             icona.raycastTarget = false;
             Image marca = Caixa("Marca", fons.transform, 0.72f, 0.79f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
             marca.raycastTarget = false;
-            Text("V", marca.transform, 0, 0, 1, 1, "✓", 44, Color.white);
+            Check(marca.transform);
             TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.28f, 0.97f, 0.45f, "", LletraPetita, Color.black);
             // El temps de caça i, al mateix lloc, l'avís (bloquejada o rebost ple).
             TMP_Text temps = Text("TextTemps", fons.transform, 0.03f, 0.12f, 0.97f, 0.28f, "1m", 34, Vora);
@@ -469,6 +469,15 @@ namespace IdleFrogs.EditorTools
         private static readonly Color Nota = new Color(1f, 0.96f, 0.7f);
         private static readonly Color VerdMarca = new Color(0.25f, 0.72f, 0.3f);
 
+        // La Fredoka no té ✓: el dibuix de check de Unity, en blanc.
+        private static void Check(Transform pare)
+        {
+            Image v = Caixa("Check", pare, 0.12f, 0.12f, 0.88f, 0.88f, Color.white);
+            v.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
+            v.preserveAspect = true;
+            v.raycastTarget = false;
+        }
+
         private static Sprite Rodona => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
         private static void PanellDeComandes(Transform canvas)
@@ -566,7 +575,7 @@ namespace IdleFrogs.EditorTools
             marca.sprite = Rodona;
             marca.preserveAspect = true;
             marca.raycastTarget = false;
-            Text("V", marca.transform, 0, 0, 1, 1, "✓", 56, Color.white);
+            Check(marca.transform);
             TMP_Text espera = Text("TextEspera", arrel.transform, 0.06f, 0.25f, 0.94f, 0.75f, "", LletraPetita, Vora);
 
             var t = arrel.gameObject.AddComponent<TargetaDeComanda>();

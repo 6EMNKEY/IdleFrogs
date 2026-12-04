@@ -295,6 +295,18 @@ namespace IdleFrogs.Game
             return g.Triades(_index, g.MaximDeMosques(_index, Mathf.Max(1, GranotesActives)));
         }
 
+        // Control a tot ingredients (cap diner): les granotes ja no mengen
+        // mosques normals; les llengües van a la seva mosca ingredient, que
+        // s'escapa fins que la tenen a punt.
+        public bool NomesIngredients
+        {
+            get
+            {
+                ControlDePanta c = Control;
+                return c != null && c.ingredients >= 0.999f;
+            }
+        }
+
         // La mosca de la granota k (índex del nenúfar) i quina de les triades és.
         public string MoscaDeLaGranota(int k) => MoscaDeLaGranota(k, out _);
 
