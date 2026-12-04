@@ -7,7 +7,8 @@ using IdleFrogs.Game;
 namespace IdleFrogs.UI
 {
     // Una cosa d'una comanda al ventall: el plat amb la icona i el globus
-    // "tens/cal". S'arrossega fins al client; si no en tens prou, no es mou.
+    // "tens/cal". Arrossegar-ne una les porta totes (el ventall fa que les
+    // altres la segueixin); qui les mou és el VentallDeComanda.
     public class ElementDelVentall : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Image plat;
@@ -19,24 +20,20 @@ namespace IdleFrogs.UI
 
         private VentallDeComanda _ventall;
         private RectTransform _rt;
-        private Vector2 _lloc;
-        private bool _nHiHa, _arrossegant;
-        private Canvas _canvas;
 
-        public bool Lliurat { get; private set; }
+        public Vector2 Lloc { get; private set; }     // el seu lloc a l'arc
+        public bool NHiHa { get; private set; }
+        public RectTransform Rect => _rt;
 
         public void Inicialitzar(VentallDeComanda ventall)
         {
             _ventall = ventall;
             _rt = (RectTransform)transform;
-            _canvas = GetComponentInParent<Canvas>();
         }
 
-        public void Preparar(int index, Vector2 lloc)
+        public void Preparar(Vector2 lloc)
         {
-            _lloc = lloc;
-            Lliurat = false;
-            _arrossegant = false;
+            Lloc = lloc;
             _rt.anchoredPosition = lloc;
             _rt.localScale = Vector3.one;
             gameObject.SetActive(true);
@@ -44,63 +41,19 @@ namespace IdleFrogs.UI
 
         public void Omplir(LiniaDeComanda l, int tinc)
         {
-            if (Lliurat) return;
             IconesDeCuina.Posar(icona, l.id);
-            _nHiHa = tinc >= l.quantitat;
+            NHiHa = tinc >= l.quantitat;
             if (textQuantitat != null)
             {
-                textQuantitat.text = $"{tinc}/{l.quantitat}";
-                textQuantitat.color = _nHiHa ? colorSiNHiHa : colorSiFalta;
+                textQuantitat.text = $"{Mathf.Min(tinc, l.quantitat)}/{l.quantitat}";
+                textQuantitat.color = NHiHa ? colorSiNHiHa : colorSiFalta;
             }
-            if (plat != null) plat.color = _nHiHa ? Color.white : new Color(0.8f, 0.8f, 0.8f);
-            if (icona != null && !_nHiHa) icona.color = new Color(icona.color.r, icona.color.g, icona.color.b, 0.55f);
+            if (plat != null) plat.color = NHiHa ? Color.white : new Color(0.85f, 0.85f, 0.85f);
+            if (icona != null && !NHiHa) icona.color = new Color(icona.color.r, icona.color.g, icona.color.b, 0.6f);
         }
 
-        // Torna al seu lloc de l'arc (i ja no compta com a portat).
-        public void Tornar()
-        {
-            Lliurat = false;
-            _arrossegant = false;
-            gameObject.SetActive(true);
-            _rt.anchoredPosition = _lloc;
-            _rt.localScale = Vector3.one;
-        }
-
-        public void OnBeginDrag(PointerEventData e)
-        {
-            if (Lliurat) return;
-            if (!_nHiHa)
-            {
-                GestorDAudio.Sonar(So.Error);
-                return;
-            }
-            _arrossegant = true;
-            transform.SetAsLastSibling();
-            _rt.localScale = Vector3.one * 1.15f;
-        }
-
-        public void OnDrag(PointerEventData e)
-        {
-            if (!_arrossegant) return;
-            var pare = (RectTransform)_rt.parent;
-            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
-            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, e.position, ui, out Vector2 local))
-                _rt.anchoredPosition = local;
-        }
-
-        public void OnEndDrag(PointerEventData e)
-        {
-            if (!_arrossegant) return;
-            _arrossegant = false;
-            if (_ventall != null && _ventall.SobreElClient(e.position))
-            {
-                Lliurat = true;
-                GestorDAudio.Sonar(So.Toc);
-                gameObject.SetActive(false);
-                _ventall.Lliurat();
-                return;
-            }
-            Tornar();
-        }
+        public void OnBeginDrag(PointerEventData e) { if (_ventall != null) _ventall.ComencarArrossegar(this, e.position); }
+        public void OnDrag(PointerEventData e) { if (_ventall != null) _ventall.Arrossegar(this, e.position); }
+        public void OnEndDrag(PointerEventData e) { if (_ventall != null) _ventall.Deixar(this, e.position); }
     }
 }

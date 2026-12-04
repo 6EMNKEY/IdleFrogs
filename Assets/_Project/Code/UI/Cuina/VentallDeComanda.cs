@@ -7,10 +7,11 @@ using IdleFrogs.Game;
 namespace IdleFrogs.UI
 {
     // El ventall d'una comanda: en tocar un client, el que demana surt en
-    // arc sobre el seu cap (cada cosa al seu plat, amb "tens/cal"). Arrossega
-    // cada cosa fins al client; quan les hi has portat totes, la comanda es
-    // serveix (monedes, estrelletes i el client se'n va). Les que no tens no
-    // es poden arrossegar. Tocar fora el tanca.
+    // arc sobre el seu cap (cada cosa al seu plat, amb "tens/cal"). N'arrossegues
+    // una i les altres la segueixen en paral·lel; deixa-les sobre el client i
+    // la comanda es serveix (monedes, estrelletes i el client se'n va). Si en
+    // falta alguna, tornen a l'arc i surt "Et falta això" (gemes o anunci).
+    // Tocar fora el tanca.
     //
     // Va en un canvas de pantalla (CanvasCuina) i segueix el client si la
     // càmera es mou.
@@ -32,9 +33,14 @@ namespace IdleFrogs.UI
         [Range(5f, 90f)] [SerializeField] private float separacioMaxima = 40f;
         [Tooltip("Distància (píxels de pantalla) a la que deixar anar sobre el client també compta")]
         [SerializeField] private float marge = 90f;
+        [Tooltip("Arrossegant, com d'a prop de la que portes es posen les altres (0 = enganxades, 1 = com a l'arc)")]
+        [Range(0f, 1f)] [SerializeField] private float formacio = 0.35f;
+        [Tooltip("Com de pressa segueixen les altres i tornen a l'arc (més alt, més ràpid)")]
+        [Min(1f)] [SerializeField] private float rapidesa = 14f;
 
         private readonly List<ElementDelVentall> _elements = new List<ElementDelVentall>();
         private ClientDeComanda _client;
+        private ElementDelVentall _portat;   // el que s'arrossega (null: cap)
         private Canvas _canvas;
         private Camera _camera;
 
@@ -62,6 +68,7 @@ namespace IdleFrogs.UI
             if (client == null || g == null || !g.Activa || arrel == null) return;
             if (EstaObert && _client == client) { Tancar(); return; }
             _client = client;
+            _portat = null;
             _camera = Camera.main;
             GestorDAudio.Sonar(So.Obrir);
             arrel.gameObject.SetActive(true);
@@ -84,7 +91,7 @@ namespace IdleFrogs.UI
                 float angle = (i - (n - 1) / 2f) * pas * Mathf.Deg2Rad;
                 // En arc sobre el cap: el del mig, més amunt.
                 var lloc = new Vector2(Mathf.Sin(angle) * radi, Mathf.Cos(angle) * radi - radi * 0.35f);
-                _elements[i].Preparar(i, lloc);
+                _elements[i].Preparar(lloc);
             }
             g.EnCanvi -= Refrescar;
             g.EnCanvi += Refrescar;
@@ -97,6 +104,7 @@ namespace IdleFrogs.UI
             if (!EstaObert) return;
             arrel.gameObject.SetActive(false);
             _client = null;
+            _portat = null;
             if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
         }
 
@@ -132,6 +140,7 @@ namespace IdleFrogs.UI
             if (!EstaObert) return;
             if (_client == null || !_client.EsALaFila) { Tancar(); return; }
             Seguir();
+            Moure();
 
             // Un toc fora del ventall (i fora del client) el tanca.
             Pointer p = Pointer.current;
@@ -173,12 +182,57 @@ namespace IdleFrogs.UI
             return (pantalla - mig).magnitude <= mida;
         }
 
-        // Un element s'ha portat al client. Quan ja hi són tots, se serveix.
-        public void Lliurat()
+        // ---------------------------------------------------------------
+        // Arrossegar-les totes alhora
+        // ---------------------------------------------------------------
+
+        public void ComencarArrossegar(ElementDelVentall e, Vector2 pantalla)
         {
-            foreach (ElementDelVentall e in _elements)
-                if (e.gameObject.activeSelf && !e.Lliurat) return;
-            Servir();
+            if (!EstaObert) return;
+            _portat = e;
+            e.transform.SetAsLastSibling();
+            e.Rect.localScale = Vector3.one * 1.15f;
+            Arrossegar(e, pantalla);
+        }
+
+        public void Arrossegar(ElementDelVentall e, Vector2 pantalla)
+        {
+            if (_portat != e) return;
+            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(arrel, pantalla, ui, out Vector2 local))
+                e.Rect.anchoredPosition = local;
+        }
+
+        public void Deixar(ElementDelVentall e, Vector2 pantalla)
+        {
+            if (_portat != e) return;
+            _portat = null;
+            e.Rect.localScale = Vector3.one;
+            if (!SobreElClient(pantalla)) return;   // tornen a l'arc soles (Moure)
+
+            bool totes = true;
+            foreach (ElementDelVentall x in _elements) if (x.gameObject.activeSelf && !x.NHiHa) totes = false;
+            if (totes) Servir();
+            else if (_client != null)
+            {
+                Vector3 on = _client.Cap;
+                ElQueFalta.Oferir(_client.Index, diners => Cobrat(diners, on));
+            }
+        }
+
+        // Les altres segueixen la que portes (en petit, al seu voltant); sense
+        // arrossegar, totes tornen a l'arc.
+        private void Moure()
+        {
+            float u = 1f - Mathf.Exp(-rapidesa * Time.unscaledDeltaTime);
+            foreach (ElementDelVentall x in _elements)
+            {
+                if (!x.gameObject.activeSelf || x == _portat) continue;
+                Vector2 desti = _portat != null
+                    ? _portat.Rect.anchoredPosition + (x.Lloc - _portat.Lloc) * formacio
+                    : x.Lloc;
+                x.Rect.anchoredPosition = Vector2.Lerp(x.Rect.anchoredPosition, desti, u);
+            }
         }
 
         private void Servir()
@@ -186,19 +240,23 @@ namespace IdleFrogs.UI
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             ClientDeComanda client = _client;
             if (g == null || client == null) return;
-            Vector3 on = client.Cap;
             double diners = g.Servir(client.Index);
             if (diners <= 0)
             {
-                // Mentrestant s'ha gastat alguna cosa: torna-ho a provar.
+                // Mentrestant s'ha gastat alguna cosa: tornen a l'arc.
                 GestorDAudio.Sonar(So.Error);
-                foreach (ElementDelVentall e in _elements) e.Tornar();
                 Refrescar();
                 return;
             }
+            Cobrat(diners, client.Cap);
+            Tancar();
+        }
+
+        // Les monedes surten del cap del client.
+        private static void Cobrat(double diners, Vector3 on)
+        {
             GestorDAudio.Sonar(So.Recompensa);
             if (EfecteDeRecompensa.Instancia != null) EfecteDeRecompensa.Instancia.LlancarDesDelMon(TipusDeMoneda.Doblers, on, diners);
-            Tancar();
         }
     }
 }

@@ -274,6 +274,28 @@ namespace IdleFrogs.Game
             return true;
         }
 
+        // El que falta per poder-la servir: (què, quants).
+        public static List<(string id, int falta)> QueFalta(DadesDeCuina d, ComandaGuardada c)
+        {
+            var l = new List<(string, int)>();
+            if (c == null) return l;
+            foreach (LiniaDeComanda li in c.linies)
+            {
+                if (li == null) continue;
+                int falta = li.quantitat - d.Quantitat(li.id);
+                if (falta > 0) l.Add((li.id, falta));
+            }
+            return l;
+        }
+
+        // Els segons de feina que costaria aconseguir el que falta.
+        public static double FeinaQueFalta(ReceptariDeCuina r, DadesDeCuina d, ComandaGuardada c)
+        {
+            double s = 0;
+            foreach ((string id, int falta) in QueFalta(d, c)) s += falta * SegonsDeFeina(r, id);
+            return s;
+        }
+
         public static bool Servir(DadesDeCuina d, ComandaGuardada c)
         {
             if (!PotServir(d, c)) return false;

@@ -258,6 +258,26 @@ namespace IdleFrogs.Game
         public double Recompensa(ComandaGuardada c) =>
             c != null && GameManager.Instancia != null ? c.segonsDeRecompensa * GameManager.Instancia.IngresDeReferencia() : 0;
 
+        // El que li falta a la comanda i, i què val en diners (els segons de
+        // feina al ritme de referència): per pagar-ho amb gemes o un anunci.
+        public List<(string id, int falta)> QueFalta(int i) =>
+            i >= 0 && i < _dades.comandes.Count ? ModelDeCuina.QueFalta(_dades, _dades.comandes[i]) : new List<(string, int)>();
+
+        public double ValorDelQueFalta(int i)
+        {
+            if (i < 0 || i >= _dades.comandes.Count || Receptari == null || GameManager.Instancia == null) return 0;
+            return ModelDeCuina.FeinaQueFalta(Receptari, _dades, _dades.comandes[i]) * GameManager.Instancia.IngresDeReferencia();
+        }
+
+        // Hi posa el que falta (pagat amb gemes o un anunci) i la serveix. Va
+        // directe a la comanda: no compta per a la capacitat del rebost.
+        public double ServirCompletant(int i)
+        {
+            if (i < 0 || i >= _dades.comandes.Count || !_dades.comandes[i].activa) return 0;
+            foreach ((string id, int falta) in QueFalta(i)) _dades.Sumar(id, falta);
+            return Servir(i);
+        }
+
         // Torna els diners que ha pagat (0 si no s'ha pogut).
         public double Servir(int i)
         {

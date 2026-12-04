@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,6 +18,17 @@ namespace IdleFrogs.UI
     // Cancel·lar, la X i tocar el fons no fan mai l'acció. Només hi ha una
     // pregunta alhora: si n'arriba una altra amb aquesta oberta, la primera
     // compta com a cancel·lada.
+    //
+    // Amb icones ("et falta això"), surten en fila al mig, sota l'explicació:
+    // la fila es fa sola la primera vegada, dins del lloc del text.
+    public struct IconaDeConfirmacio
+    {
+        public Sprite sprite;
+        public Color color;
+        public string text;
+        public IconaDeConfirmacio(Sprite sprite, Color color, string text) { this.sprite = sprite; this.color = color; this.text = text; }
+    }
+
     public class FinestraDeConfirmacio : MonoBehaviour
     {
         public static FinestraDeConfirmacio Instancia { get; private set; }
@@ -93,7 +105,8 @@ namespace IdleFrogs.UI
         public static void Preguntar(string titol, string explicacio, Action siAccepta,
                                      Action siCancella = null, string textAcceptar = null,
                                      string textCancellar = null, bool perillosa = false,
-                                     Action siAnunci = null, string textAnunci = null)
+                                     Action siAnunci = null, string textAnunci = null,
+                                     IList<IconaDeConfirmacio> icones = null)
         {
             if (Instancia == null)
             {
@@ -111,14 +124,16 @@ namespace IdleFrogs.UI
                 return;
             }
             Instancia.Obrir(titol, explicacio, siAccepta, siCancella, textAcceptar, textCancellar, perillosa,
-                            siAnunci, textAnunci);
+                            siAnunci, textAnunci, icones);
         }
 
         private void Obrir(string titol, string explicacio, Action siAccepta, Action siCancella,
-                           string acceptar, string cancellar, bool perillosa, Action siAnunci, string anunci)
+                           string acceptar, string cancellar, bool perillosa, Action siAnunci, string anunci,
+                           IList<IconaDeConfirmacio> icones)
         {
             // La que hi havia queda cancel·lada.
             if (EstaOberta) Cancellar();
+            MostrarIcones(icones);
 
             _siAccepta = siAccepta;
             _siCancella = siCancella;
@@ -167,6 +182,114 @@ namespace IdleFrogs.UI
             Action accio = _siCancella;
             Tancar();
             accio?.Invoke();
+        }
+
+        // ---------------------------------------------------------------
+        // Les icones: ocupen la part de baix del lloc de l'explicació
+        // ---------------------------------------------------------------
+
+        private RectTransform _icones;
+        private readonly List<(Image icona, TMP_Text text)> _celles = new List<(Image, TMP_Text)>();
+        // El lloc original del text (amb qualsevol ancoratge): amb icones, el
+        // text es queda la part de dalt i les icones, la de baix.
+        private Vector2 _offsetMin, _offsetMax;
+        private float _alcada;
+        private bool _textGuardat;
+
+        private const float PartDelText = 0.4f;   // amb icones, el text es queda la part de dalt
+
+        private void MostrarIcones(IList<IconaDeConfirmacio> icones)
+        {
+            if (textExplicacio == null) return;
+            RectTransform text = textExplicacio.rectTransform;
+            if (!_textGuardat)
+            {
+                _offsetMin = text.offsetMin;
+                _offsetMax = text.offsetMax;
+                _alcada = text.rect.height;
+                _textGuardat = true;
+            }
+            bool hi = icones != null && icones.Count > 0;
+            float tall = _alcada * (1f - PartDelText);
+            text.offsetMin = hi ? new Vector2(_offsetMin.x, _offsetMin.y + tall) : _offsetMin;
+            text.offsetMax = _offsetMax;
+            if (!hi)
+            {
+                if (_icones != null) _icones.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_icones == null)
+            {
+                var go = new GameObject("Icones", typeof(RectTransform));
+                _icones = (RectTransform)go.transform;
+                _icones.SetParent(text.parent, false);
+                var fila = go.AddComponent<HorizontalLayoutGroup>();
+                fila.childAlignment = TextAnchor.MiddleCenter;
+                fila.spacing = 30;
+                fila.childControlWidth = fila.childControlHeight = false;
+                fila.childForceExpandWidth = fila.childForceExpandHeight = false;
+            }
+            _icones.anchorMin = text.anchorMin;
+            _icones.anchorMax = text.anchorMax;
+            _icones.pivot = text.pivot;
+            _icones.offsetMin = _offsetMin;
+            _icones.offsetMax = new Vector2(_offsetMax.x, _offsetMin.y + tall);
+            _icones.gameObject.SetActive(true);
+            // Que les icones hi càpiguen d'alçada.
+            float mida = Mathf.Clamp(tall, 80f, 190f);
+            foreach (var c in _celles) ((RectTransform)c.icona.transform.parent).sizeDelta = new Vector2(mida * 0.8f, mida);
+
+            while (_celles.Count < icones.Count)
+            {
+                _celles.Add(NovaCella());
+                ((RectTransform)_celles[_celles.Count - 1].icona.transform.parent).sizeDelta = new Vector2(Mathf.Clamp(tall, 80f, 190f) * 0.8f, Mathf.Clamp(tall, 80f, 190f));
+            }
+            for (int i = 0; i < _celles.Count; i++)
+            {
+                bool cal = i < icones.Count;
+                _celles[i].icona.transform.parent.gameObject.SetActive(cal);
+                if (!cal) continue;
+                _celles[i].icona.sprite = icones[i].sprite;
+                _celles[i].icona.color = icones[i].sprite != null ? Color.white : icones[i].color;
+                _celles[i].text.text = icones[i].text ?? string.Empty;
+            }
+        }
+
+        // Una icona amb el seu text a sota ("x2").
+        private (Image, TMP_Text) NovaCella()
+        {
+            var cel = new GameObject("Icona", typeof(RectTransform));
+            var rt = (RectTransform)cel.transform;
+            rt.SetParent(_icones, false);
+            rt.sizeDelta = new Vector2(150, 190);
+
+            var ic = new GameObject("Dibuix", typeof(RectTransform));
+            var irt = (RectTransform)ic.transform;
+            irt.SetParent(rt, false);
+            irt.anchorMin = new Vector2(0f, 0.28f);
+            irt.anchorMax = Vector2.one;
+            irt.offsetMin = irt.offsetMax = Vector2.zero;
+            var img = ic.AddComponent<Image>();
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+
+            var tx = new GameObject("Text", typeof(RectTransform));
+            var trt = (RectTransform)tx.transform;
+            trt.SetParent(rt, false);
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = new Vector2(1f, 0.28f);
+            trt.offsetMin = trt.offsetMax = Vector2.zero;
+            var t = tx.AddComponent<TextMeshProUGUI>();
+            t.font = textExplicacio.font;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 16;
+            t.fontSizeMax = 40;
+            t.fontStyle = FontStyles.Bold;
+            t.color = textExplicacio.color;
+            t.alignment = TextAlignmentOptions.Center;
+            t.raycastTarget = false;
+            return (img, t);
         }
 
         private void Tancar()

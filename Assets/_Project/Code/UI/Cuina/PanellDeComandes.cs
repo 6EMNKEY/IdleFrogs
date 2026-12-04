@@ -195,13 +195,18 @@ namespace IdleFrogs.UI
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (g == null || !Activa(g, _seleccionada)) return;
+            Vector2 punt = EfecteDeRecompensa.PuntDePantalla((RectTransform)botoEnviar.transform);
+            // Si en falta alguna cosa: "Et falta això" (gemes o anunci).
             if (!g.PotServir(_seleccionada))
             {
-                GestorDAudio.Sonar(So.Error);
+                ElQueFalta.Oferir(_seleccionada, d => Cobrat(punt, d));
                 return;
             }
-            Vector2 punt = EfecteDeRecompensa.PuntDePantalla((RectTransform)botoEnviar.transform);
-            double diners = g.Servir(_seleccionada);
+            Cobrat(punt, g.Servir(_seleccionada));
+        }
+
+        private static void Cobrat(Vector2 punt, double diners)
+        {
             if (diners <= 0) return;
             GestorDAudio.Sonar(So.Recompensa);
             if (EfecteDeRecompensa.Instancia != null) EfecteDeRecompensa.Instancia.Llancar(TipusDeMoneda.Doblers, punt, diners);

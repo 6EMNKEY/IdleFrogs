@@ -185,6 +185,8 @@ namespace IdleFrogs.Game
             ["comandes.cuina"] = new[] { "Kitchen", "Cocina", "Cuina" },
             ["comandes.nova_en"] = new[] { "New order in {0}", "Nuevo pedido en {0}", "Nova comanda en {0}" },
             ["comandes.rebutjar"] = new[] { "Reject order", "Rechazar pedido", "Rebutjar la comanda" },
+            ["comandes.falta_titol"] = new[] { "Missing items", "Te falta", "Et falta" },
+            ["comandes.falta_text"] = new[] { "You need this to complete the order:", "Te falta esto para completar el pedido:", "Et falta això per completar la comanda:" },
             ["comandes.enviar"] = new[] { "Send", "Enviar", "Enviar" },
             ["comandes.descartar"] = new[] { "Discard", "Descartar", "Descartar" },
             ["comandes.rang"] = new[] { "Rank {0} · x{1}", "Rango {0} · x{1}", "Rang {0} · x{1}" },

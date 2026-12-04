@@ -204,6 +204,21 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void ElQueFaltaIQuantaFeinaEs()
+        {
+            DadesDeCuina d = Amb(("blava", 1), ("vermella", 5));
+            var c = new ComandaGuardada { activa = true, linies =
+            {
+                new LiniaDeComanda { id = "blava", quantitat = 3 },
+                new LiniaDeComanda { id = "vermella", quantitat = 2 },
+                new LiniaDeComanda { id = "broqueta", quantitat = 1 },
+            } };
+            CollectionAssert.AreEqual(new[] { ("blava", 2), ("broqueta", 1) }, ModelDeCuina.QueFalta(d, c));
+            // 2 blaves (40 s) + una broqueta (3 x 40 + 6).
+            Assert.AreEqual(2 * 40 + 126, ModelDeCuina.FeinaQueFalta(_r, d, c), 1e-9);
+        }
+
+        [Test]
         public void ServirTreuElsIngredients()
         {
             DadesDeCuina d = Amb(("blava", 5));
