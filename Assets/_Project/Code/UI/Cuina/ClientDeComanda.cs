@@ -24,6 +24,7 @@ namespace IdleFrogs.UI
         public float Objectiu { get; set; }          // on va
         public bool HaMarxat => _marxant && !_esperant && Distancia <= 0.001f;
         public bool EsALaFila => !_marxant;
+        public bool EsperaAlSeuLloc => !_marxant && Mathf.Abs(Distancia - Objectiu) < 0.001f;
         // On es posa el ventall: just per sobre del cap.
         public Vector3 Cap => transform.position + Vector3.up * _alcadaDelCap;
 

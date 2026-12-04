@@ -79,7 +79,7 @@ namespace IdleFrogs.UI
 
         public void Obrir()
         {
-            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.Activa) return;
+            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.Desbloquejada) return;
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;

@@ -43,6 +43,19 @@ namespace IdleFrogs.Game
         public DadesDeCuina Dades => _dades;
         public int Territori => _territori;
         public bool Activa => Funcionalitats.Comandes && _carregada;
+
+        // Ja es pot caçar algun ingredient al territori (al primer, des del
+        // segon pantà): fins llavors no hi ha clients, ni cuina, ni comandes.
+        public bool Desbloquejada
+        {
+            get
+            {
+                if (!Activa || Config == null) return false;
+                foreach (IngredientSO i in Config.ingredients)
+                    if (i != null && ModelDeCuina.Desbloquejat(i.Def, _territori, Comprats)) return true;
+                return false;
+            }
+        }
         public int Capacitat => Config != null ? Config.capacitatDelInventari : 0;
         public int Total => _dades.Total;
         public bool Ple => Total >= Capacitat;

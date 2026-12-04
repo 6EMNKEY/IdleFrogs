@@ -71,11 +71,13 @@ namespace IdleFrogs.EditorTools
                 imp.SaveAndReimport();
             }
 
+            // El primer pantà del primer territori no en caça cap (és com
+            // abans: tot diners); la primera mosca, des del segon.
             // Temps de caça (al mig), a l'estil de Hay Day: les primeres, minuts; les
             // rares, hores. No sempre puja: una de més endins pot ser més ràpida.
             (string id, string en, string es, string ca, Color c, int t, int p, float s)[] ings =
             {
-                ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 0, 60),
+                ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 1, 60),
                 ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
                 ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 10 * 60),
@@ -182,7 +184,7 @@ namespace IdleFrogs.EditorTools
 
         private static void Escena(Tenda tenda, List<string> informe)
         {
-            foreach (string nom in new[] { "CanvasCuina", "EfecteDIngredient" })
+            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient" })
             {
                 GameObject vell = GameObject.Find(nom);
                 if (vell != null) Undo.DestroyObjectImmediate(vell);
@@ -203,6 +205,8 @@ namespace IdleFrogs.EditorTools
             PanellDeComandes(canvas);
             Ventall(canvas);
             informe.Add("CanvasCuina: panell del pantà, cuina, comandes i el ventall dels clients");
+            Guia();
+            informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
 
             // El botó de comandes, al costat del de la botiga.
             var botiga = Object.FindObjectsByType<BotoDePanellGlobal>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -627,6 +631,32 @@ namespace IdleFrogs.EditorTools
             Assignar(v, "arrel", arrel);
             Assignar(v, "plantilla", e);
             Assignar(v, "textPista", pista);
+        }
+
+        // La guia de la cuina, en un canvas per sobre dels panells de la cuina
+        // (i per sota de la botiga i la confirmació): la bombolla a l'esquerra,
+        // on no tapa el panell del pantà, i la fletxa.
+        private static void Guia()
+        {
+            Transform canvas = NouCanvas("CanvasGuiaCuina", 35, null);
+            Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Guia de la cuina");
+
+            Image bombolla = Caixa("Bombolla", canvas, 0.01f, 0.3f, 0.215f, 0.7f, Pergami);
+            bombolla.gameObject.AddComponent<Outline>().effectColor = Vora;
+            TMP_Text text = Text("Text", bombolla.transform, 0.06f, 0.24f, 0.94f, 0.96f, "", 40, Color.black);
+            Button seguent = Boto("BotoSeguent", bombolla.transform, 0.15f, 0.04f, 0.85f, 0.2f, BotoVerd, "OK", LletraBoto, "ui.acceptar");
+
+            Image fletxa = Caixa("Fletxa", canvas, 0.5f, 0.5f, 0.5f, 0.5f, Taronja);
+            fletxa.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/DropdownArrow.psd");
+            fletxa.preserveAspect = true;
+            fletxa.rectTransform.sizeDelta = new Vector2(90, 90);
+            fletxa.gameObject.AddComponent<Outline>().effectColor = Color.black;
+
+            var g = canvas.gameObject.AddComponent<GuiaDeLaCuina>();
+            Assignar(g, "arrel", bombolla.gameObject);
+            Assignar(g, "text", text);
+            Assignar(g, "botoSeguent", seguent);
+            Assignar(g, "fletxa", fletxa.rectTransform);
         }
 
         // La fila dels clients: 5 punts en corba des d'on apareixien els

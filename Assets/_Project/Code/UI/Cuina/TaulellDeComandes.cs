@@ -102,6 +102,16 @@ namespace IdleFrogs.UI
             return dibuixos[(int)((numero % dibuixos.Length + dibuixos.Length) % dibuixos.Length)];
         }
 
+        // El primer de la fila que ja és al seu lloc (per a la guia).
+        public ClientDeComanda PrimerQueEspera
+        {
+            get
+            {
+                foreach (ClientDeComanda c in _fila) if (c != null && c.EsperaAlSeuLloc) return c;
+                return null;
+            }
+        }
+
         public ClientDeComanda ClientDe(long numero)
         {
             foreach (ClientDeComanda c in _fila) if (c != null && c.Numero == numero) return c;

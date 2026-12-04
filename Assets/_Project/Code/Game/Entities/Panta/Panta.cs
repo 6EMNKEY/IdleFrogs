@@ -274,7 +274,7 @@ namespace IdleFrogs.Game
                 CuinaConfigSO config = CuinaConfigSO.Actual;
                 if (!Funcionalitats.Comandes || config == null) return 1;
                 double alMig = config.factorDeDinersAlMig;
-                if (MesurantSenseControl) return alMig * 2;
+                if (MesurantSenseControl || !PotCacarIngredients) return alMig * 2;
                 ControlDePanta c = Control;
                 float ingredients = c != null ? c.ingredients : config.controlInicial;
                 return alMig * 2 * (1 - ingredients);
@@ -291,8 +291,19 @@ namespace IdleFrogs.Game
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             ControlDePanta c = Control;
-            if (g == null || c == null || c.ingredients <= 0f) return new List<string>();
+            if (g == null || c == null || c.ingredients <= 0f || !PotCacarIngredients) return new List<string>();
             return g.Triades(_index, g.MaximDeMosques(_index, Mathf.Max(1, GranotesActives)));
+        }
+
+        // Si aquest pantà pot caçar alguna mosca ingredient. El primer del
+        // primer territori no: és un pantà normal (tot diners, sense panell).
+        public bool PotCacarIngredients
+        {
+            get
+            {
+                GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+                return Funcionalitats.Comandes && g != null && g.Permesos(_index).Count > 0;
+            }
         }
 
         // Control a tot ingredients (cap diner): les granotes ja no mengen
@@ -303,7 +314,7 @@ namespace IdleFrogs.Game
             get
             {
                 ControlDePanta c = Control;
-                return c != null && c.ingredients >= 0.999f;
+                return c != null && c.ingredients >= 0.999f && PotCacarIngredients;
             }
         }
 

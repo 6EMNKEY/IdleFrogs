@@ -37,6 +37,12 @@ namespace IdleFrogs.UI
         private readonly List<BotoDIngredient> _botons = new List<BotoDIngredient>();
 
         public bool EstaObert => arrel != null && arrel.activeSelf;
+        public Panta Panta => _panta;
+        // Per a la guia: on són les peces.
+        public RectTransform Control => control != null ? (RectTransform)control.transform : null;
+        public RectTransform Mosques => contingut != null ? (RectTransform)contingut.parent.parent : null;
+        public RectTransform Tancament => botoTancar != null ? (RectTransform)botoTancar.transform : null;
+        public static event System.Action EnMoureElControl;
 
         private void Awake()
         {
@@ -54,6 +60,7 @@ namespace IdleFrogs.UI
                     if (_panta != null && GestorDeLaCuina.Instancia != null)
                         GestorDeLaCuina.Instancia.CanviarControl(_panta.Index, v / ModelDeCuina.TramsDelControl);
                     GestorDAudio.Sonar(So.Toc);
+                    EnMoureElControl?.Invoke();
                     Refrescar();
                 });
             }

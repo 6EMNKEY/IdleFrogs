@@ -14,7 +14,7 @@ namespace IdleFrogs.UI
 
         public void EnTocar()
         {
-            if (!Funcionalitats.Comandes || _panta == null || !_panta.EstaComprat) return;
+            if (!Funcionalitats.Comandes || _panta == null || !_panta.EstaComprat || !_panta.PotCacarIngredients) return;
             if (PanellDelPanta.Instancia != null) PanellDelPanta.Instancia.Obrir(_panta);
         }
     }

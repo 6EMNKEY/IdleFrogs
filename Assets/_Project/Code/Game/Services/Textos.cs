@@ -277,6 +277,14 @@ namespace IdleFrogs.Game
             ["guia.contractar.espera"]= new[] { "Tap Hire.",                             "Toca Contratar.",                               "Toca Contractar." },
             ["guia.assignar"]         = new[] { "Tap the silhouette to assign your manager.", "Toca la silueta para asignar tu encargado.", "Toca la silueta per assignar el teu encarregat." },
             ["guia.assignar.espera"]  = new[] { "Select your manager and tap Assign.",   "Elige tu encargado y toca Asignar.",            "Tria el teu encarregat i toca Assignar." },
+            ["guia.cuina.panta"]      = new[] { "New swamp! Tap its water to choose what its frogs catch.", "¡Pantano nuevo! Toca su agua para elegir qué cazan sus ranas.", "Pantà nou! Toca'n l'aigua per triar què cacen les granotes." },
+            ["guia.cuina.control"]    = new[] { "Slide it: left, more gold; right, more ingredient flies. Try it!", "Desliza: a la izquierda, más oro; a la derecha, más moscas de ingrediente. ¡Pruébalo!", "Llisca: a l'esquerra, més or; a la dreta, més mosques ingredient. Prova-ho!" },
+            ["guia.cuina.mosques"]    = new[] { "Choose which fly each frog hunts. Each fly takes its own time; new swamps unlock more.", "Elige qué mosca caza cada rana. Cada una tarda su tiempo; los pantanos nuevos desbloquean más.", "Tria quina mosca caça cada granota. Cadascuna tarda el seu temps; els pantans nous en desbloquegen més." },
+            ["guia.cuina.tancar"]     = new[] { "Close the panel. Your frogs will catch it and customers will come.", "Cierra el panel. Tus ranas la cazarán y vendrán clientes.", "Tanca el panell. Les granotes la caçaran i vindran clients." },
+            ["guia.cuina.espera"]     = new[] { "A customer is coming...", "Viene un cliente...", "Ve un client..." },
+            ["guia.cuina.client"]     = new[] { "Tap the customer to see their order.", "Toca al cliente para ver su pedido.", "Toca el client per veure la seva comanda." },
+            ["guia.cuina.ventall"]    = new[] { "Drag what they ask for onto them. If something is missing, wait for your frogs.", "Arrastra lo que pide hasta él. Si falta algo, espera a tus ranas.", "Arrossega el que demana fins a ell. Si falta alguna cosa, espera les granotes." },
+            ["guia.cuina.final"]      = new[] { "Orders pay well: keep serving customers!", "Los pedidos pagan bien: ¡sigue sirviendo clientes!", "Les comandes paguen bé: continua servint clients!" },
             ["guia.final"]            = new[] { "It runs by itself now! Managers keep earning while you're away.", "¡Ya va solo! Los encargados siguen ganando aunque no estés.", "Ja va sol! Els encarregats guanyen fins i tot quan no hi ets." },
 
             // ---- Configuració ----

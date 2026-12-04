@@ -70,6 +70,7 @@ namespace IdleFrogs.Game
         // l'escena és 0, i llavors es dona per acabada.
         public int PassosDeLaGuia { get; set; }
         public bool GuiaAcabada => PasDeLaGuia >= PassosDeLaGuia;
+        public bool GuiaDeLaCuinaFeta { get; set; }
 
         // El segon pantà no es ven fins que s'acaba la guia: ara ja es pot.
         public void AvisarQueLaGuiaSHaAcabat()
@@ -483,6 +484,7 @@ namespace IdleFrogs.Game
             if (CurrencyManager.Instancia != null)
                 CurrencyManager.Instancia.EstablirGemes(_dades.gemes);
             PasDeLaGuia = _dades.pasDeLaGuia;
+            GuiaDeLaCuinaFeta = _dades.guiaDeLaCuinaFeta;
             if (GestorDeBotiga.Instancia != null)
             {
                 double fora = _dades.marcaDeTempsUtc != 0
@@ -583,6 +585,7 @@ namespace IdleFrogs.Game
             zona = 0;
             CarregarLaMonedaDelPais();
             PasDeLaGuia = 0;
+            GuiaDeLaCuinaFeta = false;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
             if (GestorDeLArena.Instancia != null) GestorDeLArena.Instancia.Carregar(null);
@@ -615,6 +618,7 @@ namespace IdleFrogs.Game
             _dades.marcaDeTempsUtc = ara.ToBinary();
             _dades.gemes = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.gemesActuals : 0;
             _dades.pasDeLaGuia = PasDeLaGuia;
+            _dades.guiaDeLaCuinaFeta = GuiaDeLaCuinaFeta;
             _dades.zonaActual = zona;
             if (GestorDeBotiga.Instancia != null) _dades.botiga = GestorDeBotiga.Instancia.Guardar();
             if (GestorDeRecerca.Instancia != null) _dades.recerca = GestorDeRecerca.Instancia.Guardar();

@@ -119,6 +119,8 @@ namespace IdleFrogs.Game
         // El que es va guanyar fora i encara no s'ha acceptat al panell.
         public RecompensaOffline offlinePendent;
         public int pasDeLaGuia;
+        // La guia del panell del pantà i dels clients (en desbloquejar la cuina).
+        public bool guiaDeLaCuinaFeta;
 
         // La botiga: compres, calendari, pase, multiplicadors i permanents.
         // Les partides d'abans no en tenen i comencen de zero.
