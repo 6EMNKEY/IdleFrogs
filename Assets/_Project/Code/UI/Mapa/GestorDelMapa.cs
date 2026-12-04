@@ -194,7 +194,12 @@ namespace IdleFrogs.UI
                 else GameManager.Instancia.AnarALArena();
                 return;
             }
-            // Missions, esdeveniments i inventari encara no existeixen.
+            if (accio == AccioDelMapa.Inventari && PanellDInventari.Instancia != null)
+            {
+                PanellDInventari.Instancia.Obrir();
+                return;
+            }
+            // Missions i esdeveniments encara no existeixen.
             GestorDAudio.Sonar(So.Toc);
             Missatge(Textos.T("mapa.aviat"));
         }

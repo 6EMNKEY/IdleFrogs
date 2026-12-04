@@ -33,6 +33,10 @@ namespace IdleFrogs.Game
 
         private LlenguaDeGranota _llengua;
         private SpriteRenderer _cos;
+        // La cuina: quan va començar el viatge i el que porta acumulat cap al
+        // pròxim ingredient (un com a màxim per viatge).
+        private float _iniciDelViatge;
+        private double _acumulatDIngredient;
         // El dibuix de les estrelles del prestigi, damunt del cos.
         private SpriteRenderer _estrelles;
         private float _xDeLesMosques;
@@ -189,6 +193,7 @@ namespace IdleFrogs.Game
             // 1. Recolectar Mosca — amb terra dur: un encarregat Llegendari
             //    divideix el temps per 7 i sense això la granota parpellejaria.
             estatActual = EstatGranota.Recolectant;
+            _iniciDelViatge = Time.time;
             yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle));
 
             // 2. Moures cap a la capsa
@@ -199,7 +204,9 @@ namespace IdleFrogs.Game
             //    pantà pot haver pujat de nivell mentre la granota corria
             estatActual = EstatGranota.Buidant;
             yield return new WaitForSeconds(Mathf.Max(0.02f, _pantaPare.TempsBuidar));
-            yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota);
+            // Els diners, segons el control del pantà (tot ingredients: res).
+            yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota * _pantaPare.FactorDeDiners);
+            _pantaPare.ProvarIngredient(Time.time - _iniciDelViatge, ref _acumulatDIngredient, transform.position);
 
             // 4. Tornar a nenufar
             estatActual = EstatGranota.MoventseAlNenufar;

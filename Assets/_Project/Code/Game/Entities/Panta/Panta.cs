@@ -251,7 +251,83 @@ namespace IdleFrogs.Game
                 float distancia = Vector3.Distance(SeientDeLaGranota(nenufars[i]), LlocDeBuidar);
                 total += CicleDeGranota.Produccio(capacitat, finsPle, TempsBuidar, distancia, caminar);
             }
-            return total;
+            return total * FactorDeDiners;
+        }
+
+        // ---------------------------------------------------------------
+        // Diners o ingredients (la cuina)
+        // ---------------------------------------------------------------
+
+        // Mentre és cert, el pantà es mesura com si fes tot diners: la
+        // recompensa de les comandes no ha de baixar perquè caces ingredients.
+        public static bool MesurantSenseControl;
+
+        private ControlDePanta Control =>
+            Funcionalitats.Comandes && GestorDeLaCuina.Instancia != null ? GestorDeLaCuina.Instancia.Control(_index) : null;
+
+        // El que multiplica els diners de les granotes: amb el control al mig,
+        // el factor de la config; tot diners, el doble; tot ingredients, res.
+        public double FactorDeDiners
+        {
+            get
+            {
+                CuinaConfigSO config = CuinaConfigSO.Actual;
+                if (!Funcionalitats.Comandes || config == null) return 1;
+                double alMig = config.factorDeDinersAlMig;
+                if (MesurantSenseControl) return alMig * 2;
+                ControlDePanta c = Control;
+                float ingredients = c != null ? c.ingredients : config.controlInicial;
+                return alMig * 2 * (1 - ingredients);
+            }
+        }
+
+        // Ingredients per segon que voldria caçar cada granota (al mig, un
+        // cada Segons Per Ingredient; tot ingredients, el doble).
+        public double RitmeDIngredientsPerGranota
+        {
+            get
+            {
+                CuinaConfigSO config = CuinaConfigSO.Actual;
+                ControlDePanta c = Control;
+                if (config == null || c == null || config.segonsPerIngredient <= 0) return 0;
+                return c.ingredients * 2 / config.segonsPerIngredient;
+            }
+        }
+
+        // La granota acaba un viatge: si ja li toca, porta un ingredient (un
+        // com a màxim per viatge). acumulat és seu: el que porta de viatges anteriors.
+        public void ProvarIngredient(float segonsDelViatge, ref double acumulat, Vector3 on)
+        {
+            double ritme = RitmeDIngredientsPerGranota;
+            if (ritme <= 0 || GestorDeLaCuina.Instancia == null) return;
+            acumulat += Mathf.Max(0f, segonsDelViatge) * ritme;
+            if (acumulat < 1) return;
+            acumulat = System.Math.Min(acumulat - 1, 1);
+            string id = GestorDeLaCuina.Instancia.TriarIngredient(_index);
+            if (id != null) GestorDeLaCuina.Instancia.AfegirIngredient(id, on);
+        }
+
+        // Ingredients per segon de tot el pantà (per al temps fora): cada
+        // granota el seu ritme, però mai més d'un per viatge.
+        public double RitmeDIngredients
+        {
+            get
+            {
+                double ritme = RitmeDIngredientsPerGranota;
+                if (ritme <= 0 || capsaMosques == null || nenufars == null || slotsGranotes == null) return 0;
+                double capacitat = CapacitatPerGranota;
+                double finsPle = VelocitatDeRecoleccio <= 0 ? 0 : capacitat / VelocitatDeRecoleccio;
+                double total = 0;
+                for (int i = 0; i < GranotesActives && i < slotsGranotes.Length; i++)
+                {
+                    if (slotsGranotes[i] == null || i >= nenufars.Length || nenufars[i] == null) continue;
+                    float distancia = Vector3.Distance(SeientDeLaGranota(nenufars[i]), LlocDeBuidar);
+                    double cicle = System.Math.Max(0.02, finsPle) + System.Math.Max(0.02, TempsBuidar)
+                                   + 2 * distancia / System.Math.Max(0.01, VelocitatDeMoviment);
+                    total += System.Math.Min(ritme, 1 / cicle);
+                }
+                return total;
+            }
         }
         public float VelocitatDeMoviment => config.velocitatDeMoviment * (float)Bonus.velocitat;
         public float TempsBuidar => config.tempsBuidar / (float)Bonus.treball;

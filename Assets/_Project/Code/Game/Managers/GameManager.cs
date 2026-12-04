@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -280,7 +281,9 @@ namespace IdleFrogs.Game
             }
 
             double cabalTren = Tren != null && (!nomesAutomatitzat || Tren.EstaAutomatitzada) ? Tren.CabalReal : 0;
-            double cabalTenda = Tenda != null && (!nomesAutomatitzat || Tenda.EstaAutomatitzada) ? Tenda.CabalReal : 0;
+            // Amb la cuina, el restaurant no és un tram: els diners són pantans → tren.
+            double cabalTenda = Funcionalitats.Comandes ? double.PositiveInfinity
+                : Tenda != null && (!nomesAutomatitzat || Tenda.EstaAutomatitzada) ? Tenda.CabalReal : 0;
             return new MesuresDeLaCadena(pantans, cabalTren, cabalTenda);
         }
 
@@ -289,6 +292,55 @@ namespace IdleFrogs.Game
         public double IngresIdlePerSegon() =>
             Mesures(nomesAutomatitzat: true).Idle * (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) *
             FactorDelPais;
+
+        // El que guanya la cadena per segon com si tots els pantans fessin
+        // diners: amb això es paguen les comandes (no baixa per caçar ingredients).
+        public double IngresDeReferencia()
+        {
+            Panta.MesurantSenseControl = true;
+            try
+            {
+                return Mesures(senseHabilitats: true).CollDAmpolla *
+                       (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) * FactorDelPais;
+            }
+            finally { Panta.MesurantSenseControl = false; }
+        }
+
+        // Els pantans comprats del territori on ets.
+        public int PantansComprats
+        {
+            get
+            {
+                if (Llista == null) return 0;
+                int n = 0;
+                for (int i = 0; i < Llista.Quantitat; i++) if (Llista.Obtenir(i) != null && Llista.Obtenir(i).EstaComprat) n++;
+                return n;
+            }
+        }
+
+        // Ingredients per segon dels pantans que van sols (per al temps fora).
+        private List<RitmeDIngredient> RitmesDIngredients()
+        {
+            var ritmes = new List<RitmeDIngredient>();
+            if (!Funcionalitats.Comandes || Llista == null || GestorDeLaCuina.Instancia == null) return ritmes;
+            int maxim = Mathf.Min(Llista.IndexMaximAccessible(), Llista.Quantitat - 1);
+            for (int i = 0; i <= maxim; i++)
+            {
+                Panta p = Llista.Obtenir(i);
+                if (p == null || !p.EstaComprat || !p.EstaAutomatitzada) continue;
+                double total = p.RitmeDIngredients;
+                if (total <= 0) continue;
+                List<string> sel = GestorDeLaCuina.Instancia.Control(i).seleccionats;
+                if (sel.Count == 0) continue;
+                foreach (string id in sel)
+                {
+                    RitmeDIngredient r = ritmes.Find(x => x.id == id);
+                    if (r == null) ritmes.Add(r = new RitmeDIngredient { id = id });
+                    r.perSegon += total / sel.Count;
+                }
+            }
+            return ritmes;
+        }
 
         private double FactorOffline => (GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.OfflineX2 ? 2 : 1) *
                                         Recerca.Factor(TipusDEfecteDeRecerca.IngressosOffline, Pais);
@@ -474,6 +526,10 @@ namespace IdleFrogs.Game
             ZonaGuardada z = _dades.zones[zona];
             AplicarZona(z);
 
+            // La cuina del territori, amb el que s'hi ha caçat mentre no hi eres.
+            double fora = z.marcaDeTempsUtc != 0 ? (DateTime.UtcNow - DateTime.FromBinary(z.marcaDeTempsUtc)).TotalSeconds : 0;
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.Carregar(z.cuina, Territori, fora);
+
             // Els doblers són del país; el que quedava per cobrar i el rellotge, del territori.
             CarregarLaMonedaDelPais();
             _offlinePendent = z.offlinePendent;
@@ -557,6 +613,7 @@ namespace IdleFrogs.Game
 
             if (Llista != null)
                 Llista.AplicarNivells(new int[Llista.Quantitat]);
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.Carregar(null, Territori, 0);
         }
 
         public void SaveGameData()
@@ -596,6 +653,7 @@ namespace IdleFrogs.Game
                 z.doblersALEstacio = Estacio != null ? Estacio.DoblersEmmagatzemats : 0;
                 z.nivellDeTenda = Tenda != null ? Tenda.Nivell : 1;
                 z.carregaDelTransportista = 0;
+                if (GestorDeLaCuina.Instancia != null) z.cuina = GestorDeLaCuina.Instancia.Guardar(RitmesDIngredients());
                 z.encarregats = GestorDEncarregats.Instancia != null ? GestorDEncarregats.Instancia.Guardar() : null;
                 z.encarregatsCompratsPerTipus = GestorDEncarregats.Instancia != null
                     ? GestorDEncarregats.Instancia.GuardarComprats() : null;

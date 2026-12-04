@@ -1,0 +1,299 @@
+using System;
+using System.Collections.Generic;
+
+namespace IdleFrogs.Game
+{
+    // El que cal saber d'ingredients, plats i rangs, sense ScriptableObjects:
+    // es pot provar sense Unity.
+    public readonly struct DefIngredient
+    {
+        public readonly string id;
+        public readonly int territori;
+        public readonly int pantaMinim;
+        public DefIngredient(string id, int territori, int pantaMinim) { this.id = id; this.territori = territori; this.pantaMinim = pantaMinim; }
+    }
+
+    public class DefPlat
+    {
+        public readonly string id;
+        public readonly List<(string id, int quantitat)> ingredients;
+        public readonly float segonsDeCuina;
+        public DefPlat(string id, List<(string, int)> ingredients, float segonsDeCuina)
+        {
+            this.id = id;
+            this.ingredients = ingredients ?? new List<(string, int)>();
+            this.segonsDeCuina = segonsDeCuina;
+        }
+    }
+
+    public readonly struct DefRang
+    {
+        public readonly string nom;
+        public readonly double multiplicador;
+        public readonly float pes;
+        public DefRang(string nom, double multiplicador, float pes) { this.nom = nom; this.multiplicador = multiplicador; this.pes = pes; }
+    }
+
+    public class ParametresDeCuina
+    {
+        public double segonsPerIngredient = 40;
+        public int capacitat = 300;
+        public int cuaMaxima = 100;
+        public int comandesInicials = 1;
+        public int pantansPerComandaMes = 4;
+        public int comandesMaximes = 6;
+        public int liniesMaximes = 3;
+        public int quantitatMaxima = 5;
+        public float probabilitatDePlat = 0.4f;
+        public double segonsDeProduccioPerSegonDeFeina = 1.5;
+    }
+
+    public class ReceptariDeCuina
+    {
+        public readonly List<DefIngredient> ingredients;
+        public readonly List<DefPlat> plats;
+        public readonly List<DefRang> rangs;
+        public readonly ParametresDeCuina p;
+
+        public ReceptariDeCuina(List<DefIngredient> ingredients, List<DefPlat> plats, List<DefRang> rangs, ParametresDeCuina p)
+        {
+            this.ingredients = ingredients ?? new List<DefIngredient>();
+            this.plats = plats ?? new List<DefPlat>();
+            this.rangs = rangs ?? new List<DefRang>();
+            this.p = p ?? new ParametresDeCuina();
+        }
+
+        public bool EsIngredient(string id)
+        {
+            foreach (DefIngredient i in ingredients) if (i.id == id) return true;
+            return false;
+        }
+
+        public DefPlat Plat(string id)
+        {
+            foreach (DefPlat d in plats) if (d.id == id) return d;
+            return null;
+        }
+    }
+
+    // Les regles de la cuina: què es pot caçar a cada pantà, què està
+    // desbloquejat, què val una comanda, com es generen i com avança la cua.
+    public static class ModelDeCuina
+    {
+        // Un pantà (0 = el primer) d'un territori pot caçar aquest ingredient?
+        public static bool Permes(DefIngredient i, int territori, int panta) =>
+            territori > i.territori || (territori == i.territori && panta >= i.pantaMinim);
+
+        // Es pot aconseguir amb els pantans comprats (es poden caçar a algun)?
+        public static bool Desbloquejat(DefIngredient i, int territori, int pantansComprats) =>
+            pantansComprats > 0 && Permes(i, territori, pantansComprats - 1);
+
+        public static bool Desbloquejat(DefPlat plat, ReceptariDeCuina r, int territori, int comprats)
+        {
+            if (plat == null || plat.ingredients.Count == 0) return false;
+            foreach ((string id, int _) in plat.ingredients)
+            {
+                bool trobat = false;
+                foreach (DefIngredient i in r.ingredients)
+                    if (i.id == id) { trobat = Desbloquejat(i, territori, comprats); break; }
+                if (!trobat) return false;
+            }
+            return true;
+        }
+
+        // Els segons de feina que costa aconseguir una unitat: un ingredient,
+        // el que tarda una granota amb el control al mig; un plat, els seus
+        // ingredients més el que tarda a cuinar-se.
+        public static double SegonsDeFeina(ReceptariDeCuina r, string id)
+        {
+            if (r.EsIngredient(id)) return r.p.segonsPerIngredient;
+            DefPlat plat = r.Plat(id);
+            if (plat == null) return 0;
+            double s = plat.segonsDeCuina;
+            foreach ((string ing, int q) in plat.ingredients) s += q * r.p.segonsPerIngredient;
+            return s;
+        }
+
+        public static double SegonsDeRecompensa(ReceptariDeCuina r, IList<LiniaDeComanda> linies, int rang)
+        {
+            double feina = 0;
+            foreach (LiniaDeComanda l in linies) if (l != null) feina += l.quantitat * SegonsDeFeina(r, l.id);
+            double mult = rang >= 0 && rang < r.rangs.Count ? r.rangs[rang].multiplicador : 1;
+            return feina * r.p.segonsDeProduccioPerSegonDeFeina * mult;
+        }
+
+        // Quantes comandes alhora segons els pantans comprats del territori.
+        public static int Simultanies(ParametresDeCuina p, int comprats)
+        {
+            int n = p.comandesInicials + Math.Max(0, comprats) / Math.Max(1, p.pantansPerComandaMes);
+            return Math.Max(1, Math.Min(p.comandesMaximes, n));
+        }
+
+        // Una comanda nova amb el que es pot aconseguir al territori. Null si
+        // encara no hi ha res desbloquejat.
+        public static ComandaGuardada Generar(Random atzar, ReceptariDeCuina r, int territori, int comprats)
+        {
+            var ingredients = new List<string>();
+            foreach (DefIngredient i in r.ingredients) if (Desbloquejat(i, territori, comprats)) ingredients.Add(i.id);
+            var plats = new List<string>();
+            foreach (DefPlat d in r.plats) if (Desbloquejat(d, r, territori, comprats)) plats.Add(d.id);
+            if (ingredients.Count == 0) return null;
+
+            var c = new ComandaGuardada { activa = true };
+            // Més sovint poques línies que moltes.
+            int linies = 1 + (int)Math.Floor(Math.Pow(atzar.NextDouble(), 1.6) * r.p.liniesMaximes);
+            linies = Math.Min(linies, ingredients.Count + plats.Count);
+            var usats = new HashSet<string>();
+            for (int n = 0; n < linies * 4 && c.linies.Count < linies; n++)
+            {
+                bool plat = plats.Count > 0 && atzar.NextDouble() < r.p.probabilitatDePlat;
+                List<string> d = plat ? plats : ingredients;
+                string id = d[atzar.Next(d.Count)];
+                if (!usats.Add(id)) continue;
+                // Els plats, menys quantitat (costen més).
+                int maxim = plat ? Math.Max(1, r.p.quantitatMaxima / 2) : r.p.quantitatMaxima;
+                c.linies.Add(new LiniaDeComanda { id = id, quantitat = 1 + atzar.Next(maxim) });
+            }
+
+            var pesos = new float[r.rangs.Count];
+            for (int i = 0; i < pesos.Length; i++) pesos[i] = r.rangs[i].pes;
+            c.rang = pesos.Length > 0 ? ModelDeLArena.TriarPerPes(pesos, atzar.NextDouble()) : 0;
+            c.segonsDeRecompensa = SegonsDeRecompensa(r, c.linies, c.rang);
+            return c;
+        }
+
+        // Es pot servir amb el que hi ha a l'inventari?
+        public static bool PotServir(DadesDeCuina d, ComandaGuardada c)
+        {
+            if (c == null || !c.activa) return false;
+            foreach (LiniaDeComanda l in c.linies) if (l != null && d.Quantitat(l.id) < l.quantitat) return false;
+            return true;
+        }
+
+        public static bool Servir(DadesDeCuina d, ComandaGuardada c)
+        {
+            if (!PotServir(d, c)) return false;
+            foreach (LiniaDeComanda l in c.linies) if (l != null) d.Sumar(l.id, -l.quantitat);
+            return true;
+        }
+
+        // Afegeix fins a omplir la capacitat. Torna quants hi han cabut.
+        public static int Afegir(DadesDeCuina d, string id, int n, int capacitat)
+        {
+            int cap = Math.Max(0, Math.Min(n, capacitat - d.Total));
+            if (cap > 0) d.Sumar(id, cap);
+            return cap;
+        }
+
+        public static bool TeElsIngredients(DadesDeCuina d, DefPlat plat)
+        {
+            if (plat == null) return false;
+            foreach ((string id, int q) in plat.ingredients) if (d.Quantitat(id) < q) return false;
+            return true;
+        }
+
+        // Posa un plat a la cua: se'n treuen ja els ingredients.
+        public static bool Encuar(DadesDeCuina d, DefPlat plat, int cuaMaxima, DateTime ara)
+        {
+            if (plat == null || d.cua.Count >= cuaMaxima || !TeElsIngredients(d, plat)) return false;
+            foreach ((string id, int q) in plat.ingredients) d.Sumar(id, -q);
+            if (d.cua.Count == 0) d.iniciDeLaCuaUtc = ara.ToBinary();
+            d.cua.Add(plat.id);
+            return true;
+        }
+
+        // Treu un plat de la cua i torna els ingredients.
+        public static bool Desencuar(DadesDeCuina d, ReceptariDeCuina r, int index, DateTime ara)
+        {
+            if (index < 0 || index >= d.cua.Count) return false;
+            DefPlat plat = r.Plat(d.cua[index]);
+            if (plat != null) foreach ((string id, int q) in plat.ingredients) d.Sumar(id, q);
+            d.cua.RemoveAt(index);
+            if (index == 0) d.iniciDeLaCuaUtc = ara.ToBinary();
+            return true;
+        }
+
+        // Els plats que ja haurien d'estar fets: van a l'inventari. Torna quants.
+        public static int AvancarLaCua(DadesDeCuina d, ReceptariDeCuina r, DateTime ara)
+        {
+            int fets = 0;
+            DateTime inici = d.iniciDeLaCuaUtc != 0 ? DateTime.FromBinary(d.iniciDeLaCuaUtc) : ara;
+            while (d.cua.Count > 0)
+            {
+                DefPlat plat = r.Plat(d.cua[0]);
+                double segons = plat != null ? plat.segonsDeCuina : 0;
+                if ((ara - inici).TotalSeconds < segons) break;
+                inici = inici.AddSeconds(segons);
+                if (plat != null) d.Sumar(plat.id, 1);
+                d.cua.RemoveAt(0);
+                fets++;
+            }
+            d.iniciDeLaCuaUtc = (d.cua.Count > 0 ? inici : ara).ToBinary();
+            return fets;
+        }
+
+        // Fins on va el primer plat de la cua (0 a 1).
+        public static double ProgresDelPrimer(DadesDeCuina d, ReceptariDeCuina r, DateTime ara)
+        {
+            if (d.cua.Count == 0) return 0;
+            DefPlat plat = r.Plat(d.cua[0]);
+            if (plat == null || plat.segonsDeCuina <= 0) return 1;
+            double s = (ara - DateTime.FromBinary(d.iniciDeLaCuaUtc)).TotalSeconds;
+            return Math.Max(0, Math.Min(1, s / plat.segonsDeCuina));
+        }
+
+        // Els plats que demanen les comandes actives i encara falten (restant
+        // els que ja tens i els que ja són a la cua).
+        public static List<string> PlatsQueFalten(DadesDeCuina d, ReceptariDeCuina r)
+        {
+            var calen = new Dictionary<string, int>();
+            foreach (ComandaGuardada c in d.comandes)
+            {
+                if (c == null || !c.activa) continue;
+                foreach (LiniaDeComanda l in c.linies)
+                    if (l != null && r.Plat(l.id) != null)
+                        calen[l.id] = (calen.TryGetValue(l.id, out int n) ? n : 0) + l.quantitat;
+            }
+            var falten = new List<string>();
+            foreach (KeyValuePair<string, int> kv in calen)
+            {
+                int tinc = d.Quantitat(kv.Key);
+                foreach (string s in d.cua) if (s == kv.Key) tinc++;
+                for (int i = tinc; i < kv.Value; i++) falten.Add(kv.Key);
+            }
+            return falten;
+        }
+
+        // Cada lloc de comanda: si és buit i ja toca, una de nova; si n'hi ha
+        // de més (no hauria de passar) o en falten, s'ajusta. Torna si ha canviat res.
+        public static bool OmplirComandes(DadesDeCuina d, ReceptariDeCuina r, int territori, int comprats,
+                                          DateTime ara, double segonsPerNova, Random atzar)
+        {
+            bool canvi = false;
+            int volen = Simultanies(r.p, comprats);
+            while (d.comandes.Count < volen)
+            {
+                // Les places noves també tarden a omplir-se (la primera, no).
+                d.comandes.Add(new ComandaGuardada
+                {
+                    activa = false,
+                    properaUtc = (d.comandes.Count == 0 ? ara : ara.AddSeconds(segonsPerNova)).ToBinary(),
+                });
+                canvi = true;
+            }
+            foreach (ComandaGuardada c in d.comandes)
+            {
+                if (c == null || c.activa) continue;
+                if (c.properaUtc != 0 && DateTime.FromBinary(c.properaUtc) > ara) continue;
+                ComandaGuardada nova = Generar(atzar, r, territori, comprats);
+                if (nova == null) continue;
+                c.activa = true;
+                c.rang = nova.rang;
+                c.linies = nova.linies;
+                c.segonsDeRecompensa = nova.segonsDeRecompensa;
+                canvi = true;
+            }
+            return canvi;
+        }
+    }
+}

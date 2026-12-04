@@ -1,0 +1,82 @@
+using UnityEngine;
+using UnityEngine.UI;
+using IdleFrogs.Game;
+
+namespace IdleFrogs.UI
+{
+    // Noms, icones i colors d'ingredients, plats i rangs per a la UI. Sense
+    // icona, un quadrat del color de l'ingredient.
+    public static class IconesDeCuina
+    {
+        private static CuinaConfigSO C => CuinaConfigSO.Actual;
+
+        public static Sprite Sprite(string id) => C != null ? C.Icona(id) : null;
+        public static string Nom(string id) => C != null ? C.Nom(id) : id;
+        public static Color Color(string id) => C != null ? C.Color(id) : UnityEngine.Color.white;
+
+        public static void Posar(Image img, string id)
+        {
+            if (img == null) return;
+            UnityEngine.Sprite s = Sprite(id);
+            img.sprite = s;
+            img.color = s != null ? UnityEngine.Color.white : Color(id);
+            img.preserveAspect = true;
+        }
+
+        public static void Posar(SpriteRenderer sr, string id)
+        {
+            if (sr == null) return;
+            UnityEngine.Sprite s = Sprite(id);
+            sr.sprite = s != null ? s : FormesDeMostra.Cercle;
+            sr.color = s != null ? UnityEngine.Color.white : Color(id);
+        }
+
+        public static string NomDelRang(int r) =>
+            C != null && r >= 0 && r < C.rangs.Length ? C.rangs[r].nom : "?";
+
+        public static Color ColorDelRang(int r) =>
+            C != null && r >= 0 && r < C.rangs.Length ? C.rangs[r].color : UnityEngine.Color.gray;
+    }
+
+    // Dibuixos fets per codi per als objectes de mostra (sense imatges).
+    public static class FormesDeMostra
+    {
+        private static Sprite _cercle, _bombolla;
+
+        public static Sprite Cercle => _cercle != null ? _cercle : (_cercle = Fer(64, 64, (x, y, w, h) =>
+        {
+            float c = (w - 1) / 2f, d = Mathf.Sqrt((x - c) * (x - c) + (y - c) * (y - c));
+            return Mathf.Clamp01(c - d + 0.5f);
+        }, "Cercle"));
+
+        // Una bombolla de diàleg: un rectangle arrodonit amb la punta a baix.
+        public static Sprite Bombolla => _bombolla != null ? _bombolla : (_bombolla = Fer(96, 80, (x, y, w, h) =>
+        {
+            const float r = 18f, peu = 16f;
+            float yb = y - peu;
+            if (yb >= 0)
+            {
+                float cx = Mathf.Clamp(x, r, w - 1 - r), cy = Mathf.Clamp(yb, r, h - peu - 1 - r);
+                float d = Mathf.Sqrt((x - cx) * (x - cx) + (yb - cy) * (yb - cy));
+                return Mathf.Clamp01(r - d + 0.5f);
+            }
+            // La punta: un triangle al mig.
+            float mig = w / 2f, ample = (y / peu) * 14f;
+            return Mathf.Abs(x - mig) <= ample ? 1f : 0f;
+        }, "Bombolla"));
+
+        private static Sprite Fer(int w, int h, System.Func<int, int, int, int, float> alfa, string nom)
+        {
+            var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                    px[y * w + x] = new Color32(255, 255, 255, (byte)(alfa(x, y, w, h) * 255));
+            t.SetPixels32(px);
+            t.Apply();
+            Sprite s = UnityEngine.Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 64);
+            s.name = nom;
+            return s;
+        }
+    }
+}

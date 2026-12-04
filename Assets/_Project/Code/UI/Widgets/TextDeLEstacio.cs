@@ -21,6 +21,13 @@ namespace IdleFrogs.UI
 
         private void Start()
         {
+            // Amb la cuina, el tren ven a l'estació mateix: no s'hi acumula res.
+            if (Funcionalitats.Comandes && _text != null)
+            {
+                _text.enabled = false;
+                enabled = false;
+                return;
+            }
             if (_estacio == null || _text == null)
             {
                 Debug.LogError("TextDeLEstacio: necessita un TMP_Text i l'Estacio (al camp o com a pare)", this);

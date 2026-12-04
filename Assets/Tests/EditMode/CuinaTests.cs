@@ -1,0 +1,203 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using IdleFrogs.Game;
+
+namespace IdleFrogs.Tests.EditMode
+{
+    // La lògica de la cuina i les comandes: quines mosques es poden caçar a
+    // cada pantà, la recompensa, la cua de cuina i els llocs de comanda.
+    public class CuinaTests
+    {
+        private ReceptariDeCuina _r;
+        private static readonly DateTime Ara = new DateTime(2026, 12, 4, 12, 0, 0, DateTimeKind.Utc);
+
+        [SetUp]
+        public void Preparar()
+        {
+            var ingredients = new List<DefIngredient>
+            {
+                new DefIngredient("blava", 0, 0),
+                new DefIngredient("vermella", 0, 2),
+                new DefIngredient("escarabat", 1, 0),
+            };
+            var plats = new List<DefPlat>
+            {
+                new DefPlat("broqueta", new List<(string, int)> { ("blava", 2), ("vermella", 1) }, 6f),
+                new DefPlat("taco", new List<(string, int)> { ("escarabat", 2), ("vermella", 1) }, 6f),
+            };
+            var rangs = new List<DefRang> { new DefRang("F", 0.5, 1), new DefRang("S", 3, 1) };
+            _r = new ReceptariDeCuina(ingredients, plats, rangs, new ParametresDeCuina());
+        }
+
+        private static DadesDeCuina Amb(params (string id, int n)[] coses)
+        {
+            var d = new DadesDeCuina();
+            foreach (var (id, n) in coses) d.Sumar(id, n);
+            return d;
+        }
+
+        [Test]
+        public void ElPrimerPantaNomesCacaLaPrimeraMosca()
+        {
+            Assert.IsTrue(ModelDeCuina.Permes(_r.ingredients[0], 0, 0));
+            Assert.IsFalse(ModelDeCuina.Permes(_r.ingredients[1], 0, 0));
+            Assert.IsFalse(ModelDeCuina.Permes(_r.ingredients[1], 0, 1));
+            Assert.IsTrue(ModelDeCuina.Permes(_r.ingredients[1], 0, 2), "el tercer pantà ja caça la vermella");
+        }
+
+        [Test]
+        public void UnTerritoriPosteriorCacaTotElDelsAnteriors()
+        {
+            Assert.IsTrue(ModelDeCuina.Permes(_r.ingredients[1], 1, 0));
+            Assert.IsTrue(ModelDeCuina.Permes(_r.ingredients[2], 1, 0));
+            Assert.IsFalse(ModelDeCuina.Permes(_r.ingredients[2], 0, 25), "l'escarabat no és del primer territori");
+        }
+
+        [Test]
+        public void UnPlatEsDesbloquejaQuanTotsElsIngredientsHiSon()
+        {
+            DefPlat broqueta = _r.Plat("broqueta");
+            Assert.IsFalse(ModelDeCuina.Desbloquejat(broqueta, _r, 0, 2));
+            Assert.IsTrue(ModelDeCuina.Desbloquejat(broqueta, _r, 0, 3));
+            Assert.IsFalse(ModelDeCuina.Desbloquejat(_r.Plat("taco"), _r, 0, 26));
+            Assert.IsFalse(ModelDeCuina.Desbloquejat(_r.ingredients[0], 0, 0), "sense cap pantà, res");
+        }
+
+        [Test]
+        public void LaRecompensaPagaLaFeinaPelMultiplicadorDelRang()
+        {
+            var linies = new List<LiniaDeComanda>
+            {
+                new LiniaDeComanda { id = "blava", quantitat = 2 },
+                new LiniaDeComanda { id = "broqueta", quantitat = 1 },
+            };
+            // 2×40 + (3×40 + 6) = 206 s de feina, ×1.5 de producció.
+            Assert.AreEqual(206 * 1.5 * 0.5, ModelDeCuina.SegonsDeRecompensa(_r, linies, 0), 1e-9);
+            Assert.AreEqual(206 * 1.5 * 3, ModelDeCuina.SegonsDeRecompensa(_r, linies, 1), 1e-9);
+        }
+
+        [Test]
+        public void MesPantansMesComandesAlhoraFinsAlMaxim()
+        {
+            var p = new ParametresDeCuina { comandesInicials = 1, pantansPerComandaMes = 4, comandesMaximes = 6 };
+            Assert.AreEqual(1, ModelDeCuina.Simultanies(p, 0));
+            Assert.AreEqual(1, ModelDeCuina.Simultanies(p, 3));
+            Assert.AreEqual(2, ModelDeCuina.Simultanies(p, 4));
+            Assert.AreEqual(6, ModelDeCuina.Simultanies(p, 26));
+        }
+
+        [Test]
+        public void LesComandesNomesDemanenElQueEsPotAconseguir()
+        {
+            var atzar = new Random(7);
+            for (int i = 0; i < 200; i++)
+            {
+                ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 0, 1);
+                Assert.IsNotNull(c);
+                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 5));
+                Assert.Greater(c.segonsDeRecompensa, 0);
+            }
+            Assert.IsNull(ModelDeCuina.Generar(atzar, _r, 0, 0));
+        }
+
+        [Test]
+        public void LesLiniesNoEsRepeteixen()
+        {
+            var atzar = new Random(3);
+            for (int i = 0; i < 200; i++)
+            {
+                ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 1, 26);
+                Assert.AreEqual(c.linies.Count, c.linies.Select(l => l.id).Distinct().Count());
+                Assert.LessOrEqual(c.linies.Count, 3);
+            }
+        }
+
+        [Test]
+        public void ServirTreuElsIngredients()
+        {
+            DadesDeCuina d = Amb(("blava", 5));
+            var c = new ComandaGuardada { activa = true, linies = { new LiniaDeComanda { id = "blava", quantitat = 3 } } };
+            Assert.IsTrue(ModelDeCuina.Servir(d, c));
+            Assert.AreEqual(2, d.Quantitat("blava"));
+            Assert.IsFalse(ModelDeCuina.Servir(d, c), "només en queden 2");
+        }
+
+        [Test]
+        public void LInventariNoPassaDeLaCapacitat()
+        {
+            DadesDeCuina d = Amb(("blava", 298));
+            Assert.AreEqual(2, ModelDeCuina.Afegir(d, "vermella", 5, 300));
+            Assert.AreEqual(0, ModelDeCuina.Afegir(d, "blava", 1, 300));
+            Assert.AreEqual(300, d.Total);
+        }
+
+        [Test]
+        public void EncuarTreuElsIngredientsIDesencuarElsTorna()
+        {
+            DadesDeCuina d = Amb(("blava", 2), ("vermella", 1));
+            DefPlat broqueta = _r.Plat("broqueta");
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 100, Ara));
+            Assert.AreEqual(0, d.Total);
+            Assert.IsFalse(ModelDeCuina.Encuar(d, broqueta, 100, Ara), "ja no hi ha ingredients");
+            Assert.IsTrue(ModelDeCuina.Desencuar(d, _r, 0, Ara));
+            Assert.AreEqual(2, d.Quantitat("blava"));
+            Assert.AreEqual(1, d.Quantitat("vermella"));
+            Assert.AreEqual(0, d.cua.Count);
+        }
+
+        [Test]
+        public void LaCuaTeUnMaxim()
+        {
+            DadesDeCuina d = Amb(("blava", 20), ("vermella", 10));
+            DefPlat broqueta = _r.Plat("broqueta");
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 2, Ara));
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 2, Ara));
+            Assert.IsFalse(ModelDeCuina.Encuar(d, broqueta, 2, Ara));
+        }
+
+        [Test]
+        public void LaCuaAvancaUnPlatCadaSisSegonsTambeFora()
+        {
+            DadesDeCuina d = Amb(("blava", 6), ("vermella", 3));
+            DefPlat broqueta = _r.Plat("broqueta");
+            for (int i = 0; i < 3; i++) ModelDeCuina.Encuar(d, broqueta, 100, Ara);
+
+            Assert.AreEqual(0, ModelDeCuina.AvancarLaCua(d, _r, Ara.AddSeconds(5)));
+            Assert.AreEqual(5.0 / 6.0, ModelDeCuina.ProgresDelPrimer(d, _r, Ara.AddSeconds(5)), 1e-6);
+            Assert.AreEqual(1, ModelDeCuina.AvancarLaCua(d, _r, Ara.AddSeconds(7)));
+            // El segon ja porta 1 s (no comença de zero en avançar).
+            Assert.AreEqual(1.0 / 6.0, ModelDeCuina.ProgresDelPrimer(d, _r, Ara.AddSeconds(7)), 1e-6);
+            Assert.AreEqual(2, ModelDeCuina.AvancarLaCua(d, _r, Ara.AddHours(1)));
+            Assert.AreEqual(3, d.Quantitat("broqueta"));
+            Assert.AreEqual(0, d.cua.Count);
+        }
+
+        [Test]
+        public void ElsPlatsQueFaltenRestenElQueTensIElQueEsCuina()
+        {
+            DadesDeCuina d = Amb(("broqueta", 1));
+            d.cua.Add("broqueta");
+            d.comandes.Add(new ComandaGuardada { activa = true, linies = { new LiniaDeComanda { id = "broqueta", quantitat = 4 } } });
+            d.comandes.Add(new ComandaGuardada { activa = true, linies = { new LiniaDeComanda { id = "blava", quantitat = 9 } } });
+            d.comandes.Add(new ComandaGuardada { activa = false, linies = { new LiniaDeComanda { id = "taco", quantitat = 9 } } });
+            CollectionAssert.AreEqual(new[] { "broqueta", "broqueta" }, ModelDeCuina.PlatsQueFalten(d, _r));
+        }
+
+        [Test]
+        public void LaPrimeraComandaArribaJaILesAltresEsperen()
+        {
+            _r.p.comandesInicials = 2;
+            var d = new DadesDeCuina();
+            Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1)));
+            Assert.AreEqual(2, d.comandes.Count);
+            Assert.IsTrue(d.comandes[0].activa);
+            Assert.IsFalse(d.comandes[1].activa);
+
+            Assert.IsFalse(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara.AddSeconds(44), 45, new Random(1)));
+            Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara.AddSeconds(45), 45, new Random(1)));
+            Assert.IsTrue(d.comandes[1].activa);
+        }
+    }
+}

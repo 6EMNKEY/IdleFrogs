@@ -15,11 +15,26 @@ namespace IdleFrogs.Game
 
         public double DoblersEmmagatzemats => doblersEmmagatzemats;
         public event System.Action<double> EnCanviDeDoblers;
+        // El que s'ha venut directament (amb la cuina): la guia ho mira.
+        public double TotalVenut { get; private set; }
+        // (quantitat): s'ha venut una descàrrega (per a l'efecte de monedes).
+        public event System.Action<double> EnVenda;
 
-        // Hi arriba el tren
+        // Hi arriba el tren. Amb la cuina, les mosques es venen aquí mateix
+        // (el restaurant ja no ven: fa comandes); si no, s'hi acumulen per al restaurant.
         public void Descarregar(double quantitat)
         {
             if (quantitat <= 0) return;
+            if (Funcionalitats.Comandes && CurrencyManager.Instancia != null)
+            {
+                double factor = GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorDIngressos : 1;
+                if (GameManager.Instancia != null) factor *= GameManager.Instancia.FactorDelPais;
+                double venut = quantitat * factor;
+                CurrencyManager.Instancia.AfegirDoblers(venut);
+                TotalVenut += venut;
+                EnVenda?.Invoke(venut);
+                return;
+            }
             doblersEmmagatzemats += quantitat;
             Avisar();
         }

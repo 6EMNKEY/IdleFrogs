@@ -66,6 +66,12 @@ namespace IdleFrogs.UI
                 enabled = false;
                 return;
             }
+            // Amb la cuina, el restaurant no és un tram de la cadena: no té encarregat.
+            if (unitat is Tenda && Funcionalitats.Comandes)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
 
             if (GestorDEncarregats.Instancia != null)
                 GestorDEncarregats.Instancia.EnCanviDEncarregats += Refrescar;

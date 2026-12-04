@@ -1,0 +1,223 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+using IdleFrogs.Game;
+
+namespace IdleFrogs.UI
+{
+    // La cuina (s'obre tocant el restaurant): el catàleg de plats (amb
+    // scroll), la cua (fins a 100; cada plat tarda el seu temps) i el que hi
+    // ha a l'inventari. Tocar un plat del catàleg o arrossegar-lo a la cua
+    // l'hi posa (i se'n treuen ja els ingredients); tocar-lo a la cua el treu.
+    // "Cuinar per a les comandes" posa a la cua el que demanen les comandes i
+    // falta, mentre hi hagi ingredients.
+    public class PanellDeCuina : MonoBehaviour
+    {
+        public static PanellDeCuina Instancia { get; private set; }
+
+        [SerializeField] private GameObject arrel;
+        [SerializeField] private Button botoTancar;
+
+        [Header("Catàleg")]
+        [SerializeField] private RectTransform contingutDelCataleg;
+        [SerializeField] private TargetaDeRecepta plantillaDeRecepta;
+
+        [Header("Cua")]
+        [Tooltip("On es deixen anar els plats arrossegats")]
+        [SerializeField] private RectTransform zonaDeLaCua;
+        [SerializeField] private RectTransform contingutDeLaCua;
+        [SerializeField] private CasellaDeCuina plantillaDeLaCua;
+        [Tooltip("\"Cua 12/100\"")]
+        [SerializeField] private TMP_Text textCua;
+        [SerializeField] private Button botoPerALesComandes;
+
+        [Header("Inventari")]
+        [SerializeField] private RectTransform contingutDInventari;
+        [SerializeField] private CasellaDeCuina plantillaDInventari;
+        [Tooltip("\"123/300\"")]
+        [SerializeField] private TMP_Text textInventari;
+
+        [Header("Missatges i arrossegar")]
+        [SerializeField] private TMP_Text textMissatge;
+        [Tooltip("La icona que segueix el dit mentre arrossegues (s'amaga sola)")]
+        [SerializeField] private Image fantasma;
+
+        private readonly List<TargetaDeRecepta> _receptes = new List<TargetaDeRecepta>();
+        private readonly List<CasellaDeCuina> _cua = new List<CasellaDeCuina>();
+        private readonly List<CasellaDeCuina> _inventari = new List<CasellaDeCuina>();
+        private float _amagarMissatge;
+
+        public bool EstaObert => arrel != null && arrel.activeSelf;
+
+        private void Awake()
+        {
+            if (Instancia != null && Instancia != this) { Destroy(gameObject); return; }
+            Instancia = this;
+            foreach (Component c in new Component[] { plantillaDeRecepta, plantillaDeLaCua, plantillaDInventari })
+                if (c != null) c.gameObject.SetActive(false);
+            if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
+            if (botoPerALesComandes != null) botoPerALesComandes.onClick.AddListener(PerALesComandes);
+            if (fantasma != null) { fantasma.raycastTarget = false; fantasma.gameObject.SetActive(false); }
+            if (textMissatge != null) textMissatge.text = string.Empty;
+            Tenda.EnObrirLaCuina += Obrir;
+            if (arrel != null) arrel.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            Tenda.EnObrirLaCuina -= Obrir;
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
+            if (Instancia == this) Instancia = null;
+        }
+
+        private void Update()
+        {
+            if (_amagarMissatge > 0 && (_amagarMissatge -= Time.unscaledDeltaTime) <= 0 && textMissatge != null)
+                textMissatge.text = string.Empty;
+        }
+
+        public void Obrir()
+        {
+            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.Activa) return;
+            GestorDAudio.Sonar(So.Obrir);
+            if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
+            GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
+            GestorDeLaCuina.Instancia.EnCanvi += Refrescar;
+            Refrescar();
+        }
+
+        public void Tancar()
+        {
+            if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
+            if (arrel != null) arrel.SetActive(false);
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
+        }
+
+        private void Refrescar()
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            CuinaConfigSO config = CuinaConfigSO.Actual;
+            if (!EstaObert || g == null || config == null) return;
+
+            // Catàleg: primer els que pots fer, després els que no, i els bloquejats al final.
+            var plats = new List<PlatSO>();
+            foreach (PlatSO p in config.plats) if (p != null) plats.Add(p);
+            plats.Sort((a, b) => Ordre(a).CompareTo(Ordre(b)));
+            Omplir(_receptes, plats.Count, plantillaDeRecepta, contingutDelCataleg);
+            for (int i = 0; i < plats.Count; i++) _receptes[i].Omplir(plats[i], this);
+
+            // Cua.
+            IReadOnlyList<string> cua = g.Cua;
+            Omplir(_cua, cua.Count, plantillaDeLaCua, contingutDeLaCua, c =>
+            {
+                CasellaDeCuina casella = c;
+                if (casella.Boto != null) casella.Boto.onClick.AddListener(() => Desencuar(casella.Index));
+            });
+            for (int i = 0; i < cua.Count; i++)
+            {
+                _cua[i].Index = i;
+                _cua[i].Omplir(cua[i], string.Empty, i == 0 ? g.ProgresDelPrimer : -1);
+            }
+            if (textCua != null) textCua.text = Textos.F("cuina.cua", cua.Count, g.CuaMaxima);
+
+            // Inventari: el que en tens (ingredients i plats).
+            var tinc = new List<QuantitatGuardada>();
+            foreach (QuantitatGuardada q in g.Dades.inventari) if (q != null && q.quantitat > 0) tinc.Add(q);
+            Omplir(_inventari, tinc.Count, plantillaDInventari, contingutDInventari);
+            for (int i = 0; i < tinc.Count; i++) _inventari[i].Omplir(tinc[i].id, tinc[i].quantitat.ToString());
+            if (textInventari != null) textInventari.text = Textos.F("cuina.inventari", g.Total, g.Capacitat);
+        }
+
+        private static int Ordre(PlatSO p)
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null || !g.PlatDesbloquejat(p)) return 2;
+            return g.TeElsIngredients(p) ? 0 : 1;
+        }
+
+        private static void Omplir<T>(List<T> llista, int quants, T plantilla, RectTransform pare, System.Action<T> enCrear = null) where T : Component
+        {
+            if (plantilla == null || pare == null) return;
+            while (llista.Count < quants)
+            {
+                T nou = Instantiate(plantilla, pare);
+                enCrear?.Invoke(nou);
+                llista.Add(nou);
+            }
+            for (int i = 0; i < llista.Count; i++)
+                if (llista[i].gameObject.activeSelf != (i < quants)) llista[i].gameObject.SetActive(i < quants);
+        }
+
+        // ---------------------------------------------------------------
+
+        public void Encuar(PlatSO plat)
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null || plat == null) return;
+            if (!g.PlatDesbloquejat(plat)) { Error("cuina.bloquejat"); return; }
+            if (g.Cua.Count >= g.CuaMaxima) { Error("cuina.cua_plena"); return; }
+            if (!g.TeElsIngredients(plat)) { Error("cuina.falten"); return; }
+            if (g.Encuar(plat.id)) GestorDAudio.Sonar(So.Comprar);
+        }
+
+        private void Desencuar(int index)
+        {
+            if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.Desencuar(index)) GestorDAudio.Sonar(So.Cancellar);
+        }
+
+        private void PerALesComandes()
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null) return;
+            int n = g.CuinarPerALesComandes();
+            if (n > 0)
+            {
+                GestorDAudio.Sonar(So.Comprar);
+                Missatge(Textos.F("cuina.posats", n));
+            }
+            else Error("cuina.res_per_cuinar");
+        }
+
+        private void Error(string clau)
+        {
+            GestorDAudio.Sonar(So.Error);
+            Missatge(Textos.T(clau));
+        }
+
+        private void Missatge(string text)
+        {
+            if (textMissatge == null) return;
+            textMissatge.text = text;
+            _amagarMissatge = 2.5f;
+        }
+
+        // ---------------------------------------------------------------
+        // Arrossegar del catàleg a la cua
+        // ---------------------------------------------------------------
+
+        public void ComencarArrossegament(PlatSO plat, Vector2 pos)
+        {
+            if (fantasma == null || plat == null) return;
+            IconesDeCuina.Posar(fantasma, plat.id);
+            fantasma.gameObject.SetActive(true);
+            fantasma.transform.SetAsLastSibling();
+            MoureArrossegament(pos);
+        }
+
+        public void MoureArrossegament(Vector2 pos)
+        {
+            if (fantasma == null || !fantasma.gameObject.activeSelf) return;
+            var pare = (RectTransform)fantasma.transform.parent;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pos, null, out Vector2 local))
+                ((RectTransform)fantasma.transform).anchoredPosition = local;
+        }
+
+        public void AcabarArrossegament(PlatSO plat, Vector2 pos)
+        {
+            if (fantasma != null) fantasma.gameObject.SetActive(false);
+            if (zonaDeLaCua != null && RectTransformUtility.RectangleContainsScreenPoint(zonaDeLaCua, pos, null))
+                Encuar(plat);
+        }
+    }
+}

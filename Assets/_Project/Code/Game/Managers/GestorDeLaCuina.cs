@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IdleFrogs.Game
+{
+    // La cuina del territori on ets: inventari (amb tope), comandes, la cua
+    // de plats i el control diners ↔ ingredients de cada pantà. Global
+    // (Resources/Sistemes); el GameManager li passa les dades del territori
+    // en entrar-hi i les recull en desar.
+    [DefaultExecutionOrder(-180)]
+    public class GestorDeLaCuina : MonoBehaviour
+    {
+        public static GestorDeLaCuina Instancia { get; private set; }
+
+        private DadesDeCuina _dades = new DadesDeCuina();
+        private int _territori;
+        private bool _carregada;
+        private float _rellotge;
+        private ReceptariDeCuina _receptari;
+        private CuinaConfigSO _deLaConfig;
+        private readonly System.Random _atzar = new System.Random();
+
+        // Qualsevol canvi que la UI hagi de repintar.
+        public event Action EnCanvi;
+        // (ingredient, on, si ha cabut a l'inventari): una granota n'ha caçat un.
+        public event Action<string, Vector3, bool> EnIngredientCacat;
+        // (diners, comanda): s'ha servit una comanda.
+        public event Action<double, ComandaGuardada> EnComandaServida;
+
+        public CuinaConfigSO Config => CuinaConfigSO.Actual;
+
+        public ReceptariDeCuina Receptari
+        {
+            get
+            {
+                if (Config == null) return null;
+                if (_receptari == null || _deLaConfig != Config) { _receptari = Config.Receptari; _deLaConfig = Config; }
+                return _receptari;
+            }
+        }
+
+        public DadesDeCuina Dades => _dades;
+        public int Territori => _territori;
+        public bool Activa => Funcionalitats.Comandes && _carregada;
+        public int Capacitat => Config != null ? Config.capacitatDelInventari : 0;
+        public int Total => _dades.Total;
+        public bool Ple => Total >= Capacitat;
+        public int Quantitat(string id) => _dades.Quantitat(id);
+
+        private static int Comprats => GameManager.Instancia != null ? GameManager.Instancia.PantansComprats : 0;
+
+        private void Awake()
+        {
+            if (Instancia != null && Instancia != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            Instancia = this;
+        }
+
+        private void OnDestroy()
+        {
+            if (Instancia == this) Instancia = null;
+        }
+
+        private void Update()
+        {
+            if (!Activa || GameManager.Instancia == null || !GameManager.Instancia.HiHaPais) return;
+            _rellotge += Time.unscaledDeltaTime;
+            if (_rellotge < 0.25f) return;
+            _rellotge = 0f;
+            Tick();
+            // La UI compta enrere (cua, comandes noves): es repinta sempre.
+            EnCanvi?.Invoke();
+        }
+
+        private bool Tick()
+        {
+            if (Receptari == null) return false;
+            DateTime ara = DateTime.UtcNow;
+            bool canvi = ModelDeCuina.AvancarLaCua(_dades, Receptari, ara) > 0;
+            canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar);
+            return canvi;
+        }
+
+        // ---------------------------------------------------------------
+        // Carregar i desar (el GameManager, en entrar al territori i en desar)
+        // ---------------------------------------------------------------
+
+        // segonsFora: el temps des que es va desar el territori. Els pantans
+        // amb encarregat hi han caçat ingredients (una fracció del ritme).
+        public void Carregar(DadesDeCuina dades, int territori, double segonsFora)
+        {
+            _dades = dades ?? new DadesDeCuina();
+            _dades.Reparar();
+            _territori = territori;
+            _carregada = true;
+
+            if (Config != null && segonsFora > 0)
+                foreach (RitmeDIngredient r in _dades.ritmes)
+                {
+                    if (r == null || r.perSegon <= 0) continue;
+                    int n = (int)Math.Floor(r.perSegon * segonsFora * Config.fraccioOffline);
+                    if (n > 0) ModelDeCuina.Afegir(_dades, r.id, n, Capacitat);
+                }
+            Tick();
+            EnCanvi?.Invoke();
+        }
+
+        public DadesDeCuina Guardar(List<RitmeDIngredient> ritmes)
+        {
+            if (ritmes != null) _dades.ritmes = ritmes;
+            return _dades;
+        }
+
+        // ---------------------------------------------------------------
+        // Pantans: el control i què caça cadascun
+        // ---------------------------------------------------------------
+
+        // Els ingredients que pot caçar un pantà (0 = el primer) del territori.
+        public List<IngredientSO> Permesos(int panta)
+        {
+            var l = new List<IngredientSO>();
+            if (Config == null) return l;
+            foreach (IngredientSO i in Config.ingredients)
+                if (i != null && ModelDeCuina.Permes(i.Def, _territori, panta)) l.Add(i);
+            return l;
+        }
+
+        // El que hi ha al territori, permès o no encara a aquest pantà (per ensenyar-ho bloquejat).
+        public List<IngredientSO> DelTerritori()
+        {
+            var l = new List<IngredientSO>();
+            if (Config == null) return l;
+            foreach (IngredientSO i in Config.ingredients)
+                if (i != null && i.territori <= _territori) l.Add(i);
+            return l;
+        }
+
+        public ControlDePanta Control(int panta)
+        {
+            ControlDePanta c = _dades.Control(panta);
+            if (c != null) return c;
+            c = new ControlDePanta { panta = panta, ingredients = Config != null ? Config.controlInicial : 0.5f };
+            List<IngredientSO> permesos = Permesos(panta);
+            if (permesos.Count > 0) c.seleccionats.Add(permesos[0].id);
+            _dades.pantans.Add(c);
+            return c;
+        }
+
+        public void CanviarControl(int panta, float ingredients)
+        {
+            Control(panta).ingredients = Mathf.Clamp01(ingredients);
+            EnCanvi?.Invoke();
+        }
+
+        // Activa o treu un ingredient d'un pantà. N'ha de quedar com a mínim un.
+        public bool AlternarIngredient(int panta, string id)
+        {
+            ControlDePanta c = Control(panta);
+            if (c.seleccionats.Contains(id))
+            {
+                if (c.seleccionats.Count <= 1) return false;
+                c.seleccionats.Remove(id);
+            }
+            else
+            {
+                IngredientSO i = Config != null ? Config.Ingredient(id) : null;
+                if (i == null || !ModelDeCuina.Permes(i.Def, _territori, panta)) return false;
+                c.seleccionats.Add(id);
+            }
+            EnCanvi?.Invoke();
+            return true;
+        }
+
+        // Un dels seleccionats (i permesos) a l'atzar; null si no n'hi ha cap.
+        public string TriarIngredient(int panta)
+        {
+            ControlDePanta c = Control(panta);
+            var bons = new List<string>();
+            foreach (string id in c.seleccionats)
+            {
+                IngredientSO i = Config != null ? Config.Ingredient(id) : null;
+                if (i != null && ModelDeCuina.Permes(i.Def, _territori, panta)) bons.Add(id);
+            }
+            if (bons.Count == 0)
+            {
+                List<IngredientSO> permesos = Permesos(panta);
+                return permesos.Count > 0 ? permesos[0].id : null;
+            }
+            return bons[_atzar.Next(bons.Count)];
+        }
+
+        // Una granota l'ha caçat. Si l'inventari és ple, es perd.
+        public bool AfegirIngredient(string id, Vector3 on)
+        {
+            if (!Activa || string.IsNullOrEmpty(id)) return false;
+            bool hiCap = ModelDeCuina.Afegir(_dades, id, 1, Capacitat) > 0;
+            EnIngredientCacat?.Invoke(id, on, hiCap);
+            EnCanvi?.Invoke();
+            return hiCap;
+        }
+
+        // ---------------------------------------------------------------
+        // Comandes
+        // ---------------------------------------------------------------
+
+        public IReadOnlyList<ComandaGuardada> Comandes => _dades.comandes;
+
+        public bool PotServir(int i) => i >= 0 && i < _dades.comandes.Count && ModelDeCuina.PotServir(_dades, _dades.comandes[i]);
+
+        public bool HiHaComandesPerServir
+        {
+            get
+            {
+                for (int i = 0; i < _dades.comandes.Count; i++) if (PotServir(i)) return true;
+                return false;
+            }
+        }
+
+        public int ComandesActives
+        {
+            get
+            {
+                int n = 0;
+                foreach (ComandaGuardada c in _dades.comandes) if (c != null && c.activa) n++;
+                return n;
+            }
+        }
+
+        // El que paga una comanda ara: segons de producció × la producció de referència.
+        public double Recompensa(ComandaGuardada c) =>
+            c != null && GameManager.Instancia != null ? c.segonsDeRecompensa * GameManager.Instancia.IngresDeReferencia() : 0;
+
+        // Torna els diners que ha pagat (0 si no s'ha pogut).
+        public double Servir(int i)
+        {
+            if (!PotServir(i) || CurrencyManager.Instancia == null) return 0;
+            ComandaGuardada c = _dades.comandes[i];
+            double diners = Recompensa(c);
+            ModelDeCuina.Servir(_dades, c);
+            CurrencyManager.Instancia.AfegirDoblers(diners);
+            EnComandaServida?.Invoke(diners, c);
+            Buidar(c, Config.segonsPerNovaComanda);
+            return diners;
+        }
+
+        public bool Rebutjar(int i)
+        {
+            if (i < 0 || i >= _dades.comandes.Count || !_dades.comandes[i].activa) return false;
+            Buidar(_dades.comandes[i], Config.segonsDespresDeRebutjar);
+            return true;
+        }
+
+        private void Buidar(ComandaGuardada c, float segons)
+        {
+            c.activa = false;
+            c.linies.Clear();
+            c.properaUtc = DateTime.UtcNow.AddSeconds(segons).ToBinary();
+            Desar();
+            EnCanvi?.Invoke();
+        }
+
+        public double SegonsPerALaSeguent(ComandaGuardada c) =>
+            c == null || c.activa ? 0 : Math.Max(0, (DateTime.FromBinary(c.properaUtc) - DateTime.UtcNow).TotalSeconds);
+
+        // ---------------------------------------------------------------
+        // La cua de la cuina
+        // ---------------------------------------------------------------
+
+        public int CuaMaxima => Config != null ? Config.cuaMaxima : 0;
+        public IReadOnlyList<string> Cua => _dades.cua;
+        public double ProgresDelPrimer => Receptari != null ? ModelDeCuina.ProgresDelPrimer(_dades, Receptari, DateTime.UtcNow) : 0;
+
+        public bool PlatDesbloquejat(PlatSO p) => p != null && Receptari != null && ModelDeCuina.Desbloquejat(p.Def, Receptari, _territori, Comprats);
+        public bool IngredientDesbloquejat(IngredientSO i) => i != null && ModelDeCuina.Desbloquejat(i.Def, _territori, Comprats);
+        public bool TeElsIngredients(PlatSO p) => p != null && ModelDeCuina.TeElsIngredients(_dades, p.Def);
+
+        public bool Encuar(string platId)
+        {
+            if (Receptari == null) return false;
+            DefPlat plat = Receptari.Plat(platId);
+            PlatSO so = Config.Plat(platId);
+            if (plat == null || !PlatDesbloquejat(so)) return false;
+            bool fet = ModelDeCuina.Encuar(_dades, plat, CuaMaxima, DateTime.UtcNow);
+            if (fet) EnCanvi?.Invoke();
+            return fet;
+        }
+
+        public bool Desencuar(int index)
+        {
+            if (Receptari == null) return false;
+            bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, DateTime.UtcNow);
+            if (fet) EnCanvi?.Invoke();
+            return fet;
+        }
+
+        // Posa a la cua els plats que demanen les comandes i falten, mentre
+        // hi hagi ingredients i lloc. Torna quants n'ha posat.
+        public int CuinarPerALesComandes()
+        {
+            if (Receptari == null) return 0;
+            int n = 0;
+            foreach (string id in ModelDeCuina.PlatsQueFalten(_dades, Receptari))
+                if (ModelDeCuina.Encuar(_dades, Receptari.Plat(id), CuaMaxima, DateTime.UtcNow)) n++;
+            if (n > 0) EnCanvi?.Invoke();
+            return n;
+        }
+
+        private static void Desar()
+        {
+            if (GameManager.Instancia != null) GameManager.Instancia.SaveGameData();
+        }
+    }
+}

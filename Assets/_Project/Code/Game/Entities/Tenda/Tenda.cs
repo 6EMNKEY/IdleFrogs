@@ -196,8 +196,16 @@ namespace IdleFrogs.Game
         // de passar després de carregar el nivell guardat.
         // ---------------------------------------------------------------
 
+        // Amb la cuina, tocar el restaurant obre la cuina (la UI s'hi apunta).
+        public static event System.Action EnObrirLaCuina;
+
+        // Els dibuixos dels clients (també per als de les comandes).
+        public Sprite[] AspectesDelsClients => aspectes;
+
         public void InicialitzarTenda()
         {
+            // Amb la cuina, el restaurant no ven: no hi ha clients que mengin.
+            if (Funcionalitats.Comandes) return;
             if (estacio == null || prefabDeClient == null || !TeElCami)
             {
                 Debug.LogError("Tenda: falten referències (estació, prefab de client o punts del camí)", this);
@@ -212,6 +220,7 @@ namespace IdleFrogs.Game
         // repartits al llarg d'un cicle perquè no arribin tots alhora.
         private void ActualitzarClients()
         {
+            if (Funcionalitats.Comandes) return;
             if (prefabDeClient == null || !TeElCami) return;
 
             int visibles = EstaComprat ? ModelDelRestaurant.Visibles(ClientsActius, clientsVisiblesMaxims) : 0;
@@ -299,6 +308,11 @@ namespace IdleFrogs.Game
         // tingui permís: també és un toc per client.
         public void EnTocar()
         {
+            if (Funcionalitats.Comandes)
+            {
+                EnObrirLaCuina?.Invoke();
+                return;
+            }
             if (!HiHaMenjar) return;
             foreach (ClientDelRestaurant c in _cua)
                 if (c != null && !c.TePermis) { c.DonarPermis(); return; }

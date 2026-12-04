@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace IdleFrogs.Game
+{
+    // Un rang de comanda (F, E, D, C, B, A, S): multiplica la recompensa.
+    [Serializable]
+    public class RangDeComanda
+    {
+        public string nom = "F";
+        public Color color = Color.gray;
+        [Min(0)] public double multiplicador = 1;
+        [Tooltip("Com de sovint surt (pes)")]
+        [Min(0)] public float pes = 1;
+    }
+
+    // La cuina i les comandes: ingredients, plats, el control diners ↔
+    // ingredients dels pantans, l'inventari, la cua i les comandes de cada
+    // territori. Va a Resources/Cuina.
+    [CreateAssetMenu(fileName = "Cuina", menuName = "IdleFrogs/Cuina/Config")]
+    public class CuinaConfigSO : ScriptableObject
+    {
+        [Tooltip("Apagat: el joc d'abans (el restaurant ven, sense ingredients ni comandes)")]
+        public bool activa = true;
+
+        public List<IngredientSO> ingredients = new List<IngredientSO>();
+        public List<PlatSO> plats = new List<PlatSO>();
+
+        [Header("Pantans: el control de diners a ingredients")]
+        [Tooltip("Amb el control al mig, cada granota caça un ingredient cada tants segons. " +
+                 "Al màxim d'ingredients, la meitat; al màxim de diners, cap")]
+        [Min(1)] public double segonsPerIngredient = 40;
+        [Tooltip("El que fan de diners els pantans amb el control al mig, respecte al joc d'abans. " +
+                 "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
+        [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
+        [Tooltip("On comença el control d'un pantà nou: 0 = tot diners, 1 = tot ingredients")]
+        [Range(0f, 1f)] public float controlInicial = 0.5f;
+
+        [Header("Inventari (per territori)")]
+        [Min(1)] public int capacitatDelInventari = 300;
+
+        [Header("Cuina")]
+        [Min(1)] public int cuaMaxima = 100;
+
+        [Header("Comandes (per territori)")]
+        [Min(1)] public int comandesInicials = 1;
+        [Tooltip("Una comanda simultània més cada tants pantans comprats")]
+        [Min(1)] public int pantansPerComandaMes = 4;
+        [Min(1)] public int comandesMaximes = 6;
+        [Tooltip("El que tarda a arribar una comanda nova després de servir-ne una")]
+        [Min(0)] public float segonsPerNovaComanda = 45;
+        [Tooltip("El que tarda a arribar-ne una de nova després de rebutjar-ne una")]
+        [Min(0)] public float segonsDespresDeRebutjar = 120;
+        [Range(1, 4)] public int liniesMaximes = 3;
+        [Range(1, 20)] public int quantitatMaxima = 5;
+        [Tooltip("Probabilitat que una línia sigui un plat (si n'hi ha de desbloquejats)")]
+        [Range(0f, 1f)] public float probabilitatDePlat = 0.4f;
+        [Tooltip("Cada segon de feina (el que costa aconseguir el que demana) paga tants segons de producció")]
+        [Min(0)] public double segonsDeProduccioPerSegonDeFeina = 1.5;
+        public RangDeComanda[] rangs =
+        {
+            new RangDeComanda { nom = "F", color = new Color(0.55f, 0.55f, 0.55f), multiplicador = 0.6, pes = 22 },
+            new RangDeComanda { nom = "E", color = new Color(0.45f, 0.7f, 0.4f), multiplicador = 0.8, pes = 24 },
+            new RangDeComanda { nom = "D", color = new Color(0.3f, 0.75f, 0.75f), multiplicador = 1, pes = 22 },
+            new RangDeComanda { nom = "C", color = new Color(0.3f, 0.5f, 0.9f), multiplicador = 1.3, pes = 15 },
+            new RangDeComanda { nom = "B", color = new Color(0.6f, 0.35f, 0.85f), multiplicador = 1.7, pes = 9 },
+            new RangDeComanda { nom = "A", color = new Color(0.95f, 0.55f, 0.15f), multiplicador = 2.3, pes = 6 },
+            new RangDeComanda { nom = "S", color = new Color(0.9f, 0.15f, 0.2f), multiplicador = 3.5, pes = 2 },
+        };
+
+        [Header("Fora del joc")]
+        [Tooltip("Els pantans amb encarregat caçen ingredients amb el joc tancat, a aquesta fracció del ritme")]
+        [Range(0f, 1f)] public double fraccioOffline = 0.5;
+
+        // ---------------------------------------------------------------
+
+        public IngredientSO Ingredient(string id)
+        {
+            foreach (IngredientSO i in ingredients) if (i != null && i.id == id) return i;
+            return null;
+        }
+
+        public PlatSO Plat(string id)
+        {
+            foreach (PlatSO p in plats) if (p != null && p.id == id) return p;
+            return null;
+        }
+
+        public Sprite Icona(string id) => Ingredient(id)?.icona ?? Plat(id)?.icona;
+
+        public string Nom(string id)
+        {
+            IngredientSO i = Ingredient(id);
+            if (i != null) return i.NomVisible;
+            PlatSO p = Plat(id);
+            return p != null ? p.NomVisible : id;
+        }
+
+        public Color Color(string id)
+        {
+            IngredientSO i = Ingredient(id);
+            if (i != null) return i.color;
+            PlatSO p = Plat(id);
+            return p != null ? p.color : UnityEngine.Color.white;
+        }
+
+        public ReceptariDeCuina Receptari
+        {
+            get
+            {
+                var ing = new List<DefIngredient>();
+                foreach (IngredientSO i in ingredients) if (i != null) ing.Add(i.Def);
+                var pl = new List<DefPlat>();
+                foreach (PlatSO p in plats) if (p != null) pl.Add(p.Def);
+                var r = new List<DefRang>();
+                foreach (RangDeComanda g in rangs) if (g != null) r.Add(new DefRang(g.nom, g.multiplicador, g.pes));
+                return new ReceptariDeCuina(ing, pl, r, new ParametresDeCuina
+                {
+                    segonsPerIngredient = segonsPerIngredient,
+                    capacitat = capacitatDelInventari,
+                    cuaMaxima = cuaMaxima,
+                    comandesInicials = comandesInicials,
+                    pantansPerComandaMes = pantansPerComandaMes,
+                    comandesMaximes = comandesMaximes,
+                    liniesMaximes = liniesMaximes,
+                    quantitatMaxima = quantitatMaxima,
+                    probabilitatDePlat = probabilitatDePlat,
+                    segonsDeProduccioPerSegonDeFeina = segonsDeProduccioPerSegonDeFeina,
+                });
+            }
+        }
+
+        private static CuinaConfigSO _carregat;
+        private static bool _buscat;
+
+        public static CuinaConfigSO Actual
+        {
+            get
+            {
+                if (!_buscat)
+                {
+                    _buscat = true;
+                    _carregat = Resources.Load<CuinaConfigSO>("Cuina");
+                }
+                return _carregat;
+            }
+        }
+
+        // Sense Domain Reload, l'estàtic sobreviu entre Plays: es torna a buscar a cada Play.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Reiniciar() { _buscat = false; _carregat = null; }
+    }
+}

@@ -42,6 +42,12 @@ namespace IdleFrogs.UI
 
         private void Start()
         {
+            // Amb la cuina, el restaurant no es millora (no és un tram): tocar-lo obre la cuina.
+            if (unitat is Tenda && Funcionalitats.Comandes)
+            {
+                gameObject.SetActive(false);
+                return;
+            }
             if (unitat == null || _textNivell == null)
             {
                 Debug.LogError("BotoDeMillora: necessita una UnitatMillorable (al pare o al camp) i un TMP_Text a dins", this);

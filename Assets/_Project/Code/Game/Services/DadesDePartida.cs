@@ -62,6 +62,9 @@ namespace IdleFrogs.Game
         // pantà (el del prestigi en depèn i es pot calcular sense l'escena).
         public int estrelles;
         public double preuDelDarrerPanta;
+
+        // La cuina del territori: inventari, comandes, cua i control dels pantans.
+        public DadesDeCuina cuina;
     }
 
     // Camps públics i no propietats: JsonUtility només serialitza camps.

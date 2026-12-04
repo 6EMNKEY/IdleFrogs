@@ -5,6 +5,17 @@ namespace IdleFrogs.Game
     // de l'arena. Es canvia a Resources/Arena (Activa).
     public static class Funcionalitats
     {
+        // La cuina: els pantans fan diners o ingredients, el tren ven les
+        // mosques a l'estació i el restaurant és de comandes (Resources/Cuina → Activa).
+        public static bool Comandes
+        {
+            get
+            {
+                CuinaConfigSO c = CuinaConfigSO.Actual;
+                return c != null && c.activa;
+            }
+        }
+
         public static bool ArenaIRecerca
         {
             get
