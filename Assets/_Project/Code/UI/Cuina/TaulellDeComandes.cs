@@ -51,15 +51,21 @@ namespace IdleFrogs.UI
         public float SegonsDeContent => segonsDeContent;
         public float Longitud => _longituds.Count > 0 ? _longituds[_longituds.Count - 1] : 0f;
 
+        // Els punts de la corba: els del camp o, si és buit, els fills per
+        // ordre (així afegir-ne un és crear un fill; vegeu l'editor).
+        public List<Transform> Punts()
+        {
+            var l = new List<Transform>();
+            if (punts != null && punts.Length > 0) { foreach (Transform t in punts) if (t != null) l.Add(t); }
+            else foreach (Transform t in transform) if (t.GetComponent<ClientDeComanda>() == null) l.Add(t);
+            return l;
+        }
+
+        public bool PuntsSonElsFills => punts == null || punts.Length == 0;
+
         private void Awake()
         {
             Instancia = this;
-            if (punts == null || punts.Length == 0)
-            {
-                var l = new List<Transform>();
-                foreach (Transform t in transform) l.Add(t);
-                punts = l.ToArray();
-            }
             if (dibuixos == null || dibuixos.Length == 0)
             {
                 Tenda tenda = FindFirstObjectByType<Tenda>();
@@ -226,7 +232,7 @@ namespace IdleFrogs.UI
             _mostres.Clear();
             _longituds.Clear();
             var p = new List<Vector3>();
-            if (punts != null) foreach (Transform t in punts) if (t != null) p.Add(t.position);
+            foreach (Transform t in Punts()) p.Add(t.position);
             if (p.Count == 0) return;
             if (p.Count == 1) { _mostres.Add(p[0]); _longituds.Add(0f); return; }
 
@@ -255,16 +261,7 @@ namespace IdleFrogs.UI
         // La corba en groc, l'aparició en vermell i els 6 llocs de la fila en verd.
         private void OnDrawGizmos()
         {
-            if (!Application.isPlaying)
-            {
-                if (punts == null || punts.Length == 0)
-                {
-                    var l = new List<Transform>();
-                    foreach (Transform t in transform) l.Add(t);
-                    punts = l.ToArray();
-                }
-                Mostrejar();
-            }
+            if (!Application.isPlaying) Mostrejar();
             if (_mostres.Count == 0) return;
             Gizmos.color = new Color(1f, 0.85f, 0.2f);
             for (int i = 1; i < _mostres.Count; i++) Gizmos.DrawLine(_mostres[i - 1], _mostres[i]);
