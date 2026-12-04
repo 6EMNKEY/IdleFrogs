@@ -71,7 +71,7 @@ namespace IdleFrogs.UI
             if (g != null && arena != null)
             {
                 foreach (PaisSO p in g.Paisos)
-                    if (p != null && !p.esCiutatComercial && arena.Desbloquejada(g.ZonaDe(p))) _paisos.Add(p);
+                    if (p != null && !p.esCiutatComercial && arena.Desbloquejada(g.IndexDe(p))) _paisos.Add(p);
                 _index = Mathf.Max(0, _paisos.IndexOf(g.PaisActual));
             }
             if (arena != null)
@@ -102,7 +102,8 @@ namespace IdleFrogs.UI
         }
 
         private PaisSO Pais => _index >= 0 && _index < _paisos.Count ? _paisos[_index] : null;
-        private int Zona => Pais != null && GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.ZonaDe(Pais) : -1;
+        // Les arenes van per país (no per territori).
+        private int Zona => Pais != null && GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.IndexDe(Pais) : -1;
 
         private void Moure(int d)
         {

@@ -59,7 +59,9 @@ namespace IdleFrogs.UI
         [SerializeField] private Button botoAnterior;
         [SerializeField] private Button botoSeguent;
 
+        // El prestigi és per territori: un element per territori obert (el país i quin).
         private readonly List<PaisSO> _paisos = new List<PaisSO>();
+        private readonly List<int> _territoris = new List<int>();
         private int _index;
         private readonly Dictionary<Image, Color> _colorsDeMostra = new Dictionary<Image, Color>();
 
@@ -82,8 +84,16 @@ namespace IdleFrogs.UI
             if (g != null && gm != null)
             {
                 foreach (PaisSO p in g.Paisos)
-                    if (p != null && !p.esCiutatComercial && g.ZonaDe(p) < gm.PaisosDesbloquejats) _paisos.Add(p);
-                _index = Mathf.Max(0, _paisos.IndexOf(g.PaisActual));
+                {
+                    if (p == null || p.esCiutatComercial) continue;
+                    for (int t = 0; t < p.territoris; t++)
+                    {
+                        if (!g.TerritoriObert(p, t)) continue;
+                        if (g.ZonaDe(p, t) == gm.Zona) _index = _paisos.Count;
+                        _paisos.Add(p);
+                        _territoris.Add(t);
+                    }
+                }
             }
 
             if (gm != null) gm.EnTickDeSegon += Refrescar;
@@ -100,7 +110,8 @@ namespace IdleFrogs.UI
         }
 
         private PaisSO Pais => _index >= 0 && _index < _paisos.Count ? _paisos[_index] : null;
-        private int Zona => Pais != null && GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.ZonaDe(Pais) : -1;
+        private int Territori => _index >= 0 && _index < _territoris.Count ? _territoris[_index] : 0;
+        private int Zona => Pais != null && GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.ZonaDe(Pais, Territori) : -1;
 
         private void Moure(int d)
         {
@@ -158,8 +169,9 @@ namespace IdleFrogs.UI
 
             // Dreta.
             string moneda = Icones.MonedaDe(pais);
-            if (textNomDelPais != null) textNomDelPais.text = pais.NomVisible;
-            if (textExplicacio != null) textExplicacio.text = Textos.F("prestigi.explicacio", pais.NomVisible);
+            string nom = pais.NomDelTerritori(Territori);
+            if (textNomDelPais != null) textNomDelPais.text = nom;
+            if (textExplicacio != null) textExplicacio.text = Textos.F("prestigi.explicacio", nom);
 
             EstrellaDePrestigi seguent = config != null ? config.Estrella(te + 1) : null;
             double ingressosAra = config != null ? config.FactorDIngressos(te) : 1;
@@ -223,7 +235,7 @@ namespace IdleFrogs.UI
             EstrellaDePrestigi seguent = config.Estrella(gm.Estrelles(z) + 1);
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("conf.prestigi.titol"),
-                Textos.F("conf.prestigi.text", pais.NomVisible, FormatadorDeNombres.Doblers(preu) + moneda,
+                Textos.F("conf.prestigi.text", pais.NomDelTerritori(Territori), FormatadorDeNombres.Doblers(preu) + moneda,
                          "x" + FormatadorDeNombres.Factor(seguent != null ? seguent.multiplicadorDIngressos : 1)),
                 () => Fer(z),
                 textAcceptar: Textos.T("prestigi.boto"),

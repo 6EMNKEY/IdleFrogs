@@ -46,11 +46,11 @@ namespace IdleFrogs.UI
             {
                 bool maxim = g.AlMaxim(l);
                 double cost = g.CostDeMillora(l);
-                PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeLaZona(zona) : null;
+                PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeIndex(zona) : null;
                 Posar(textMillorar, maxim ? Textos.T("arena.maxim")
                                           : Textos.F("arena.millorar", FormatadorDeNombres.Doblers(cost) + Icones.MonedaDe(pais)));
                 botoMillorar.interactable = !maxim;
-                double tens = GameManager.Instancia != null ? GameManager.Instancia.DoblersDeLaZona(zona) : 0;
+                double tens = GameManager.Instancia != null ? GameManager.Instancia.DoblersDelPais(zona) : 0;
                 CompraAmbGemes.Pintar(botoMillorar, maxim || tens >= cost);
             }
         }

@@ -9,7 +9,8 @@ namespace IdleFrogs.EditorTools
         private const string Menu = "IdleFrogs/Testing/";
         private const int Prioritat = 1300;
 
-        private static int Zona => GameManager.Instancia != null ? GameManager.Instancia.Zona : 0;
+        // L'arena és del país (no del territori).
+        private static int Zona => GameManager.Instancia != null ? GameManager.Instancia.Pais : 0;
 
         [MenuItem(Menu + "Arena: obrir la del país", priority = Prioritat)]
         private static void Obrir() => GestorDeLArena.Instancia.Desbloquejar(Zona);

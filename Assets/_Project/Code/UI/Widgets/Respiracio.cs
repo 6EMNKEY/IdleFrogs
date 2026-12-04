@@ -74,7 +74,8 @@ namespace IdleFrogs.UI
                 transform.localRotation = gira ? _rotacio * Quaternion.Euler(0f, 0f, angle) : _rotacio;
                 _girat = gira;
             }
-            bool ancora = p != null && p.ancorarAlsPeus && (respira || _pulsacio != 1f);
+            // Mai a les granotes: caminen, i fixar-les a la posició guardada les teletransportaria.
+            bool ancora = _granota == null && p != null && p.ancorarAlsPeus && (respira || _pulsacio != 1f);
             if (ancora || _desplacat)
             {
                 transform.localPosition = ancora ? _posicio + Peus(_rotacio, _escala) - Peus(transform.localRotation, escala) : _posicio;

@@ -220,7 +220,15 @@ namespace IdleFrogs.Game
             int clau = arena != null ? arena.pantaQueDesbloqueja - 1 : -1;
             if (Funcionalitats.ArenaIRecerca && clau >= 0 && clau < Quantitat && pantans[clau] != null && pantans[clau].EstaComprat &&
                 GestorDeLArena.Instancia != null && GameManager.Instancia != null && GameManager.Instancia.HiHaPais)
-                GestorDeLArena.Instancia.Desbloquejar(GameManager.Instancia.Zona);
+                GestorDeLArena.Instancia.Desbloquejar(GameManager.Instancia.Pais);
+
+            // A la meitat dels pantans s'obre el territori següent del país.
+            if (GameManager.Instancia != null && GameManager.Instancia.HiHaPais)
+            {
+                int comprats = 0;
+                for (int i = 0; i < Quantitat; i++) if (pantans[i] != null && pantans[i].EstaComprat) comprats++;
+                if (Territoris.HaArribatALaMeitat(comprats, Quantitat)) GameManager.Instancia.ArribarALaMeitat();
+            }
         }
 
         // Només té sentit tocar la barrera quan ja has comprat tot el que hi ha davant.

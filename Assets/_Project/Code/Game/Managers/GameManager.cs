@@ -33,7 +33,7 @@ namespace IdleFrogs.Game
         [SerializeField] private float segonsEntreAutoGuardats = 30f;
 
         [Header("Zona")]
-        [Tooltip("El país en què comença una partida nova. Després mana el guardat: el país on eres l'últim cop.")]
+        [Tooltip("El territori en què comença una partida nova (país × 10 + territori). Després mana el guardat.")]
         [SerializeField] private int zona = 0;
 
         [Header("Partida nova")]
@@ -84,8 +84,9 @@ namespace IdleFrogs.Game
         // perquè en guardar només se substitueixi la zona d'aquesta escena.
         private DadesDePartida _dades;
         private bool _globalsCarregats;
-        // De quina zona són els doblers que té ara el CurrencyManager (-1 = de cap).
-        private int _zonaDeLaMoneda = -1;
+        // De quin país són els doblers que té ara el CurrencyManager (-1 = de cap).
+        // Tots els territoris d'un país comparteixen la moneda.
+        private int _paisDeLaMoneda = -1;
 
         // L'escena del país, quan n'hi ha.
         private EscenaDelPais _pais;
@@ -95,6 +96,9 @@ namespace IdleFrogs.Game
         private Tenda Tenda => _pais != null ? _pais.Tenda : null;
 
         public int Zona => zona;
+        // El país (índex, sense la ciutat comercial) i el territori d'on ets.
+        public int Pais => Territoris.PaisDe(zona);
+        public int Territori => Territoris.TerritoriDe(zona);
         private DateTime _marcaCarregada = DateTime.MinValue;
         private DateTime _momentDePausa;
         private bool _enPausa;
@@ -113,7 +117,7 @@ namespace IdleFrogs.Game
             // El país on eres: tot el que en depèn (aspecte, moneda) el vol saber aviat.
             _dades = ServeiDeGuardat.Carregar();
             if (_dades != null)
-                zona = Mathf.Clamp(_dades.zonaActual, 0, Mathf.Max(0, _dades.paisosDesbloquejats - 1));
+                zona = EsObert(_dades.zonaActual) ? _dades.zonaActual : 0;
         }
 
         private void OnDestroy()
@@ -287,7 +291,7 @@ namespace IdleFrogs.Game
             FactorDelPais;
 
         private double FactorOffline => (GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.OfflineX2 ? 2 : 1) *
-                                        Recerca.Factor(TipusDEfecteDeRecerca.IngressosOffline, zona);
+                                        Recerca.Factor(TipusDEfecteDeRecerca.IngressosOffline, Pais);
 
         // Per provar: com si haguessis tancat el joc fa 'segons' segons.
         public void SimularTempsFora(double segons)
@@ -353,8 +357,7 @@ namespace IdleFrogs.Game
             if (guanys <= 0) return 0;
 
             ZonaGuardada d = _dades.zones[z];
-            if (z == _zonaDeLaMoneda && CurrencyManager.Instancia != null) CurrencyManager.Instancia.AfegirDoblers(guanys);
-            else d.doblers += guanys;
+            AfegirDoblersAlPais(Territoris.PaisDe(z), guanys);
             d.offlinePendent = default;
             d.marcaDeTempsUtc = DateTime.UtcNow.ToBinary();
 
@@ -362,20 +365,36 @@ namespace IdleFrogs.Game
             return guanys;
         }
 
-        public double DoblersDeLaZona(int z)
+        // La moneda és del país: la d'una zona és la del seu país.
+        public double DoblersDeLaZona(int z) => DoblersDelPais(Territoris.PaisDe(z));
+
+        public double DoblersDelPais(int pais)
         {
-            if (z == _zonaDeLaMoneda && CurrencyManager.Instancia != null) return CurrencyManager.Instancia.doblersActuals;
-            return _dades != null && _dades.TeZona(z) ? _dades.zones[z].doblers : 0;
+            if (pais == _paisDeLaMoneda && CurrencyManager.Instancia != null) return CurrencyManager.Instancia.doblersActuals;
+            return _dades != null ? _dades.Cartera(pais) : 0;
+        }
+
+        public void AfegirDoblersAlPais(int pais, double quantitat)
+        {
+            if (quantitat == 0 || pais < 0) return;
+            if (pais == _paisDeLaMoneda && CurrencyManager.Instancia != null) CurrencyManager.Instancia.AfegirDoblers(quantitat);
+            else if (_dades != null) _dades.PosarCartera(pais, _dades.Cartera(pais) + quantitat);
         }
 
         // Pagar amb la moneda d'un país, encara que no hi siguis (millorar lluitadors).
-        public bool GastarDoblersDeLaZona(int z, double quantitat)
+        public bool GastarDoblersDelPais(int pais, double quantitat)
         {
             if (quantitat <= 0) return true;
-            if (z == _zonaDeLaMoneda && CurrencyManager.Instancia != null) return CurrencyManager.Instancia.GastarDoblers(quantitat);
-            if (_dades == null || !_dades.TeZona(z) || _dades.zones[z].doblers < quantitat) return false;
-            _dades.zones[z].doblers -= quantitat;
+            if (pais == _paisDeLaMoneda && CurrencyManager.Instancia != null) return CurrencyManager.Instancia.GastarDoblers(quantitat);
+            if (_dades == null || _dades.Cartera(pais) < quantitat) return false;
+            _dades.PosarCartera(pais, _dades.Cartera(pais) - quantitat);
             return true;
+        }
+
+        private void PosarDoblersDelPais(int pais, double doblers)
+        {
+            if (pais == _paisDeLaMoneda && CurrencyManager.Instancia != null) CurrencyManager.Instancia.EstablirDoblers(doblers);
+            else if (_dades != null) _dades.PosarCartera(pais, doblers);
         }
 
         // ---------------------------------------------------------------
@@ -401,6 +420,8 @@ namespace IdleFrogs.Game
             }
 
             MigrarAPaisos();
+            MigracioDePartida.PassarDoblersAlsPaisos(_dades);
+            if (!EsObert(zona)) zona = 0;
 
             if (CurrencyManager.Instancia != null)
                 CurrencyManager.Instancia.EstablirGemes(_dades.gemes);
@@ -417,11 +438,7 @@ namespace IdleFrogs.Game
 
             // Els doblers del país on ets ja des del principi: el mapa (comprar
             // el país següent) els fa servir encara que no hi entris.
-            if (_dades.TeZona(zona) && CurrencyManager.Instancia != null)
-            {
-                CurrencyManager.Instancia.EstablirDoblers(_dades.zones[zona].doblers);
-                _zonaDeLaMoneda = zona;
-            }
+            CarregarLaMonedaDelPais();
 
             Debug.Log($"GameManager: partida carregada (zona {zona})");
         }
@@ -442,10 +459,8 @@ namespace IdleFrogs.Game
             ZonaGuardada z = _dades.zones[zona];
             AplicarZona(z);
 
-            // Els doblers, el que quedava per cobrar i el rellotge són del país.
-            if (CurrencyManager.Instancia != null)
-                CurrencyManager.Instancia.EstablirDoblers(z.doblers);
-            _zonaDeLaMoneda = zona;
+            // Els doblers són del país; el que quedava per cobrar i el rellotge, del territori.
+            CarregarLaMonedaDelPais();
             _offlinePendent = z.offlinePendent;
 
             // Només hi ha offline a donar si la zona ja existia: compta tant el
@@ -485,12 +500,27 @@ namespace IdleFrogs.Game
                 CurrencyManager.Instancia.AfegirDoblers(z.carregaDelTransportista);
         }
 
+        // La cartera del país on ets passa al CurrencyManager (la del país
+        // d'abans ja s'ha desat amb SaveGameData).
+        private void CarregarLaMonedaDelPais()
+        {
+            if (_dades == null || CurrencyManager.Instancia == null) return;
+            if (_paisDeLaMoneda >= 0 && _paisDeLaMoneda != Pais)
+                _dades.PosarCartera(_paisDeLaMoneda, CurrencyManager.Instancia.doblersActuals);
+            CurrencyManager.Instancia.EstablirDoblers(_dades.Cartera(Pais));
+            _paisDeLaMoneda = Pais;
+        }
+
         // Globals d'una partida que comença de zero.
         private void IniciarPartidaNova()
         {
             if (CurrencyManager.Instancia != null)
                 CurrencyManager.Instancia.EstablirGemes(0);
             _dades.paisosDesbloquejats = 1;
+            _dades.PosarTerritorisOberts(0, 1);
+            _dades.PosarCartera(0, doblersInicials);
+            zona = 0;
+            CarregarLaMonedaDelPais();
             PasDeLaGuia = 0;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
@@ -503,11 +533,11 @@ namespace IdleFrogs.Game
         // aquí i el prefab deixa d'importar.
         private void IniciarZonaNova()
         {
-            // Cada país comença amb la seva moneda a zero, menys el que costa
-            // el primer pantà.
-            if (CurrencyManager.Instancia != null)
+            // La moneda és la del país (un territori nou no la toca); com a
+            // mínim, el que costa el primer pantà.
+            CarregarLaMonedaDelPais();
+            if (CurrencyManager.Instancia != null && CurrencyManager.Instancia.doblersActuals < doblersInicials)
                 CurrencyManager.Instancia.EstablirDoblers(doblersInicials);
-            _zonaDeLaMoneda = zona;
             _offlinePendent = default;
 
             if (Llista != null)
@@ -530,15 +560,15 @@ namespace IdleFrogs.Game
 
             // Els doblers del país on ets, també des del mapa (s'hi pot comprar
             // el país següent o recollir-hi guanys).
-            if (_zonaDeLaMoneda >= 0 && CurrencyManager.Instancia != null && _dades.TeZona(_zonaDeLaMoneda))
-                _dades.zones[_zonaDeLaMoneda].doblers = CurrencyManager.Instancia.doblersActuals;
+            if (_paisDeLaMoneda >= 0 && CurrencyManager.Instancia != null)
+                _dades.PosarCartera(_paisDeLaMoneda, CurrencyManager.Instancia.doblersActuals);
 
             // La resta de la zona només amb el país carregat. Al mapa no es toca
             // la marca de temps: el temps al mapa es cobra com a offline.
             if (PartidaCarregada && _pais != null)
             {
                 ZonaGuardada z = _dades.Zona(zona);
-                z.doblers = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
+                z.doblers = 0;
                 z.marcaDeTempsUtc = _dades.marcaDeTempsUtc;
                 z.offlinePendent = _offlinePendent;
                 z.idlePerSegon = IngresIdlePerSegon();
@@ -568,8 +598,37 @@ namespace IdleFrogs.Game
         public void DesbloquejarSeguentPais()
         {
             if (_dades == null) return;
-            _dades.paisosDesbloquejats = PaisosDesbloquejats + 1;
+            int nou = PaisosDesbloquejats;
+            _dades.paisosDesbloquejats = nou + 1;
+            // El país nou comença amb el primer territori i el que costa el primer pantà.
+            _dades.PosarTerritorisOberts(nou, 1);
+            if (_dades.Cartera(nou) < doblersInicials) _dades.PosarCartera(nou, doblersInicials);
             SaveGameData();
+        }
+
+        public int TerritorisOberts(int pais) => _dades != null && pais >= 0 && pais < PaisosDesbloquejats ? _dades.TerritorisOberts(pais) : 0;
+
+        // Si es pot jugar una zona: el seu país i el seu territori són oberts.
+        public bool EsObert(int z)
+        {
+            int pais = Territoris.PaisDe(z), t = Territoris.TerritoriDe(z);
+            return pais >= 0 && pais < PaisosDesbloquejats && t >= 0 && t < TerritorisOberts(pais);
+        }
+
+        // El territori on ets ha arribat a la meitat: s'obre el següent del país (un cop).
+        public event Action<int> EnTerritoriObert;
+
+        public void ArribarALaMeitat()
+        {
+            if (_dades == null || !HiHaPais) return;
+            int p = Pais, seguent = Territori + 1;
+            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeIndex(p) : null;
+            int maxim = pais != null ? pais.territoris : 1;
+            if (seguent >= maxim || _dades.TerritorisOberts(p) > seguent) return;
+            _dades.PosarTerritorisOberts(p, seguent + 1);
+            SaveGameData();
+            EnTerritoriObert?.Invoke(Territoris.Zona(p, seguent));
+            if (GestorDePaisos.Instancia != null) GestorDePaisos.Instancia.AvisarCanvi();
         }
 
         // Desa el país i obre l'escena del mapa.
@@ -587,14 +646,12 @@ namespace IdleFrogs.Game
         // més tard, el temps que hi has faltat es cobra com a offline.
         public void CanviarDeZona(int n)
         {
-            if (n < 0 || n >= PaisosDesbloquejats) return;
+            if (!EsObert(n)) return;
             if (n == zona && _pais != null) return;
             SaveGameData();
             DeixarElPais();
             zona = n;
             _dades.zonaActual = n;
-            // La moneda del país nou es carrega en entrar-hi.
-            _zonaDeLaMoneda = -1;
             ServeiDeGuardat.Guardar(_dades);
             CarregarEscena(escenaDelPais);
         }
@@ -612,7 +669,17 @@ namespace IdleFrogs.Game
         // Del país on ets: el que multiplica el que guanya i el que multiplica els preus.
         public double FactorDePrestigi => Prestigi != null ? Prestigi.FactorDIngressos(Estrelles(zona)) : 1;
         // El prestigi i la recerca d'ingressos: el que multiplica tot el que guanya el país.
-        public double FactorDelPais => FactorDePrestigi * Recerca.Factor(TipusDEfecteDeRecerca.Ingressos, zona);
+        // I el del territori: cada un produeix més que l'anterior del mateix país.
+        public double FactorDelPais => FactorDePrestigi * Recerca.Factor(TipusDEfecteDeRecerca.Ingressos, Pais) * FactorDelTerritori;
+
+        public double FactorDelTerritori
+        {
+            get
+            {
+                PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisActual : null;
+                return pais != null ? pais.FactorDelTerritori(Territori) : 1;
+            }
+        }
         public double FactorDeDificultat => Prestigi != null ? Prestigi.FactorDeCost(Estrelles(zona)) : 1;
 
         // 0 = no se'n pot fer (al màxim, sense configurar o sense haver-hi
@@ -649,7 +716,8 @@ namespace IdleFrogs.Game
             double costAra = Prestigi.FactorDeCost(estrelles);
             int pantans = vella.nivellsDePanta.Length;
 
-            double queden = DoblersDeLaZona(z) - preu;
+            int pais = Territoris.PaisDe(z);
+            double queden = DoblersDelPais(pais) - preu;
             // Que sempre es pugui tornar a comprar el primer pantà.
             queden = Math.Max(queden, doblersInicials * costAra);
 
@@ -657,14 +725,12 @@ namespace IdleFrogs.Game
             {
                 nivellsDePanta = new int[pantans],
                 capsesDePanta = new double[pantans],
-                doblers = queden,
                 marcaDeTempsUtc = DateTime.UtcNow.ToBinary(),
                 estrelles = estrelles,
                 // Fins que s'hi torni a entrar: el mateix pantà amb la dificultat nova.
                 preuDelDarrerPanta = vella.preuDelDarrerPanta / costAbans * costAra,
             };
-            if (z == _zonaDeLaMoneda && CurrencyManager.Instancia != null)
-                CurrencyManager.Instancia.EstablirDoblers(queden);
+            PosarDoblersDelPais(pais, queden);
 
             int gemes = Prestigi.Estrella(estrelles).gemes;
             if (gemes > 0 && CurrencyManager.Instancia != null) CurrencyManager.Instancia.AfegirGemes(gemes);
@@ -706,7 +772,7 @@ namespace IdleFrogs.Game
             DeixarElPais();
             _dades = null;
             _globalsCarregats = false;
-            _zonaDeLaMoneda = -1;
+            _paisDeLaMoneda = -1;
             zona = 0;
             CarregarGlobals();
             CarregarEscena(escenaDelPais);

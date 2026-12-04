@@ -65,6 +65,9 @@ namespace IdleFrogs.UI
                 : Camera.main != null ? Camera.main.GetComponent<ControladorDeCameraDelMapa>() : null;
             PaisSO actual = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisActual : null;
             if (c == null || actual == null) return;
+            int zona = GameManager.Instancia != null ? GameManager.Instancia.Zona : -1;
+            foreach (PaisDelMapa p in _paisos)
+                if (p.Pais == actual && p.Zona == zona) { c.CentrarEn(p.transform.position); return; }
             foreach (PaisDelMapa p in _paisos)
                 if (p.Pais == actual) { c.CentrarEn(p.transform.position); return; }
         }
@@ -105,9 +108,16 @@ namespace IdleFrogs.UI
 
             if (gestor.EstaDesbloquejat(pais))
             {
+                // Un territori tancat s'obre arribant a la meitat de l'anterior.
+                if (!gestor.TerritoriObert(pais, boto.Territori))
+                {
+                    GestorDAudio.Sonar(So.Error);
+                    Missatge(Textos.F("mapa.territori_tancat", pais.NomDelTerritori(boto.Territori - 1)));
+                    return;
+                }
                 GestorDAudio.Sonar(So.Acceptar);
-                if (gestor.PaisActual == pais) gm.TornarAlPais();
-                else gestor.Viatjar(pais);
+                if (gm.Zona == boto.Zona) gm.TornarAlPais();
+                else gestor.Viatjar(pais, boto.Territori);
                 return;
             }
 
@@ -158,7 +168,7 @@ namespace IdleFrogs.UI
             GestorDePaisos gestor = GestorDePaisos.Instancia;
             if (boto == null || gestor == null || GameManager.Instancia == null) return;
 
-            double guanys = GameManager.Instancia.RecollirDeLaZona(gestor.ZonaDe(boto.Pais));
+            double guanys = GameManager.Instancia.RecollirDeLaZona(boto.Zona);
             if (guanys <= 0) return;
             GestorDAudio.Sonar(So.Recompensa);
             Missatge(Textos.F("mapa.recollit", FormatadorDeNombres.Doblers(guanys) + Icones.MonedaDe(boto.Pais)));

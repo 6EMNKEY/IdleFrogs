@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace IdleFrogs.Game
 {
@@ -70,7 +71,7 @@ namespace IdleFrogs.Game
     [Serializable]
     public class DadesDePartida
     {
-        public const int VersioActual = 4;
+        public const int VersioActual = 5;
 
         public int versio = VersioActual;
         public long marcaDeTempsUtc;
@@ -86,6 +87,31 @@ namespace IdleFrogs.Game
 
         // Quants països de pantans hi ha oberts, en ordre (el primer sempre).
         public int paisosDesbloquejats = 1;
+
+        // 5: cada país té territoris (les zones són territoris, país × 10 +
+        // territori) i la moneda és del país: una cartera per país.
+        public List<double> doblersDelsPaisos = new List<double>();
+        // Quants territoris té oberts cada país (els que no hi són: 1).
+        public List<int> territorisDesbloquejats = new List<int>();
+
+        public double Cartera(int pais) => pais >= 0 && pais < doblersDelsPaisos.Count ? doblersDelsPaisos[pais] : 0;
+
+        public void PosarCartera(int pais, double doblers)
+        {
+            if (pais < 0) return;
+            while (doblersDelsPaisos.Count <= pais) doblersDelsPaisos.Add(0);
+            doblersDelsPaisos[pais] = doblers;
+        }
+
+        public int TerritorisOberts(int pais) =>
+            pais >= 0 && pais < territorisDesbloquejats.Count ? System.Math.Max(1, territorisDesbloquejats[pais]) : 1;
+
+        public void PosarTerritorisOberts(int pais, int n)
+        {
+            if (pais < 0) return;
+            while (territorisDesbloquejats.Count <= pais) territorisDesbloquejats.Add(1);
+            territorisDesbloquejats[pais] = n;
+        }
 
         // El que es va guanyar fora i encara no s'ha acceptat al panell.
         public RecompensaOffline offlinePendent;

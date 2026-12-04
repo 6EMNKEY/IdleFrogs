@@ -2,9 +2,10 @@ using UnityEngine;
 
 namespace IdleFrogs.Game
 {
-    // Els països del mapa, en ordre. Cada país de pantans és una zona del
-    // guardat (la zona n és el n-è país sense comptar la ciutat comercial).
-    // Es desbloquegen en ordre, pagant amb la moneda del país on ets.
+    // Els països del mapa, en ordre. Cada país de pantans té territoris i
+    // cada territori és una zona del guardat (Territoris). Els països es
+    // desbloquegen en ordre, pagant amb la moneda del país on ets; els
+    // territoris, arribant a la meitat de l'anterior.
     [DefaultExecutionOrder(-190)]
     public class GestorDePaisos : MonoBehaviour
     {
@@ -34,39 +35,57 @@ namespace IdleFrogs.Game
         }
 
         // ---------------------------------------------------------------
-        // Zones
+        // Països, territoris i zones
         // ---------------------------------------------------------------
 
-        // La zona d'un país (o -1 si és la ciutat comercial o no hi és).
-        public int ZonaDe(PaisSO pais)
+        // L'índex d'un país entre els de pantans (o -1 si és la ciutat
+        // comercial o no hi és). La moneda, l'arena i els punts de recerca hi van.
+        public int IndexDe(PaisSO pais)
         {
             if (pais == null || paisos == null || pais.esCiutatComercial) return -1;
-            int zona = 0;
-            foreach (PaisSO p in paisos)
-            {
-                if (p == null || p.esCiutatComercial) continue;
-                if (p == pais) return zona;
-                zona++;
-            }
-            return -1;
-        }
-
-        public PaisSO PaisDeLaZona(int zona)
-        {
-            if (paisos == null || zona < 0) return null;
             int i = 0;
             foreach (PaisSO p in paisos)
             {
                 if (p == null || p.esCiutatComercial) continue;
-                if (i == zona) return p;
+                if (p == pais) return i;
+                i++;
+            }
+            return -1;
+        }
+
+        public PaisSO PaisDeIndex(int index)
+        {
+            if (paisos == null || index < 0) return null;
+            int i = 0;
+            foreach (PaisSO p in paisos)
+            {
+                if (p == null || p.esCiutatComercial) continue;
+                if (i == index) return p;
                 i++;
             }
             return null;
         }
 
-        public PaisSO PaisActual => GameManager.Instancia != null ? PaisDeLaZona(GameManager.Instancia.Zona) : PaisDeLaZona(0);
+        // La zona del guardat d'un territori d'un país (-1 si no n'és).
+        public int ZonaDe(PaisSO pais, int territori)
+        {
+            int i = IndexDe(pais);
+            return i < 0 || territori < 0 || territori >= pais.territoris ? -1 : Territoris.Zona(i, territori);
+        }
+
+        // El país d'una zona (d'un territori).
+        public PaisSO PaisDeLaZona(int zona) => PaisDeIndex(Territoris.PaisDe(zona));
+
+        public PaisSO PaisActual => GameManager.Instancia != null ? PaisDeLaZona(GameManager.Instancia.Zona) : PaisDeIndex(0);
 
         public AspectePantaSO AspecteDelsPantans => PaisActual != null ? PaisActual.aspecteDelsPantans : null;
+
+        // Un territori obert (i el seu país).
+        public bool TerritoriObert(PaisSO pais, int territori) =>
+            GameManager.Instancia != null && GameManager.Instancia.EsObert(ZonaDe(pais, territori));
+
+        // El mapa i el que en depengui es repinten (s'ha obert un territori).
+        public void AvisarCanvi() => EnCanviDePaisos?.Invoke();
 
         // ---------------------------------------------------------------
         // Desbloqueig
@@ -78,12 +97,12 @@ namespace IdleFrogs.Game
         {
             if (pais == null) return false;
             if (pais.esCiutatComercial) return true;
-            int zona = ZonaDe(pais);
-            return zona >= 0 && zona < Desbloquejats;
+            int i = IndexDe(pais);
+            return i >= 0 && i < Desbloquejats;
         }
 
         // El següent que es pot comprar, o null si ja estan tots oberts.
-        public PaisSO Seguent => PaisDeLaZona(Desbloquejats);
+        public PaisSO Seguent => PaisDeIndex(Desbloquejats);
 
         public bool EsElSeguent(PaisSO pais) => pais != null && pais == Seguent;
 
@@ -101,11 +120,11 @@ namespace IdleFrogs.Game
             return true;
         }
 
-        // Anar als pantans d'un país obert. Guarda i torna a carregar l'escena.
-        public void Viatjar(PaisSO pais)
+        // Anar a un territori obert. Guarda i torna a carregar l'escena.
+        public void Viatjar(PaisSO pais, int territori = 0)
         {
-            int zona = ZonaDe(pais);
-            if (zona < 0 || !EstaDesbloquejat(pais) || GameManager.Instancia == null) return;
+            int zona = ZonaDe(pais, territori);
+            if (zona < 0 || !TerritoriObert(pais, territori) || GameManager.Instancia == null) return;
             GameManager.Instancia.CanviarDeZona(zona);
         }
     }

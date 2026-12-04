@@ -157,6 +157,7 @@ namespace IdleFrogs.Game
             ["mapa.esdeveniments"]    = new[] { "Events",                   "Eventos",                    "Esdeveniments" },
             ["mapa.prestigi"]         = new[] { "Prestige",                 "Prestigio",                  "Prestigi" },
             ["mapa.inventari"] = new[] { "Inventory", "Inventario", "Inventari" },
+            ["mapa.territori_tancat"] = new[] { "Reach the middle of {0} to open it", "Llega a la mitad de {0} para abrirlo", "Arriba a la meitat de {0} per obrir-lo" },
             ["mapa.recerca"] = new[] { "Research", "Investigación", "Recerca" },
             ["mapa.arena"] = new[] { "Arena", "Arena", "Arena" },
             ["anunci.xn"] = new[] { "x{0} Video", "x{0} Vídeo", "x{0} Vídeo" },

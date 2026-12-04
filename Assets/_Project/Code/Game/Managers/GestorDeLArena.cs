@@ -4,6 +4,7 @@ using UnityEngine;
 
 namespace IdleFrogs.Game
 {
+    // L'índex de cada arena és el del país (no el del territori): una arena per país.
     // Les arenes de tots els països: lluitadors, bosses, cicles, refrescos,
     // tickets i gacha. Global (Resources/Sistemes): els combats avancen
     // estiguis on estiguis, i amb el joc tancat es posen al dia en tornar.
@@ -156,7 +157,7 @@ namespace IdleFrogs.Game
 
         private void BossesNous(int z, ArenaGuardada a, System.Random atzar)
         {
-            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeLaZona(z) : null;
+            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeIndex(z) : null;
             ModelDeLArena.BossesNous(a, Config.Taula, atzar, (r, rr) =>
             {
                 Config.BossesDe(r, pais, _bosses);
@@ -243,7 +244,7 @@ namespace IdleFrogs.Game
             LluitadorGuardat l = Exemplar(z, id);
             if (l == null || AlMaxim(l) || GameManager.Instancia == null) return false;
             Avancar(z);
-            if (!GameManager.Instancia.GastarDoblersDeLaZona(z, CostDeMillora(l))) return false;
+            if (!GameManager.Instancia.GastarDoblersDelPais(z, CostDeMillora(l))) return false;
             l.nivell++;
             Desar();
             EnCanvi?.Invoke();
@@ -268,7 +269,7 @@ namespace IdleFrogs.Game
             if (Config == null || !Desbloquejada(z) || quantes <= 0 || Tickets(premium) < quantes) return nous;
             AfegirTickets(premium, -quantes);
 
-            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeLaZona(z) : null;
+            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeIndex(z) : null;
             double sort = Recerca.Suma(TipusDEfecteDeRecerca.SortAlGacha, z);
             ArenaGuardada a = Arena(z);
             for (int i = 0; i < quantes; i++)

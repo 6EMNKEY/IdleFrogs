@@ -4,12 +4,15 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // Un país dibuixat al mapa. Necessita un collider (millor un
-    // PolygonCollider2D: Unity en treu la forma del dibuix i només es toca
-    // sobre el país). Totes les peces són opcionals.
+    // Un territori d'un país dibuixat al mapa (un objecte per territori; el
+    // primer, 0). Necessita un collider (millor un PolygonCollider2D: Unity
+    // en treu la forma del dibuix i només es toca sobre el territori). Totes
+    // les peces són opcionals.
     public class PaisDelMapa : MonoBehaviour, IEsPotTocar
     {
         [SerializeField] private PaisSO pais;
+        [Tooltip("Quin territori del país és (0 = el primer)")]
+        [Range(0, Territoris.Maxim - 1)] [SerializeField] private int territori;
 
         [Header("Dibuix")]
         [Tooltip("Buit: el SpriteRenderer d'aquest objecte")]
@@ -33,6 +36,8 @@ namespace IdleFrogs.UI
         private Color _colorNormal = Color.white;
 
         public PaisSO Pais => pais;
+        public int Territori => territori;
+        public int Zona => GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.ZonaDe(pais, territori) : -1;
 
         private void Awake()
         {
@@ -54,13 +59,14 @@ namespace IdleFrogs.UI
             if (pais == null || g == null) return;
 
             bool ciutat = pais.esCiutatComercial;
-            bool obert = g.EstaDesbloquejat(pais);
-            bool seguent = g.EsElSeguent(pais);
-            int zona = g.ZonaDe(pais);
+            bool obert = ciutat ? g.EstaDesbloquejat(pais) : g.TerritoriObert(pais, territori);
+            // El preu del país següent, al seu primer territori.
+            bool seguent = g.EsElSeguent(pais) && territori == 0;
+            int zona = Zona;
             bool actual = !ciutat && gm != null && zona == gm.Zona;
 
             if (dibuix != null) dibuix.color = obert ? _colorNormal : colorBloquejat;
-            if (textNom != null) textNom.text = pais.NomVisible;
+            if (textNom != null) textNom.text = ciutat ? pais.NomVisible : pais.NomDelTerritori(territori);
             Activar(cadenat, !obert);
             Activar(marcDeLActual, actual);
 

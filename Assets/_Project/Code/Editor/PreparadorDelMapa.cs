@@ -499,6 +499,45 @@ namespace IdleFrogs.EditorTools
             return text;
         }
 
+        // A l'escena del mapa oberta: per a cada país, els territoris que li
+        // falten (copiant el primer: dibuix, collider, textos i cartell de
+        // guanys), una mica desplaçats perquè els posis al seu lloc.
+        [MenuItem("IdleFrogs/Mapa/6. Territoris dels països")]
+        public static void TerritorisDelsPaisos()
+        {
+            var tots = Object.FindObjectsByType<PaisDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (tots.Length == 0)
+            {
+                EditorUtility.DisplayDialog("Mapa", "Obre l'escena Mapa primer (no hi ha cap país).", "D'acord");
+                return;
+            }
+            var informe = new List<string>();
+            foreach (var perPais in tots.Where(p => p.Pais != null && !p.Pais.esCiutatComercial).GroupBy(p => p.Pais))
+            {
+                PaisSO pais = perPais.Key;
+                PaisDelMapa primer = perPais.FirstOrDefault(p => p.Territori == 0) ?? perPais.First();
+                var fets = new HashSet<int>(perPais.Select(p => p.Territori));
+                int nous = 0;
+                for (int t = 0; t < pais.territoris; t++)
+                {
+                    if (fets.Contains(t)) continue;
+                    GameObject copia = Object.Instantiate(primer.gameObject, primer.transform.parent);
+                    Undo.RegisterCreatedObjectUndo(copia, "Territori");
+                    copia.name = $"{pais.name} T{t + 1}";
+                    copia.transform.position = primer.transform.position + new Vector3(1.2f * t, -1.2f * t, 0);
+                    var so = new SerializedObject(copia.GetComponent<PaisDelMapa>());
+                    so.FindProperty("territori").intValue = t;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    nous++;
+                }
+                if (nous > 0) informe.Add($"{pais.NomVisible}: {nous} territoris nous");
+            }
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Mapa", informe.Count > 0
+                ? string.Join("\n", informe) + "\n\nPosa a cada un el dibuix del seu territori, refés el PolygonCollider2D (treu-lo i torna'l a posar) i col·loca'ls. Desa l'escena."
+                : "Ja hi eren tots.", "D'acord");
+        }
+
         // A l'escena del mapa oberta: les illes de la recerca i de l'arena, si no hi són.
         [MenuItem("IdleFrogs/Mapa/3. Afegir les illes de recerca i arena")]
         public static void AfegirIlles()

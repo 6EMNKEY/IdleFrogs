@@ -84,7 +84,8 @@ namespace IdleFrogs.Game
     // se'n diu cap altre.
     public static class Recerca
     {
-        private static int ZonaActual => GameManager.Instancia != null ? GameManager.Instancia.Zona : 0;
+        // Els punts i els efectes són del país (no del territori).
+        private static int ZonaActual => GameManager.Instancia != null ? GameManager.Instancia.Pais : 0;
 
         // Amb l'arena apagada, l'arbre no fa res (encara que una partida en tingui nivells).
         public static double Suma(TipusDEfecteDeRecerca tipus, int zona) =>
