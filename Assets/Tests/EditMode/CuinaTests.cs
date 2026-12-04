@@ -264,6 +264,20 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void CadaComandaNovaTeUnNumeroNou()
+        {
+            var d = new DadesDeCuina();
+            d.comandes.Add(new ComandaGuardada { activa = false, properaUtc = 0 });
+            ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1));
+            long primer = d.comandes[0].numero;
+            Assert.Greater(primer, 0);
+            d.comandes[0].activa = false;
+            d.comandes[0].properaUtc = 0;
+            ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1));
+            Assert.AreNotEqual(primer, d.comandes[0].numero, "un client nou");
+        }
+
+        [Test]
         public void UnLlocBuitSenseEsperaSOmpleAlMoment()
         {
             // Així queda un lloc després de servir la comanda.

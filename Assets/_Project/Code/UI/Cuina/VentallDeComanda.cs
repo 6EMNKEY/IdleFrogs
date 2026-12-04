@@ -1,0 +1,204 @@
+using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using IdleFrogs.Game;
+
+namespace IdleFrogs.UI
+{
+    // El ventall d'una comanda: en tocar un client, el que demana surt en
+    // arc sobre el seu cap (cada cosa al seu plat, amb "tens/cal"). Arrossega
+    // cada cosa fins al client; quan les hi has portat totes, la comanda es
+    // serveix (monedes, estrelletes i el client se'n va). Les que no tens no
+    // es poden arrossegar. Tocar fora el tanca.
+    //
+    // Va en un canvas de pantalla (CanvasCuina) i segueix el client si la
+    // càmera es mou.
+    public class VentallDeComanda : MonoBehaviour
+    {
+        public static VentallDeComanda Instancia { get; private set; }
+
+        [Tooltip("Tot el ventall (s'amaga tancat)")]
+        [SerializeField] private RectTransform arrel;
+        [Tooltip("L'element de mostra, apagat")]
+        [SerializeField] private ElementDelVentall plantilla;
+        [Tooltip("\"Arrossega-ho al client\"")]
+        [SerializeField] private TMP_Text textPista;
+        [Tooltip("Radi de l'arc, en píxels del canvas de referència")]
+        [SerializeField] private float radi = 260f;
+        [Tooltip("Graus entre l'element de cada punta (amb un de sol, al mig)")]
+        [Range(0f, 180f)] [SerializeField] private float obertura = 120f;
+        [Tooltip("Graus màxims entre dos elements veïns")]
+        [Range(5f, 90f)] [SerializeField] private float separacioMaxima = 40f;
+        [Tooltip("Distància (píxels de pantalla) a la que deixar anar sobre el client també compta")]
+        [SerializeField] private float marge = 90f;
+
+        private readonly List<ElementDelVentall> _elements = new List<ElementDelVentall>();
+        private ClientDeComanda _client;
+        private Canvas _canvas;
+        private Camera _camera;
+
+        public bool EstaObert => arrel != null && arrel.gameObject.activeSelf;
+        public ClientDeComanda Client => _client;
+
+        private void Awake()
+        {
+            if (Instancia != null && Instancia != this) { Destroy(gameObject); return; }
+            Instancia = this;
+            _canvas = GetComponentInParent<Canvas>();
+            if (plantilla != null) plantilla.gameObject.SetActive(false);
+            if (arrel != null) arrel.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
+            if (Instancia == this) Instancia = null;
+        }
+
+        public void Obrir(ClientDeComanda client)
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (client == null || g == null || !g.Activa || arrel == null) return;
+            if (EstaObert && _client == client) { Tancar(); return; }
+            _client = client;
+            _camera = Camera.main;
+            GestorDAudio.Sonar(So.Obrir);
+            arrel.gameObject.SetActive(true);
+            arrel.SetAsLastSibling();
+
+            ComandaGuardada c = Comanda;
+            int n = c != null ? c.linies.Count : 0;
+            while (_elements.Count < n)
+            {
+                ElementDelVentall e = Instantiate(plantilla, arrel);
+                e.Inicialitzar(this);
+                _elements.Add(e);
+            }
+            float pas = n > 1 ? Mathf.Min(separacioMaxima, obertura / (n - 1)) : 0f;
+            for (int i = 0; i < _elements.Count; i++)
+            {
+                bool hi = i < n;
+                _elements[i].gameObject.SetActive(hi);
+                if (!hi) continue;
+                float angle = (i - (n - 1) / 2f) * pas * Mathf.Deg2Rad;
+                // En arc sobre el cap: el del mig, més amunt.
+                var lloc = new Vector2(Mathf.Sin(angle) * radi, Mathf.Cos(angle) * radi - radi * 0.35f);
+                _elements[i].Preparar(i, lloc);
+            }
+            g.EnCanvi -= Refrescar;
+            g.EnCanvi += Refrescar;
+            Refrescar();
+            Seguir();
+        }
+
+        public void Tancar()
+        {
+            if (!EstaObert) return;
+            arrel.gameObject.SetActive(false);
+            _client = null;
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
+        }
+
+        // El client se'n va (servit, rebutjat o canviat): el ventall amb ell.
+        public void TancarSiEs(ClientDeComanda client)
+        {
+            if (_client == client) Tancar();
+        }
+
+        private ComandaGuardada Comanda
+        {
+            get
+            {
+                GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+                if (_client == null || g == null || _client.Index < 0 || _client.Index >= g.Comandes.Count) return null;
+                ComandaGuardada c = g.Comandes[_client.Index];
+                return c != null && c.activa && c.numero == _client.Numero ? c : null;
+            }
+        }
+
+        private void Refrescar()
+        {
+            ComandaGuardada c = Comanda;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (c == null || g == null) { Tancar(); return; }
+            for (int i = 0; i < c.linies.Count && i < _elements.Count; i++)
+                _elements[i].Omplir(c.linies[i], g.Quantitat(c.linies[i].id));
+            if (textPista != null) textPista.text = Textos.T("ventall.arrossega");
+        }
+
+        private void LateUpdate()
+        {
+            if (!EstaObert) return;
+            if (_client == null || !_client.EsALaFila) { Tancar(); return; }
+            Seguir();
+
+            // Un toc fora del ventall (i fora del client) el tanca.
+            Pointer p = Pointer.current;
+            if (p != null && p.press.wasPressedThisFrame && !SobreUnElement(p.position.ReadValue()) && !SobreElClient(p.position.ReadValue()))
+                Tancar();
+        }
+
+        // El centre del ventall, al cap del client (en coordenades del canvas).
+        private void Seguir()
+        {
+            if (_client == null || _camera == null || arrel == null) return;
+            Vector2 pantalla = _camera.WorldToScreenPoint(_client.Cap);
+            var pare = (RectTransform)arrel.parent;
+            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pantalla, ui, out Vector2 local))
+                arrel.anchoredPosition = local + Vector2.up * radi * 0.45f;
+        }
+
+        private bool SobreUnElement(Vector2 pantalla)
+        {
+            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+            foreach (ElementDelVentall e in _elements)
+                if (e.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)e.transform, pantalla, ui))
+                    return true;
+            return false;
+        }
+
+        // Ha deixat anar sobre el client? El seu collider o a prop del cos.
+        public bool SobreElClient(Vector2 pantalla)
+        {
+            if (_client == null || _camera == null) return false;
+            Vector3 mon = _camera.ScreenToWorldPoint(new Vector3(pantalla.x, pantalla.y, -_camera.transform.position.z));
+            foreach (Collider2D c in Physics2D.OverlapPointAll(mon))
+                if (_client.EsMeu(c)) return true;
+            Vector2 peus = _camera.WorldToScreenPoint(_client.transform.position);
+            Vector2 cap = _camera.WorldToScreenPoint(_client.Cap);
+            Vector2 mig = (peus + cap) / 2f;
+            float mida = Mathf.Max(marge, (cap - peus).magnitude / 2f + marge * 0.5f);
+            return (pantalla - mig).magnitude <= mida;
+        }
+
+        // Un element s'ha portat al client. Quan ja hi són tots, se serveix.
+        public void Lliurat()
+        {
+            foreach (ElementDelVentall e in _elements)
+                if (e.gameObject.activeSelf && !e.Lliurat) return;
+            Servir();
+        }
+
+        private void Servir()
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            ClientDeComanda client = _client;
+            if (g == null || client == null) return;
+            Vector3 on = client.Cap;
+            double diners = g.Servir(client.Index);
+            if (diners <= 0)
+            {
+                // Mentrestant s'ha gastat alguna cosa: torna-ho a provar.
+                GestorDAudio.Sonar(So.Error);
+                foreach (ElementDelVentall e in _elements) e.Tornar();
+                Refrescar();
+                return;
+            }
+            GestorDAudio.Sonar(So.Recompensa);
+            if (EfecteDeRecompensa.Instancia != null) EfecteDeRecompensa.Instancia.LlancarDesDelMon(TipusDeMoneda.Doblers, on, diners);
+            Tancar();
+        }
+    }
+}

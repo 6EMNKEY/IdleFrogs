@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -6,72 +5,48 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // Una comanda al panell: el rang (F…S), què demana (icona i "tens/cal"),
-    // què paga i els botons de servir i rebutjar. Si el lloc és buit, el
-    // temps que falta per a la següent.
+    // Una nota del tauler de comandes: què paga i el rang (F…S), amb una
+    // marca verda si ja la pots enviar. Tocar-la la mostra al detall. Si el
+    // lloc és buit, el temps que falta per a la següent.
     public class TargetaDeComanda : MonoBehaviour
     {
+        [SerializeField] private Button boto;
         [SerializeField] private Image fons;
+        [Tooltip("Es veu a la nota triada")]
+        [SerializeField] private GameObject vora;
+        [SerializeField] private TMP_Text textRecompensa;
         [SerializeField] private Image insignia;
         [SerializeField] private TMP_Text textRang;
-        [SerializeField] private RectTransform linies;
-        [SerializeField] private CasellaDeCuina plantillaDeLinia;
-        [SerializeField] private TMP_Text textRecompensa;
-        [SerializeField] private Button botoServir;
-        [SerializeField] private Button botoRebutjar;
+        [Tooltip("La marca verda: es pot enviar")]
+        [SerializeField] private GameObject marca;
         [Tooltip("\"Nova comanda en 0:45\"")]
         [SerializeField] private TMP_Text textEspera;
-        [SerializeField] private Color colorNormal = new Color(0.95f, 0.9f, 0.8f);
-        [SerializeField] private Color colorSeleccionada = new Color(1f, 0.95f, 0.6f);
-        [SerializeField] private Color colorBuida = new Color(0.75f, 0.72f, 0.68f);
+        [SerializeField] private Color colorNormal = new Color(1f, 0.96f, 0.7f);
+        [SerializeField] private Color colorBuida = new Color(0.82f, 0.78f, 0.66f);
 
-        private readonly List<CasellaDeCuina> _linies = new List<CasellaDeCuina>();
         public int Index { get; set; }
-        public Button BotoServir => botoServir;
-        public Button BotoRebutjar => botoRebutjar;
+        public Button Boto => boto;
 
-        private void Awake()
-        {
-            if (plantillaDeLinia != null) plantillaDeLinia.gameObject.SetActive(false);
-        }
-
-        public void Omplir(ComandaGuardada c, bool seleccionada)
+        public void Omplir(ComandaGuardada c, bool triada)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             bool activa = c != null && c.activa;
 
-            if (fons != null) fons.color = !activa ? colorBuida : seleccionada ? colorSeleccionada : colorNormal;
+            if (fons != null) fons.color = activa ? colorNormal : colorBuida;
+            if (vora != null) vora.SetActive(triada && activa);
+            if (textRecompensa != null)
+                textRecompensa.text = activa && g != null ? $"{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}" : string.Empty;
             if (insignia != null)
             {
                 insignia.gameObject.SetActive(activa);
                 if (activa) insignia.color = IconesDeCuina.ColorDelRang(c.rang);
             }
             if (textRang != null) textRang.text = activa ? IconesDeCuina.NomDelRang(c.rang) : string.Empty;
-
-            int n = activa ? c.linies.Count : 0;
-            while (_linies.Count < n) _linies.Add(Instantiate(plantillaDeLinia, linies));
-            for (int i = 0; i < _linies.Count; i++)
-            {
-                bool hi = i < n;
-                _linies[i].gameObject.SetActive(hi);
-                if (!hi) continue;
-                LiniaDeComanda l = c.linies[i];
-                int tinc = g != null ? g.Quantitat(l.id) : 0;
-                string color = tinc >= l.quantitat ? "#2E7D32" : "#C62828";
-                _linies[i].Omplir(l.id, $"<color={color}>{Mathf.Min(tinc, l.quantitat)}/{l.quantitat}</color>");
-            }
-
-            if (textRecompensa != null)
-                textRecompensa.text = activa && g != null ? $"+{FormatadorDeNombres.Doblers(g.Recompensa(c))}{Icones.Moneda}" : string.Empty;
-            if (botoServir != null)
-            {
-                botoServir.gameObject.SetActive(activa);
-                if (activa) CompraAmbGemes.Pintar(botoServir, g != null && g.PotServir(Index));
-            }
-            if (botoRebutjar != null) botoRebutjar.gameObject.SetActive(activa);
+            if (marca != null) marca.SetActive(activa && g != null && g.PotServir(Index));
             if (textEspera != null)
                 textEspera.text = activa || g == null ? string.Empty
                     : Textos.F("comandes.nova_en", FormatadorDeNombres.Temps(g.SegonsPerALaSeguent(c)));
+            if (boto != null) boto.interactable = activa;
         }
     }
 }

@@ -376,6 +376,7 @@ namespace IdleFrogs.Game
                 ComandaGuardada nova = Generar(atzar, r, territori, comprats);
                 if (nova == null) continue;
                 c.activa = true;
+                c.numero = ++d.numeroDeComanda;
                 c.rang = nova.rang;
                 c.linies = nova.linies;
                 c.segonsDeRecompensa = nova.segonsDeRecompensa;

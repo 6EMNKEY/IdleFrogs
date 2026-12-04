@@ -29,6 +29,7 @@ namespace IdleFrogs.Game
         public List<LiniaDeComanda> linies = new List<LiniaDeComanda>();
         public double segonsDeRecompensa;      // segons de producció que paga (amb el rang)
         public long properaUtc;                // si no és activa: quan arriba la següent
+        public long numero;                    // únic al territori: el client que la porta
     }
 
     [Serializable]
@@ -52,6 +53,7 @@ namespace IdleFrogs.Game
         public List<ComandaGuardada> comandes = new List<ComandaGuardada>();
         public List<string> cua = new List<string>();
         public long iniciDeLaCuaUtc;
+        public long numeroDeComanda;           // l'últim número donat
         public List<ControlDePanta> pantans = new List<ControlDePanta>();
 
         public int Quantitat(string id)
@@ -91,7 +93,12 @@ namespace IdleFrogs.Game
             comandes ??= new List<ComandaGuardada>();
             cua ??= new List<string>();
             pantans ??= new List<ControlDePanta>();
-            foreach (ComandaGuardada c in comandes) if (c != null) c.linies ??= new List<LiniaDeComanda>();
+            foreach (ComandaGuardada c in comandes)
+            {
+                if (c == null) continue;
+                c.linies ??= new List<LiniaDeComanda>();
+                if (c.activa && c.numero == 0) c.numero = ++numeroDeComanda;
+            }
             foreach (ControlDePanta c in pantans)
             {
                 if (c == null) continue;

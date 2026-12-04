@@ -51,7 +51,7 @@ namespace IdleFrogs.EditorTools
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             Debug.Log("PreparadorDeLaCuina:\n- " + string.Join("\n- ", informe));
             EditorUtility.DisplayDialog("Cuina", string.Join("\n", informe) +
-                "\n\nCol·loca els clients del taulell davant del restaurant i desa l'escena.", "D'acord");
+                "\n\nSelecciona TaulellDeComandes i mou els seus punts: és la corba de la fila (el primer, on apareixen; l'últim, el davant). Després desa l'escena.", "D'acord");
         }
 
         // ---------------------------------------------------------------
@@ -182,10 +182,18 @@ namespace IdleFrogs.EditorTools
 
         private static void Escena(Tenda tenda, List<string> informe)
         {
-            foreach (string nom in new[] { "CanvasCuina", "TaulellDeComandes", "EfecteDIngredient" })
+            foreach (string nom in new[] { "CanvasCuina", "EfecteDIngredient" })
             {
                 GameObject vell = GameObject.Find(nom);
                 if (vell != null) Undo.DestroyObjectImmediate(vell);
+            }
+            // La fila es conserva (els seus punts els has col·locat tu), menys
+            // la d'abans, que era una filera de llocs i no una corba.
+            GameObject filaVella = GameObject.Find("TaulellDeComandes");
+            if (filaVella != null && filaVella.transform.Find("Lloc 1") != null)
+            {
+                Undo.DestroyObjectImmediate(filaVella);
+                filaVella = null;
             }
 
             Transform canvas = NouCanvas("CanvasCuina", 10, null);
@@ -193,7 +201,8 @@ namespace IdleFrogs.EditorTools
             PanellDelPanta(canvas);
             PanellDeCuina(canvas);
             PanellDeComandes(canvas);
-            informe.Add("CanvasCuina: panell del pantà, cuina i comandes");
+            Ventall(canvas);
+            informe.Add("CanvasCuina: panell del pantà, cuina, comandes i el ventall dels clients");
 
             // El botó de comandes, al costat del de la botiga.
             var botiga = Object.FindObjectsByType<BotoDePanellGlobal>(FindObjectsInactive.Include, FindObjectsSortMode.None)
@@ -227,19 +236,14 @@ namespace IdleFrogs.EditorTools
                 informe.Add($"{edifici.name}: collider (tocar-lo obre la cuina)");
             }
 
-            // El taulell: 6 llocs en fila davant del restaurant.
-            var taulell = new GameObject("TaulellDeComandes");
-            Undo.RegisterCreatedObjectUndo(taulell, "Taulell");
-            taulell.transform.position = tenda.transform.position + new Vector3(-3f, -1.6f, 0);
-            for (int i = 0; i < 6; i++)
+            // La fila dels clients, en corba fins al restaurant.
+            if (filaVella == null)
             {
-                var lloc = new GameObject($"Lloc {i + 1}");
-                lloc.transform.SetParent(taulell.transform, false);
-                lloc.transform.localPosition = new Vector3(i * 1.2f, 0, 0);
+                Fila(tenda);
+                informe.Add("TaulellDeComandes: la fila de clients (mou els punts per fer la corba)");
             }
-            taulell.AddComponent<TaulellDeComandes>();
+            else informe.Add("TaulellDeComandes: es conserva la teva corba");
             new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
-            informe.Add("TaulellDeComandes (6 llocs) i EfecteDIngredient");
         }
 
         // El dibuix de l'edifici: el SpriteRenderer fill que no és un botó ni l'encarregat.
@@ -459,60 +463,187 @@ namespace IdleFrogs.EditorTools
             return c;
         }
 
+        // Com un tauler de notes: les comandes a l'esquerra i la triada a la dreta.
+        private static readonly Color Suro = new Color(0.72f, 0.55f, 0.38f);
+        private static readonly Color Nota = new Color(1f, 0.96f, 0.7f);
+        private static readonly Color VerdMarca = new Color(0.25f, 0.72f, 0.3f);
+
+        private static Sprite Rodona => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+
         private static void PanellDeComandes(Transform canvas)
         {
-            var (ombra, c) = Finestra("PanellDeComandes", canvas, 0.1f, 0.04f, 0.9f, 0.96f);
-            Localitzat(Text("TextTitol", c, 0.02f, 0.915f, 0.6f, 0.99f, "Orders", LletraTitol, Color.black, TextAlignmentOptions.Left), "comandes.titol");
-            Button tancar = Creu(c, 0.93f, 0.92f, 0.99f, 0.995f);
-            RectTransform llista = Llista("Llista", c, 0.02f, 0.13f, 0.98f, 0.905f);
-            TargetaDeComanda plantilla = Comanda(llista);
-            Button cuina = Boto("BotoCuina", c, 0.02f, 0.02f, 0.34f, 0.115f, Taronja, "Kitchen", LletraBoto, "comandes.cuina");
-            Localitzat(Text("Rebost", c, 0.45f, 0.02f, 0.75f, 0.115f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Right), "cuina.rebost");
-            TMP_Text inventari = Text("TextInventari", c, 0.76f, 0.02f, 0.98f, 0.115f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+            var (ombra, c) = Finestra("PanellDeComandes", canvas, 0.07f, 0.04f, 0.93f, 0.96f);
+            Localitzat(Text("TextTitol", c, 0.3f, 0.915f, 0.7f, 0.99f, "Orders", LletraTitol, Color.black), "comandes.titol");
+            Button tancar = Creu(c, 0.935f, 0.92f, 0.99f, 0.995f);
+
+            // Les notes, clavades al suro: 3 x 2.
+            RectTransform notes = Llista("Notes", c, 0.02f, 0.12f, 0.6f, 0.905f, new Vector2(280, 330));
+            notes.parent.parent.GetComponent<Image>().color = Suro;
+            var graella = notes.GetComponent<GridLayoutGroup>();
+            graella.spacing = new Vector2(16, 18);
+            graella.padding = new RectOffset(16, 16, 18, 18);
+            TargetaDeComanda plantilla = NotaDeComanda(notes);
+
+            // El detall de la triada.
+            Image detall = Caixa("Detall", c, 0.62f, 0.12f, 0.98f, 0.905f, Pergami);
+            detall.gameObject.AddComponent<Outline>().effectColor = Vora;
+            Transform d = detall.transform;
+            Image retrat = Caixa("Retrat", d, 0.3f, 0.64f, 0.7f, 0.98f, Color.white);
+            retrat.preserveAspect = true;
+            retrat.raycastTarget = false;
+            Image insignia = Caixa("Insignia", d, 0.04f, 0.72f, 0.24f, 0.94f, Color.gray);
+            insignia.sprite = Rodona;
+            insignia.preserveAspect = true;
+            TMP_Text rang = Text("TextRang", insignia.transform, 0, 0, 1, 1, "F", 64, Color.white);
+            rang.fontStyle = FontStyles.Bold;
+            TMP_Text recompensa = Text("TextRecompensa", d, 0.04f, 0.53f, 0.96f, 0.63f, "", 52, Color.black);
+            recompensa.fontStyle = FontStyles.Bold;
+            TMP_Text multiplicador = Text("TextMultiplicador", d, 0.04f, 0.46f, 0.96f, 0.53f, "", LletraPetita, Vora);
+
+            RectTransform linies = Buit("Linies", d, 0.03f, 0.18f, 0.97f, 0.45f);
+            var g = linies.gameObject.AddComponent<GridLayoutGroup>();
+            g.cellSize = new Vector2(150, 185);
+            g.spacing = new Vector2(14, 14);
+            g.childAlignment = TextAnchor.MiddleCenter;
+            CasellaDeCuina linia = Casella(linies, "Linia", false, true, 40);
+
+            Button descartar = Boto("BotoDescartar", d, 0.04f, 0.03f, 0.42f, 0.15f, Vermell, "Discard", LletraBoto, "comandes.descartar");
+            Button enviar = Boto("BotoEnviar", d, 0.46f, 0.03f, 0.96f, 0.15f, BotoVerd, "Send", LletraBoto, "comandes.enviar");
+            TMP_Text buit = Text("TextBuit", d, 0.06f, 0.4f, 0.94f, 0.6f, "", LletraSeccio, Vora);
+
+            // A baix: la cuina i el rebost.
+            Button cuina = Boto("BotoCuina", c, 0.02f, 0.02f, 0.3f, 0.105f, Taronja, "Kitchen", LletraBoto, "comandes.cuina");
+            Localitzat(Text("Rebost", c, 0.5f, 0.02f, 0.78f, 0.105f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Right), "cuina.rebost");
+            TMP_Text inventari = Text("TextInventari", c, 0.79f, 0.02f, 0.98f, 0.105f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
 
             var p = ombra.gameObject.AddComponent<PanellDeComandes>();
             Assignar(p, "arrel", ombra.gameObject);
             Assignar(p, "botoTancar", tancar);
-            Assignar(p, "contingut", llista);
+            Assignar(p, "contingut", notes);
             Assignar(p, "plantilla", plantilla);
+            Assignar(p, "retrat", retrat);
+            Assignar(p, "textRecompensa", recompensa);
+            Assignar(p, "insignia", insignia);
+            Assignar(p, "textRang", rang);
+            Assignar(p, "textMultiplicador", multiplicador);
+            Assignar(p, "linies", linies);
+            Assignar(p, "plantillaDeLinia", linia);
+            Assignar(p, "botoEnviar", enviar);
+            Assignar(p, "botoDescartar", descartar);
+            Assignar(p, "textBuit", buit);
             Assignar(p, "botoCuina", cuina);
             Assignar(p, "textInventari", inventari);
             TancarAmbElFons(ombra, p.Tancar);
         }
 
-        private static TargetaDeComanda Comanda(Transform pare)
+        // Una nota: la vora (la triada), el paper, la xinxeta, què paga, el
+        // rang i la marca verda.
+        private static TargetaDeComanda NotaDeComanda(Transform pare)
         {
-            Image fons = Fila("TargetaDeComanda", pare, 230);
-            Image insignia = Caixa("Insignia", fons.transform, 0.01f, 0.1f, 0.09f, 0.9f, Color.gray);
-            TMP_Text rang = Text("TextRang", insignia.transform, 0, 0, 1, 1, "F", 90, Color.white);
-            rang.fontStyle = FontStyles.Bold;
+            Image arrel = Caixa("NotaDeComanda", pare, 0, 0, 1, 1, new Color(0, 0, 0, 0));
+            Button b = arrel.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            Image vora = Caixa("Vora", arrel.transform, -0.04f, -0.035f, 1.04f, 1.035f, Taronja);
+            vora.raycastTarget = false;
+            Image paper = Caixa("Paper", arrel.transform, 0, 0, 1, 1, Nota);
+            paper.raycastTarget = false;
+            paper.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(4, -4);
+            Image xinxeta = Caixa("Xinxeta", arrel.transform, 0.42f, 0.88f, 0.58f, 1.0f, Vermell);
+            xinxeta.sprite = Rodona;
+            xinxeta.preserveAspect = true;
+            xinxeta.raycastTarget = false;
 
-            RectTransform linies = Buit("Linies", fons.transform, 0.11f, 0.06f, 0.6f, 0.94f);
-            var h = linies.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 12;
-            h.childControlWidth = false; h.childControlHeight = false;
-            h.childForceExpandWidth = false; h.childForceExpandHeight = false;
-            h.childAlignment = TextAnchor.MiddleLeft;
-            CasellaDeCuina linia = Casella(linies, "Linia", false, true, 40);
-            ((RectTransform)linia.transform).sizeDelta = new Vector2(150, 195);
-
-            TMP_Text recompensa = Text("TextRecompensa", fons.transform, 0.61f, 0.55f, 0.86f, 0.95f, "", 48, Color.black);
+            TMP_Text recompensa = Text("TextRecompensa", arrel.transform, 0.05f, 0.56f, 0.95f, 0.84f, "", 46, Color.black);
             recompensa.fontStyle = FontStyles.Bold;
-            Button servir = Boto("BotoServir", fons.transform, 0.61f, 0.08f, 0.86f, 0.5f, BotoVerd, "Serve", LletraBoto, "comandes.servir");
-            Button rebutjar = Boto("BotoRebutjar", fons.transform, 0.88f, 0.22f, 0.98f, 0.78f, Vermell, "X", 56);
-            TMP_Text espera = Text("TextEspera", fons.transform, 0.11f, 0.2f, 0.98f, 0.8f, "", LletraSeccio, Vora);
+            Image insignia = Caixa("Insignia", arrel.transform, 0.3f, 0.14f, 0.7f, 0.52f, Color.gray);
+            insignia.sprite = Rodona;
+            insignia.preserveAspect = true;
+            insignia.raycastTarget = false;
+            TMP_Text rang = Text("TextRang", insignia.transform, 0, 0, 1, 1, "F", 64, Color.white);
+            rang.fontStyle = FontStyles.Bold;
+            Image marca = Caixa("Marca", arrel.transform, 0.66f, 0.02f, 0.98f, 0.3f, VerdMarca);
+            marca.sprite = Rodona;
+            marca.preserveAspect = true;
+            marca.raycastTarget = false;
+            Text("V", marca.transform, 0, 0, 1, 1, "✓", 56, Color.white);
+            TMP_Text espera = Text("TextEspera", arrel.transform, 0.06f, 0.25f, 0.94f, 0.75f, "", LletraPetita, Vora);
 
-            var t = fons.gameObject.AddComponent<TargetaDeComanda>();
-            Assignar(t, "fons", fons);
+            var t = arrel.gameObject.AddComponent<TargetaDeComanda>();
+            Assignar(t, "boto", b);
+            Assignar(t, "fons", paper);
+            Assignar(t, "vora", vora.gameObject);
+            Assignar(t, "textRecompensa", recompensa);
             Assignar(t, "insignia", insignia);
             Assignar(t, "textRang", rang);
-            Assignar(t, "linies", linies);
-            Assignar(t, "plantillaDeLinia", linia);
-            Assignar(t, "textRecompensa", recompensa);
-            Assignar(t, "botoServir", servir);
-            Assignar(t, "botoRebutjar", rebutjar);
+            Assignar(t, "marca", marca.gameObject);
             Assignar(t, "textEspera", espera);
             return t;
+        }
+
+        // El ventall: tot el canvas (sense res que bloquegi tocs) i, a dins,
+        // l'arrel que segueix el client, amb els plats.
+        private static void Ventall(Transform canvas)
+        {
+            RectTransform tot = Buit("VentallDeComanda", canvas, 0, 0, 1, 1);
+            RectTransform arrel = Buit("Arrel", tot, 0.5f, 0.5f, 0.5f, 0.5f);
+            arrel.sizeDelta = Vector2.zero;
+
+            Image fonsPista = Caixa("Pista", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0.55f));
+            fonsPista.rectTransform.sizeDelta = new Vector2(520, 64);
+            fonsPista.rectTransform.anchoredPosition = new Vector2(0, -150);
+            fonsPista.raycastTarget = false;
+            TMP_Text pista = Text("TextPista", fonsPista.transform, 0.03f, 0.05f, 0.97f, 0.95f, "Drag to the customer", 36, Color.white);
+
+            Image element = Caixa("ElementDelVentall", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0));
+            element.rectTransform.sizeDelta = new Vector2(160, 200);
+            Image plat = Caixa("Plat", element.transform, 0f, 0f, 1f, 0.8f, Color.white);
+            plat.sprite = Rodona;
+            plat.raycastTarget = false;
+            plat.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(3, -5);
+            Image icona = Caixa("Icona", element.transform, 0.14f, 0.08f, 0.86f, 0.72f, Color.white);
+            icona.preserveAspect = true;
+            icona.raycastTarget = false;
+            Image globus = Caixa("Globus", element.transform, 0.12f, 0.78f, 0.88f, 1.02f, Color.white);
+            globus.raycastTarget = false;
+            globus.gameObject.AddComponent<Outline>().effectColor = Vora;
+            TMP_Text quantitat = Text("TextQuantitat", globus.transform, 0.04f, 0.04f, 0.96f, 0.96f, "0/0", 40, Color.black);
+            quantitat.fontStyle = FontStyles.Bold;
+            var e = element.gameObject.AddComponent<ElementDelVentall>();
+            Assignar(e, "plat", plat);
+            Assignar(e, "icona", icona);
+            Assignar(e, "textQuantitat", quantitat);
+
+            var v = tot.gameObject.AddComponent<VentallDeComanda>();
+            Assignar(v, "arrel", arrel);
+            Assignar(v, "plantilla", e);
+            Assignar(v, "textPista", pista);
+        }
+
+        // La fila dels clients: 5 punts en corba des d'on apareixien els
+        // clients del restaurant fins a la porta. Mou-los per fer-la teva.
+        private static GameObject Fila(Tenda tenda)
+        {
+            var so = new SerializedObject(tenda);
+            Transform aparicio = so.FindProperty("puntDAparicio").objectReferenceValue as Transform;
+            Transform entrada = so.FindProperty("puntDEntrada").objectReferenceValue as Transform;
+            Vector3 a = aparicio != null ? aparicio.position : tenda.transform.position + new Vector3(-7f, -3f, 0f);
+            Vector3 e = entrada != null ? entrada.position : tenda.transform.position + new Vector3(-0.5f, -1.4f, 0f);
+
+            var fila = new GameObject("TaulellDeComandes");
+            Undo.RegisterCreatedObjectUndo(fila, "Fila de clients");
+            fila.transform.position = e;
+            Vector3 cap = e - a;
+            Vector3 costat = new Vector3(-cap.y, cap.x, 0f).normalized * cap.magnitude * 0.18f;
+            for (int i = 0; i < 5; i++)
+            {
+                float t = i / 4f;
+                string nom = i == 0 ? "Punt 1 (aparició)" : i == 4 ? "Punt 5 (davant)" : $"Punt {i + 1}";
+                var punt = new GameObject(nom);
+                punt.transform.SetParent(fila.transform, true);
+                punt.transform.position = Vector3.Lerp(a, e, t) + costat * Mathf.Sin(t * Mathf.PI);
+            }
+            fila.AddComponent<TaulellDeComandes>();
+            return fila;
         }
 
         // ---------------------------------------------------------------

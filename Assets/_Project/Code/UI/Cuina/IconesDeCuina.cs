@@ -41,7 +41,21 @@ namespace IdleFrogs.UI
     // Dibuixos fets per codi per als objectes de mostra (sense imatges).
     public static class FormesDeMostra
     {
-        private static Sprite _cercle, _bombolla;
+        private static Sprite _cercle, _bombolla, _estrella;
+
+        // Una estrella de cinc puntes (les estrelletes del client content).
+        public static Sprite Estrella => _estrella != null ? _estrella : (_estrella = Fer(64, 64, (x, y, w, h) =>
+        {
+            float cx = (w - 1) / 2f, cy = (h - 1) / 2f;
+            float dx = x - cx, dy = y - cy;
+            float r = Mathf.Sqrt(dx * dx + dy * dy);
+            // Radi de la vora en aquest angle: entre la punta i l'entrant.
+            float a = Mathf.Atan2(dx, dy);
+            float sector = Mathf.PI * 2f / 5f;
+            float u = Mathf.Abs(Mathf.Repeat(a, sector) - sector / 2f) / (sector / 2f);
+            float vora = Mathf.Lerp(cx * 0.42f, cx * 0.98f, u * u);
+            return Mathf.Clamp01(vora - r + 0.5f);
+        }, "Estrella"));
 
         public static Sprite Cercle => _cercle != null ? _cercle : (_cercle = Fer(64, 64, (x, y, w, h) =>
         {
