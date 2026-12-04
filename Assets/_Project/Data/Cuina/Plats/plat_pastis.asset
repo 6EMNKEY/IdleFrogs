@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3161d2cdb69dd2afaaae98e3858d16a4, type: 3}
+  m_Name: plat_pastis
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.PlatSO
+  id: plat_pastis
+  nom:
+    angles: Firefly pie
+    castella: "Pastel de luci\xE9rnaga"
+    catala: "Past\xEDs de cuc de llum"
+  icona: {fileID: 4006542573301905455, guid: 373a4229a9d33d3a8872817d093d8f7c, type: 3}
+  color: {r: 0.94, g: 0.86, b: 0.24, a: 1}
+  ingredients:
+  - ingredient: {fileID: 11400000, guid: 0a8e2312447413899b8c5976b27e84ad, type: 2}
+    quantitat: 2
+  - ingredient: {fileID: 11400000, guid: 16f4f6f87e5e83fdd8be274f056cbe20, type: 2}
+    quantitat: 1
+  segonsDeCuina: 6

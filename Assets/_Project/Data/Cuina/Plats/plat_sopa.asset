@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3161d2cdb69dd2afaaae98e3858d16a4, type: 3}
+  m_Name: plat_sopa
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.PlatSO
+  id: plat_sopa
+  nom:
+    angles: Dragonfly soup
+    castella: "Sopa de lib\xE9lula"
+    catala: "Sopa de lib\xE8l\xB7lula"
+  icona: {fileID: 8076325329412353854, guid: 72fc0707e53157a4fbd534c5431662d5, type: 3}
+  color: {r: 0.16, g: 0.78, b: 0.82, a: 1}
+  ingredients:
+  - ingredient: {fileID: 11400000, guid: 4a5fdc5c96072c565a71d05af8151765, type: 2}
+    quantitat: 1
+  - ingredient: {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
+    quantitat: 1
+  - ingredient: {fileID: 11400000, guid: 772a25134261a0343942e701bd7228fb, type: 2}
+    quantitat: 1
+  segonsDeCuina: 6

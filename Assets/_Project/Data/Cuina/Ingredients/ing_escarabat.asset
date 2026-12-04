@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_escarabat
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_escarabat
+  nom:
+    angles: Beetle
+    castella: Escarabajo
+    catala: Escarabat
+  icona: {fileID: 8125108336034543186, guid: be1acce7a062a93e4ac9720edd690d86, type: 3}
+  color: {r: 0.47, g: 0.31, b: 0.16, a: 1}
+  territori: 1
+  pantaMinim: 0
+  segonsDeCaca: 900

@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3161d2cdb69dd2afaaae98e3858d16a4, type: 3}
+  m_Name: plat_hamburguesa
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.PlatSO
+  id: plat_hamburguesa
+  nom:
+    angles: Cricket burger
+    castella: Hamburguesa de grillo
+    catala: Hamburguesa de grill
+  icona: {fileID: 6644901512090296507, guid: 658de3d67e2715ab999757fd56633490, type: 3}
+  color: {r: 0.16, g: 0.43, b: 0.2, a: 1}
+  ingredients:
+  - ingredient: {fileID: 11400000, guid: f2b027d311ac3de43bf9d8ed7c3da47c, type: 2}
+    quantitat: 2
+  - ingredient: {fileID: 11400000, guid: 779f3213d4ddb66308bf92336d3b5adb, type: 2}
+    quantitat: 1
+  - ingredient: {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
+    quantitat: 1
+  segonsDeCuina: 6

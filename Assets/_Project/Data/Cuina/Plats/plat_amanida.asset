@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3161d2cdb69dd2afaaae98e3858d16a4, type: 3}
+  m_Name: plat_amanida
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.PlatSO
+  id: plat_amanida
+  nom:
+    angles: Mosquito salad
+    castella: Ensalada de mosquitos
+    catala: Amanida de mosquits
+  icona: {fileID: -5474697720480169419, guid: 1d8b92b69c3b08a74a44f1a230968ac8, type: 3}
+  color: {r: 0.6, g: 0.6, b: 0.63, a: 1}
+  ingredients:
+  - ingredient: {fileID: 11400000, guid: 9a44f37536f293e7ead371b818088d8a, type: 2}
+    quantitat: 2
+  - ingredient: {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
+    quantitat: 2
+  segonsDeCuina: 6

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_cuc_llum
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_cuc_llum
+  nom:
+    angles: Firefly
+    castella: "Luci\xE9rnaga"
+    catala: Cuc de llum
+  icona: {fileID: -1217977649587905674, guid: 44ddd768b7b901915803c32e499c3361, type: 3}
+  color: {r: 0.94, g: 0.86, b: 0.24, a: 1}
+  territori: 1
+  pantaMinim: 4
+  segonsDeCaca: 1800

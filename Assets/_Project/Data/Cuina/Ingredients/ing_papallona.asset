@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_papallona
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_papallona
+  nom:
+    angles: Butterfly
+    castella: Mariposa
+    catala: Papallona
+  icona: {fileID: -2826926721645625718, guid: 1f8d8e8c78705fcfcb468ed736c672e3, type: 3}
+  color: {r: 0.94, g: 0.51, b: 0.78, a: 1}
+  territori: 1
+  pantaMinim: 8
+  segonsDeCaca: 3600

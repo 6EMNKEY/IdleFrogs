@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_libellula
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_libellula
+  nom:
+    angles: Dragonfly
+    castella: "Lib\xE9lula"
+    catala: "Lib\xE8l\xB7lula"
+  icona: {fileID: 4260760681053101556, guid: c8b0037419e3cf58d9eb0b841be62993, type: 3}
+  color: {r: 0.16, g: 0.78, b: 0.82, a: 1}
+  territori: 0
+  pantaMinim: 14
+  segonsDeCaca: 1200

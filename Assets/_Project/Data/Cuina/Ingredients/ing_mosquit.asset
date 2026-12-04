@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_mosquit
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_mosquit
+  nom:
+    angles: Mosquito
+    castella: Mosquito
+    catala: Mosquit
+  icona: {fileID: -298037416967489427, guid: 46e693ef48fc55a9588cad75963c79df, type: 3}
+  color: {r: 0.6, g: 0.6, b: 0.63, a: 1}
+  territori: 0
+  pantaMinim: 9
+  segonsDeCaca: 600

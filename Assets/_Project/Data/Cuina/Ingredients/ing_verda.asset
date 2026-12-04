@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_verda
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_verda
+  nom:
+    angles: Green fly
+    castella: Mosca verde
+    catala: Mosca verda
+  icona: {fileID: 4080159004721374580, guid: 6041680bea4fb14e595aceadfde8dafd, type: 3}
+  color: {r: 0.27, g: 0.7, b: 0.27, a: 1}
+  territori: 0
+  pantaMinim: 5
+  segonsDeCaca: 300
