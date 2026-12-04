@@ -195,8 +195,10 @@ namespace IdleFrogs.EditorTools
             // El botó de comandes, al costat del de la botiga.
             var botiga = Object.FindObjectsByType<BotoDePanellGlobal>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(b => new SerializedObject(b).FindProperty("accio").enumValueIndex == (int)AccioDeBoto.Botiga);
-            if (botiga != null && botiga.transform.parent.Find("BotoComandes") == null)
+            if (botiga != null)
             {
+                Transform anterior = botiga.transform.parent.Find("BotoComandes");
+                if (anterior != null) Undo.DestroyObjectImmediate(anterior.gameObject);
                 var ref_ = (RectTransform)botiga.transform;
                 Image img = Caixa("BotoComandes", ref_.parent, 0, 0, 0, 0, Taronja);
                 var r = img.rectTransform;
@@ -204,12 +206,22 @@ namespace IdleFrogs.EditorTools
                 r.sizeDelta = ref_.sizeDelta;
                 r.anchoredPosition = ref_.anchoredPosition - new Vector2(ref_.sizeDelta.x * 1.15f, 0);
                 img.gameObject.AddComponent<Button>();
-                Localitzat(Text("Text", r, 0, -0.35f, 1, 0, "Orders", 22, Color.black), "comandes.titol");
+                Localitzat(Text("Text", r, -0.1f, -0.4f, 1.1f, 0, "Orders", 32, Color.black), "comandes.titol");
                 TMP_Text nombre = Text("Nombre", r, 0.1f, 0.1f, 0.9f, 0.9f, "0", 40, Color.white);
                 var b = img.gameObject.AddComponent<BotoDeComandes>();
                 Assignar(b, "textNombre", nombre);
                 Undo.RegisterCreatedObjectUndo(img.gameObject, "Botó de comandes");
                 informe.Add("HUD: botó de comandes al costat de la botiga");
+            }
+
+            // Tocar el restaurant obre la cuina: el dibuix necessita un collider
+            // (abans es tocaven els clients, no l'edifici).
+            SpriteRenderer edifici = DibuixDelRestaurant(tenda);
+            if (edifici != null && edifici.GetComponent<Collider2D>() == null)
+            {
+                var box = Undo.AddComponent<BoxCollider2D>(edifici.gameObject);
+                if (edifici.sprite != null) { box.size = edifici.sprite.bounds.size; box.offset = edifici.sprite.bounds.center; }
+                informe.Add($"{edifici.name}: collider (tocar-lo obre la cuina)");
             }
 
             // El taulell: 6 llocs en fila davant del restaurant.
@@ -225,6 +237,17 @@ namespace IdleFrogs.EditorTools
             taulell.AddComponent<TaulellDeComandes>();
             new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
             informe.Add("TaulellDeComandes (6 llocs) i EfecteDIngredient");
+        }
+
+        // El dibuix de l'edifici: el SpriteRenderer fill que no és un botó ni l'encarregat.
+        private static SpriteRenderer DibuixDelRestaurant(Tenda tenda)
+        {
+            Transform t = tenda.transform.Find("RestaurantSprite");
+            if (t != null && t.GetComponent<SpriteRenderer>() != null) return t.GetComponent<SpriteRenderer>();
+            return tenda.GetComponentsInChildren<SpriteRenderer>(true)
+                .Where(r => r.GetComponent<MonoBehaviour>() == null)
+                .OrderByDescending(r => r.sprite != null ? r.sprite.bounds.size.x * r.sprite.bounds.size.y * r.transform.lossyScale.x * r.transform.lossyScale.y : 0)
+                .FirstOrDefault();
         }
 
         private static Transform NouCanvas(string nom, int ordre, Transform pare)
@@ -259,20 +282,23 @@ namespace IdleFrogs.EditorTools
             UnityEditor.Events.UnityEventTools.AddPersistentListener(b.onClick, tancar);
         }
 
+        // Mides de lletra (amb autoajust, és el màxim): grans perquè es llegeixin al mòbil.
+        private const float LletraTitol = 64, LletraSeccio = 46, LletraText = 42, LletraBoto = 46, LletraPetita = 36;
+
         private static void PanellDelPanta(Transform canvas)
         {
-            var (ombra, c) = Finestra("PanellDelPanta", canvas, 0.27f, 0.12f, 0.73f, 0.88f);
-            TMP_Text titol = Text("TextTitol", c, 0.05f, 0.88f, 0.85f, 0.98f, "Pantà", 52, Color.black);
+            var (ombra, c) = Finestra("PanellDelPanta", canvas, 0.22f, 0.07f, 0.78f, 0.93f);
+            TMP_Text titol = Text("TextTitol", c, 0.05f, 0.885f, 0.86f, 0.985f, "Pantà", LletraTitol, Color.black);
             Button tancar = Creu(c, 0.88f, 0.89f, 0.98f, 0.99f);
 
-            Localitzat(Text("MesDiners", c, 0.05f, 0.78f, 0.45f, 0.86f, "More money", 32, Vora, TextAlignmentOptions.Left), "panta.mes_diners");
-            Localitzat(Text("MesIngredients", c, 0.55f, 0.78f, 0.95f, 0.86f, "More ingredients", 32, Vora, TextAlignmentOptions.Right), "panta.mes_ingredients");
-            Slider slider = Barra("Control", c, 0.05f, 0.7f, 0.95f, 0.78f);
-            TMP_Text diners = Text("TextDiners", c, 0.05f, 0.62f, 0.5f, 0.7f, "", 32, Color.black, TextAlignmentOptions.Left);
-            TMP_Text ingr = Text("TextIngredients", c, 0.5f, 0.62f, 0.95f, 0.7f, "", 30, Color.black, TextAlignmentOptions.Right);
+            Localitzat(Text("MesDiners", c, 0.04f, 0.79f, 0.49f, 0.875f, "More money", LletraPetita, Vora, TextAlignmentOptions.Left), "panta.mes_diners");
+            Localitzat(Text("MesIngredients", c, 0.51f, 0.79f, 0.96f, 0.875f, "More ingredients", LletraPetita, Vora, TextAlignmentOptions.Right), "panta.mes_ingredients");
+            Slider slider = Barra("Control", c, 0.05f, 0.705f, 0.95f, 0.785f);
+            TMP_Text diners = Text("TextDiners", c, 0.04f, 0.6f, 0.5f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Left);
+            TMP_Text ingr = Text("TextIngredients", c, 0.5f, 0.6f, 0.96f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Right);
 
-            Localitzat(Text("Mosques", c, 0.05f, 0.53f, 0.95f, 0.6f, "Flies to catch", 36, Color.black), "panta.mosques");
-            RectTransform llista = Llista("Llista", c, 0.04f, 0.04f, 0.96f, 0.52f, new Vector2(190, 210));
+            Localitzat(Text("Mosques", c, 0.05f, 0.51f, 0.95f, 0.59f, "Flies to catch", LletraSeccio, Color.black), "panta.mosques");
+            RectTransform llista = Llista("Llista", c, 0.04f, 0.03f, 0.96f, 0.5f, new Vector2(210, 250));
             BotoDIngredient plantilla = BotoDeMosca(llista);
 
             var p = ombra.gameObject.AddComponent<PanellDelPanta>();
@@ -291,14 +317,14 @@ namespace IdleFrogs.EditorTools
         {
             Image fons = Caixa("BotoDIngredient", pare, 0, 0, 1, 1, Pergami);
             Button b = fons.gameObject.AddComponent<Button>();
-            Image icona = Caixa("Icona", fons.transform, 0.15f, 0.35f, 0.85f, 0.95f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.12f, 0.4f, 0.88f, 0.96f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            Image marca = Caixa("Marca", fons.transform, 0.72f, 0.78f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
+            Image marca = Caixa("Marca", fons.transform, 0.7f, 0.76f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
             marca.raycastTarget = false;
-            Text("V", marca.transform, 0, 0, 1, 1, "✓", 30, Color.white);
-            TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.14f, 0.97f, 0.34f, "", 24, Color.black);
-            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.03f, 0.01f, 0.97f, 0.15f, "", 20, Vermell);
+            Text("V", marca.transform, 0, 0, 1, 1, "✓", 44, Color.white);
+            TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.17f, 0.97f, 0.4f, "", LletraPetita, Color.black);
+            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.03f, 0.01f, 0.97f, 0.18f, "", 30, Vermell);
             var c = fons.gameObject.AddComponent<BotoDIngredient>();
             Assignar(c, "boto", b);
             Assignar(c, "icona", icona);
@@ -311,33 +337,33 @@ namespace IdleFrogs.EditorTools
 
         private static void PanellDeCuina(Transform canvas)
         {
-            var (ombra, c) = Finestra("PanellDeCuina", canvas, 0.04f, 0.05f, 0.96f, 0.95f);
-            Localitzat(Text("TextTitol", c, 0.03f, 0.92f, 0.5f, 0.99f, "Kitchen", 52, Color.black, TextAlignmentOptions.Left), "cuina.titol");
-            Button tancar = Creu(c, 0.93f, 0.92f, 0.99f, 0.995f);
-            TMP_Text missatge = Text("TextMissatge", c, 0.3f, 0.92f, 0.9f, 0.99f, "", 32, Vermell);
+            var (ombra, c) = Finestra("PanellDeCuina", canvas, 0.03f, 0.04f, 0.97f, 0.96f);
+            Localitzat(Text("TextTitol", c, 0.02f, 0.915f, 0.35f, 0.99f, "Kitchen", LletraTitol, Color.black, TextAlignmentOptions.Left), "cuina.titol");
+            Button tancar = Creu(c, 0.935f, 0.92f, 0.99f, 0.995f);
+            TMP_Text missatge = Text("TextMissatge", c, 0.35f, 0.92f, 0.92f, 0.99f, "", LletraText, Vermell);
 
             // Catàleg (esquerra).
-            Localitzat(Text("Receptes", c, 0.02f, 0.86f, 0.48f, 0.92f, "Recipes", 36, Vora, TextAlignmentOptions.Left), "cuina.receptes");
-            RectTransform cataleg = Llista("Cataleg", c, 0.02f, 0.24f, 0.48f, 0.86f);
+            Localitzat(Text("Receptes", c, 0.02f, 0.855f, 0.48f, 0.915f, "Recipes", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.receptes");
+            RectTransform cataleg = Llista("Cataleg", c, 0.02f, 0.29f, 0.48f, 0.855f);
             TargetaDeRecepta recepta = Recepta(cataleg);
 
             // Cua (dreta).
-            Localitzat(Text("Cuinant", c, 0.52f, 0.86f, 0.8f, 0.92f, "Cooking", 36, Vora, TextAlignmentOptions.Left), "cuina.cua_titol");
-            TMP_Text textCua = Text("TextCua", c, 0.8f, 0.86f, 0.98f, 0.92f, "0/100", 32, Color.black, TextAlignmentOptions.Right);
-            RectTransform cua = Llista("Cua", c, 0.52f, 0.36f, 0.98f, 0.86f, new Vector2(110, 110));
-            Localitzat(Text("Pista", cua.parent.parent, 0.05f, 0.4f, 0.95f, 0.6f, "", 28, new Color(0, 0, 0, 0.35f)), "cuina.arrossega")
+            Localitzat(Text("Cuinant", c, 0.52f, 0.855f, 0.76f, 0.915f, "Cooking", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.cua_titol");
+            TMP_Text textCua = Text("TextCua", c, 0.76f, 0.855f, 0.98f, 0.915f, "0/100", LletraText, Color.black, TextAlignmentOptions.Right);
+            RectTransform cua = Llista("Cua", c, 0.52f, 0.42f, 0.98f, 0.855f, new Vector2(140, 140));
+            Localitzat(Text("Pista", cua.parent.parent, 0.05f, 0.35f, 0.95f, 0.65f, "", LletraText, new Color(0, 0, 0, 0.35f)), "cuina.arrossega")
                 .transform.SetAsFirstSibling();
-            CasellaDeCuina casellaCua = Casella(cua, "CasellaCua", true, false);
-            Button perComandes = Boto("BotoPerALesComandes", c, 0.52f, 0.25f, 0.98f, 0.34f, BotoVerd, "Cook for orders", 34, "cuina.per_comandes");
+            CasellaDeCuina casellaCua = Casella(cua, "CasellaCua", true, false, 34);
+            Button perComandes = Boto("BotoPerALesComandes", c, 0.52f, 0.3f, 0.98f, 0.405f, BotoVerd, "Cook for orders", LletraBoto, "cuina.per_comandes");
 
             // Rebost (a baix).
-            Localitzat(Text("Rebost", c, 0.02f, 0.18f, 0.3f, 0.23f, "Pantry", 32, Vora, TextAlignmentOptions.Left), "cuina.rebost");
-            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.18f, 0.98f, 0.23f, "0/300", 30, Color.black, TextAlignmentOptions.Right);
-            RectTransform rebost = Llista("RebostLlista", c, 0.02f, 0.02f, 0.98f, 0.18f, new Vector2(110, 130));
-            CasellaDeCuina casellaRebost = Casella(rebost, "CasellaRebost", false, true);
+            Localitzat(Text("Rebost", c, 0.02f, 0.228f, 0.3f, 0.285f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.rebost");
+            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.98f, 0.285f, "0/300", LletraText, Color.black, TextAlignmentOptions.Right);
+            RectTransform rebost = Llista("RebostLlista", c, 0.02f, 0.02f, 0.98f, 0.225f, new Vector2(140, 170));
+            CasellaDeCuina casellaRebost = Casella(rebost, "CasellaRebost", false, true, 38);
 
             Image fantasma = Caixa("Fantasma", c, 0.5f, 0.5f, 0.5f, 0.5f, Color.white);
-            fantasma.rectTransform.sizeDelta = new Vector2(110, 110);
+            fantasma.rectTransform.sizeDelta = new Vector2(140, 140);
             fantasma.raycastTarget = false;
             fantasma.preserveAspect = true;
 
@@ -359,18 +385,28 @@ namespace IdleFrogs.EditorTools
             TancarAmbElFons(ombra, p.Tancar);
         }
 
+        // Una fila d'una llista vertical (Llista): el VerticalLayoutGroup no
+        // controla l'alçada dels fills, així que l'alçada la porta la fila.
+        private static Image Fila(string nom, Transform pare, float alcada)
+        {
+            Image fons = Caixa(nom, pare, 0, 1, 1, 1, Pergami);
+            fons.rectTransform.pivot = new Vector2(0.5f, 1f);
+            fons.rectTransform.sizeDelta = new Vector2(0, alcada);
+            fons.gameObject.AddComponent<LayoutElement>().preferredHeight = alcada;
+            return fons;
+        }
+
         private static TargetaDeRecepta Recepta(Transform pare)
         {
-            Image fons = Caixa("TargetaDeRecepta", pare, 0, 0, 1, 1, Pergami);
-            fons.gameObject.AddComponent<LayoutElement>().preferredHeight = 150;
+            Image fons = Fila("TargetaDeRecepta", pare, 190);
             Button b = fons.gameObject.AddComponent<Button>();
-            Image icona = Caixa("Icona", fons.transform, 0.01f, 0.08f, 0.2f, 0.92f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.01f, 0.06f, 0.2f, 0.94f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text nom = Text("TextNom", fons.transform, 0.22f, 0.55f, 0.82f, 0.95f, "", 34, Color.black, TextAlignmentOptions.Left);
-            TMP_Text temps = Text("TextTemps", fons.transform, 0.82f, 0.55f, 0.98f, 0.95f, "6s", 30, Vora, TextAlignmentOptions.Right);
-            TMP_Text ingr = Text("TextIngredients", fons.transform, 0.22f, 0.08f, 0.98f, 0.55f, "", 26, Color.black, TextAlignmentOptions.Left);
-            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.22f, 0.08f, 0.98f, 0.55f, "", 26, Vermell, TextAlignmentOptions.Left);
+            TMP_Text nom = Text("TextNom", fons.transform, 0.22f, 0.54f, 0.82f, 0.96f, "", 44, Color.black, TextAlignmentOptions.Left);
+            TMP_Text temps = Text("TextTemps", fons.transform, 0.82f, 0.54f, 0.98f, 0.96f, "6s", 40, Vora, TextAlignmentOptions.Right);
+            TMP_Text ingr = Text("TextIngredients", fons.transform, 0.22f, 0.04f, 0.98f, 0.54f, "", LletraPetita, Color.black, TextAlignmentOptions.Left);
+            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.22f, 0.04f, 0.98f, 0.54f, "", LletraPetita, Vermell, TextAlignmentOptions.Left);
             var t = fons.gameObject.AddComponent<TargetaDeRecepta>();
             Assignar(t, "boto", b);
             Assignar(t, "icona", icona);
@@ -383,15 +419,16 @@ namespace IdleFrogs.EditorTools
         }
 
         // Una casella: icona i número (i la barra de progrés, a la cua).
-        private static CasellaDeCuina Casella(Transform pare, string nom, bool ambProgres, bool numeroABaix)
+        private static CasellaDeCuina Casella(Transform pare, string nom, bool ambProgres, bool numeroABaix, float lletra)
         {
             Image fons = Caixa(nom, pare, 0, 0, 1, 1, Pergami);
             Button b = fons.gameObject.AddComponent<Button>();
             if (!ambProgres) b.interactable = false;
-            Image icona = Caixa("Icona", fons.transform, 0.1f, numeroABaix ? 0.3f : 0.12f, 0.9f, 0.95f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.08f, numeroABaix ? 0.3f : 0.14f, 0.92f, 0.97f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text text = Text("Text", fons.transform, 0.02f, 0.02f, 0.98f, 0.3f, "", 26, Color.black);
+            TMP_Text text = Text("Text", fons.transform, 0.02f, 0.01f, 0.98f, numeroABaix ? 0.31f : 0.36f, "", lletra, Color.black);
+            text.fontStyle = FontStyles.Bold;
             RectTransform progres = null;
             if (ambProgres)
             {
@@ -409,14 +446,14 @@ namespace IdleFrogs.EditorTools
 
         private static void PanellDeComandes(Transform canvas)
         {
-            var (ombra, c) = Finestra("PanellDeComandes", canvas, 0.14f, 0.05f, 0.86f, 0.95f);
-            Localitzat(Text("TextTitol", c, 0.03f, 0.92f, 0.6f, 0.99f, "Orders", 52, Color.black, TextAlignmentOptions.Left), "comandes.titol");
-            Button tancar = Creu(c, 0.92f, 0.92f, 0.99f, 0.995f);
-            RectTransform llista = Llista("Llista", c, 0.02f, 0.12f, 0.98f, 0.91f);
+            var (ombra, c) = Finestra("PanellDeComandes", canvas, 0.1f, 0.04f, 0.9f, 0.96f);
+            Localitzat(Text("TextTitol", c, 0.02f, 0.915f, 0.6f, 0.99f, "Orders", LletraTitol, Color.black, TextAlignmentOptions.Left), "comandes.titol");
+            Button tancar = Creu(c, 0.93f, 0.92f, 0.99f, 0.995f);
+            RectTransform llista = Llista("Llista", c, 0.02f, 0.13f, 0.98f, 0.905f);
             TargetaDeComanda plantilla = Comanda(llista);
-            Button cuina = Boto("BotoCuina", c, 0.03f, 0.02f, 0.33f, 0.1f, Taronja, "Kitchen", 34, "comandes.cuina");
-            Localitzat(Text("Rebost", c, 0.5f, 0.02f, 0.75f, 0.1f, "Pantry", 30, Vora, TextAlignmentOptions.Right), "cuina.rebost");
-            TMP_Text inventari = Text("TextInventari", c, 0.76f, 0.02f, 0.97f, 0.1f, "0/300", 30, Color.black, TextAlignmentOptions.Right);
+            Button cuina = Boto("BotoCuina", c, 0.02f, 0.02f, 0.34f, 0.115f, Taronja, "Kitchen", LletraBoto, "comandes.cuina");
+            Localitzat(Text("Rebost", c, 0.45f, 0.02f, 0.75f, 0.115f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Right), "cuina.rebost");
+            TMP_Text inventari = Text("TextInventari", c, 0.76f, 0.02f, 0.98f, 0.115f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
 
             var p = ombra.gameObject.AddComponent<PanellDeComandes>();
             Assignar(p, "arrel", ombra.gameObject);
@@ -430,24 +467,25 @@ namespace IdleFrogs.EditorTools
 
         private static TargetaDeComanda Comanda(Transform pare)
         {
-            Image fons = Caixa("TargetaDeComanda", pare, 0, 0, 1, 1, Pergami);
-            fons.gameObject.AddComponent<LayoutElement>().preferredHeight = 170;
-            Image insignia = Caixa("Insignia", fons.transform, 0.01f, 0.15f, 0.1f, 0.85f, Color.gray);
-            TMP_Text rang = Text("TextRang", insignia.transform, 0, 0, 1, 1, "F", 60, Color.white);
+            Image fons = Fila("TargetaDeComanda", pare, 230);
+            Image insignia = Caixa("Insignia", fons.transform, 0.01f, 0.1f, 0.09f, 0.9f, Color.gray);
+            TMP_Text rang = Text("TextRang", insignia.transform, 0, 0, 1, 1, "F", 90, Color.white);
+            rang.fontStyle = FontStyles.Bold;
 
-            RectTransform linies = Buit("Linies", fons.transform, 0.12f, 0.08f, 0.58f, 0.92f);
+            RectTransform linies = Buit("Linies", fons.transform, 0.11f, 0.06f, 0.6f, 0.94f);
             var h = linies.gameObject.AddComponent<HorizontalLayoutGroup>();
-            h.spacing = 10;
+            h.spacing = 12;
             h.childControlWidth = false; h.childControlHeight = false;
             h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             h.childAlignment = TextAnchor.MiddleLeft;
-            CasellaDeCuina linia = Casella(linies, "Linia", false, true);
-            ((RectTransform)linia.transform).sizeDelta = new Vector2(120, 140);
+            CasellaDeCuina linia = Casella(linies, "Linia", false, true, 40);
+            ((RectTransform)linia.transform).sizeDelta = new Vector2(150, 195);
 
-            TMP_Text recompensa = Text("TextRecompensa", fons.transform, 0.58f, 0.52f, 0.8f, 0.92f, "", 34, Color.black);
-            Button servir = Boto("BotoServir", fons.transform, 0.58f, 0.1f, 0.86f, 0.48f, BotoVerd, "Serve", 32, "comandes.servir");
-            Button rebutjar = Boto("BotoRebutjar", fons.transform, 0.88f, 0.25f, 0.98f, 0.75f, Vermell, "X", 40);
-            TMP_Text espera = Text("TextEspera", fons.transform, 0.12f, 0.2f, 0.98f, 0.8f, "", 34, Vora);
+            TMP_Text recompensa = Text("TextRecompensa", fons.transform, 0.61f, 0.55f, 0.86f, 0.95f, "", 48, Color.black);
+            recompensa.fontStyle = FontStyles.Bold;
+            Button servir = Boto("BotoServir", fons.transform, 0.61f, 0.08f, 0.86f, 0.5f, BotoVerd, "Serve", LletraBoto, "comandes.servir");
+            Button rebutjar = Boto("BotoRebutjar", fons.transform, 0.88f, 0.22f, 0.98f, 0.78f, Vermell, "X", 56);
+            TMP_Text espera = Text("TextEspera", fons.transform, 0.11f, 0.2f, 0.98f, 0.8f, "", LletraSeccio, Vora);
 
             var t = fons.gameObject.AddComponent<TargetaDeComanda>();
             Assignar(t, "fons", fons);
@@ -474,13 +512,13 @@ namespace IdleFrogs.EditorTools
                 Transform vell = arrel.transform.Find("CanvasInventari");
                 if (vell != null) Object.DestroyImmediate(vell.gameObject);
                 Transform canvas = NouCanvas("CanvasInventari", 43, arrel.transform);
-                var (ombra, c) = Finestra("PanellDInventari", canvas, 0.25f, 0.1f, 0.75f, 0.9f);
-                TMP_Text titol = Text("TextTitol", c, 0.04f, 0.9f, 0.86f, 0.98f, "Inventory", 46, Color.black, TextAlignmentOptions.Left);
+                var (ombra, c) = Finestra("PanellDInventari", canvas, 0.2f, 0.06f, 0.8f, 0.94f);
+                TMP_Text titol = Text("TextTitol", c, 0.04f, 0.9f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
                 Button tancar = Creu(c, 0.88f, 0.9f, 0.98f, 0.99f);
-                RectTransform llista = Llista("Llista", c, 0.03f, 0.1f, 0.97f, 0.88f, new Vector2(400, 110));
+                RectTransform llista = Llista("Llista", c, 0.03f, 0.11f, 0.97f, 0.885f, new Vector2(500, 140));
                 CasellaDeCuina casella = CasellaHoritzontal(llista);
-                TMP_Text total = Text("TextTotal", c, 0.5f, 0.02f, 0.96f, 0.09f, "0/300", 34, Color.black, TextAlignmentOptions.Right);
-                TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", 34, Vora);
+                TMP_Text total = Text("TextTotal", c, 0.4f, 0.015f, 0.96f, 0.1f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+                TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", LletraSeccio, Vora);
                 Localitzat(buit, "inventari.buit");
 
                 var p = ombra.gameObject.AddComponent<PanellDInventari>();
@@ -501,10 +539,10 @@ namespace IdleFrogs.EditorTools
         private static CasellaDeCuina CasellaHoritzontal(Transform pare)
         {
             Image fons = Caixa("CasellaDInventari", pare, 0, 0, 1, 1, Pergami);
-            Image icona = Caixa("Icona", fons.transform, 0.02f, 0.08f, 0.24f, 0.92f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.02f, 0.06f, 0.26f, 0.94f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text text = Text("Text", fons.transform, 0.27f, 0.05f, 0.98f, 0.95f, "", 30, Color.black, TextAlignmentOptions.Left);
+            TMP_Text text = Text("Text", fons.transform, 0.29f, 0.05f, 0.98f, 0.95f, "", LletraText, Color.black, TextAlignmentOptions.Left);
             var c = fons.gameObject.AddComponent<CasellaDeCuina>();
             Assignar(c, "icona", icona);
             Assignar(c, "text", text);
@@ -524,7 +562,7 @@ namespace IdleFrogs.EditorTools
             Ancorar((RectTransform)go.transform, x0, y0, x1, y1);
             Slider s = go.GetComponent<Slider>();
             s.minValue = 0; s.maxValue = 1; s.value = 0.5f;
-            if (s.handleRect != null) s.handleRect.sizeDelta = new Vector2(50, 0);
+            if (s.handleRect != null) s.handleRect.sizeDelta = new Vector2(60, 20);
             return s;
         }
     }
