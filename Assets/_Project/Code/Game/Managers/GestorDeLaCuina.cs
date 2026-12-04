@@ -98,22 +98,28 @@ namespace IdleFrogs.Game
             _territori = territori;
             _carregada = true;
 
+            // Cada granota amb encarregat ha continuat caçant la seva mosca.
             if (Config != null && segonsFora > 0)
-                foreach (RitmeDIngredient r in _dades.ritmes)
+                foreach (ControlDePanta c in _dades.pantans)
                 {
-                    if (r == null || r.perSegon <= 0) continue;
-                    int n = (int)Math.Floor(r.perSegon * segonsFora * Config.fraccioOffline);
-                    if (n > 0) ModelDeCuina.Afegir(_dades, r.id, n, Capacitat);
+                    if (c == null) continue;
+                    for (int k = 0; k < c.ritmesFora.Count && k < c.progresDe.Count; k++)
+                    {
+                        string id = c.progresDe[k];
+                        double ritme = c.ritmesFora[k];
+                        if (ritme <= 0 || string.IsNullOrEmpty(id)) continue;
+                        int n = ModelDeCuina.AvancarFora(c, k, id, ritme * segonsFora * Config.fraccioOffline);
+                        if (n <= 0) continue;
+                        // Si no hi caben totes, la següent queda a punt esperant lloc.
+                        if (ModelDeCuina.Afegir(_dades, id, n, Capacitat) < n) c.progres[k] = 1f;
+                    }
                 }
             Tick();
             EnCanvi?.Invoke();
         }
 
-        public DadesDeCuina Guardar(List<RitmeDIngredient> ritmes)
-        {
-            if (ritmes != null) _dades.ritmes = ritmes;
-            return _dades;
-        }
+        // Abans, cada pantà hi ha deixat el ritme de fora (Panta.PrepararPerFora).
+        public DadesDeCuina Guardar() => _dades;
 
         // ---------------------------------------------------------------
         // Pantans: el control i què caça cadascun
@@ -156,10 +162,45 @@ namespace IdleFrogs.Game
             EnCanvi?.Invoke();
         }
 
-        // Activa o treu un ingredient d'un pantà. N'ha de quedar com a mínim un.
-        public bool AlternarIngredient(int panta, string id)
+        // Les triades d'un pantà que encara pot caçar, per ordre i com a
+        // màxim 'maxim' (una per granota). Si no en queda cap, la primera permesa.
+        public List<string> Triades(int panta, int maxim)
         {
             ControlDePanta c = Control(panta);
+            var l = new List<string>();
+            foreach (string id in c.seleccionats)
+            {
+                if (l.Count >= maxim) break;
+                IngredientSO i = Config != null ? Config.Ingredient(id) : null;
+                if (i != null && !l.Contains(id) && ModelDeCuina.Permes(i.Def, _territori, panta)) l.Add(id);
+            }
+            if (l.Count == 0 && maxim > 0)
+            {
+                List<IngredientSO> permesos = Permesos(panta);
+                if (permesos.Count > 0) l.Add(permesos[0].id);
+            }
+            return l;
+        }
+
+        // Quantes en pot triar un pantà amb aquestes granotes.
+        public int MaximDeMosques(int panta, int granotes) => ModelDeCuina.MaximDeMosques(granotes, Permesos(panta).Count);
+
+        // Deixa només les que es poden caçar (si n'hi havia de més, les últimes fora).
+        public void Retallar(int panta, int maxim)
+        {
+            ControlDePanta c = Control(panta);
+            List<string> bones = Triades(panta, maxim);
+            if (bones.Count == c.seleccionats.Count && bones.TrueForAll(c.seleccionats.Contains)) return;
+            c.seleccionats.Clear();
+            c.seleccionats.AddRange(bones);
+        }
+
+        // Activa o treu una mosca d'un pantà: n'ha de quedar com a mínim una i
+        // no n'hi pot haver més que granotes ('maxim').
+        public bool AlternarIngredient(int panta, string id, int maxim)
+        {
+            ControlDePanta c = Control(panta);
+            Retallar(panta, maxim);
             if (c.seleccionats.Contains(id))
             {
                 if (c.seleccionats.Count <= 1) return false;
@@ -169,28 +210,11 @@ namespace IdleFrogs.Game
             {
                 IngredientSO i = Config != null ? Config.Ingredient(id) : null;
                 if (i == null || !ModelDeCuina.Permes(i.Def, _territori, panta)) return false;
+                if (c.seleccionats.Count >= maxim) return false;
                 c.seleccionats.Add(id);
             }
             EnCanvi?.Invoke();
             return true;
-        }
-
-        // Un dels seleccionats (i permesos) a l'atzar; null si no n'hi ha cap.
-        public string TriarIngredient(int panta)
-        {
-            ControlDePanta c = Control(panta);
-            var bons = new List<string>();
-            foreach (string id in c.seleccionats)
-            {
-                IngredientSO i = Config != null ? Config.Ingredient(id) : null;
-                if (i != null && ModelDeCuina.Permes(i.Def, _territori, panta)) bons.Add(id);
-            }
-            if (bons.Count == 0)
-            {
-                List<IngredientSO> permesos = Permesos(panta);
-                return permesos.Count > 0 ? permesos[0].id : null;
-            }
-            return bons[_atzar.Next(bons.Count)];
         }
 
         // Una granota l'ha caçat. Si l'inventari és ple, es perd.

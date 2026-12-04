@@ -3,8 +3,8 @@ using UnityEngine;
 namespace IdleFrogs.Game
 {
     // Una mosca ingredient (no dona diners: va a l'inventari del territori i
-    // serveix per a les comandes i per cuinar). Les caça una granota quan el
-    // seu pantà té el control cap als ingredients.
+    // serveix per a les comandes i per cuinar). Vola a l'eixam del pantà que
+    // l'ha triada i la caça una granota quan li toca (segonsDeCaca).
     [CreateAssetMenu(fileName = "Ingredient", menuName = "IdleFrogs/Cuina/Ingredient")]
     public class IngredientSO : ScriptableObject
     {
@@ -21,6 +21,11 @@ namespace IdleFrogs.Game
         [Tooltip("Al seu territori, a partir de quin pantà (0 = el primer) es pot caçar")]
         [Min(0)] public int pantaMinim;
 
+        [Header("Caça")]
+        [Tooltip("Segons que tarda una granota a caçar-ne una amb el control al mig " +
+                 "(tot ingredients, la meitat). Com a Hay Day: les primeres, minuts; les rares, hores")]
+        [Min(1)] public float segonsDeCaca = 60;
+
         public string NomVisible
         {
             get
@@ -30,6 +35,6 @@ namespace IdleFrogs.Game
             }
         }
 
-        public DefIngredient Def => new DefIngredient(id, territori, pantaMinim);
+        public DefIngredient Def => new DefIngredient(id, territori, pantaMinim, segonsDeCaca);
     }
 }

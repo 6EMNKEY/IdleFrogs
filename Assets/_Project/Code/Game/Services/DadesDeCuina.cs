@@ -13,12 +13,6 @@ namespace IdleFrogs.Game
         public int quantitat;
     }
 
-    [Serializable]
-    public class RitmeDIngredient
-    {
-        public string id;
-        public double perSegon;
-    }
 
     [Serializable]
     public class LiniaDeComanda
@@ -44,6 +38,11 @@ namespace IdleFrogs.Game
         // 0 = tot diners (x2), 1 = tot ingredients (la meitat de temps, cap diner).
         public float ingredients = 0.5f;
         public List<string> seleccionats = new List<string>();
+        // Per granota (índex del nenúfar): la mosca que està caçant, on va
+        // (0 a 1) i, en desar, el ritme amb què continua fora (0 sense encarregat).
+        public List<string> progresDe = new List<string>();
+        public List<float> progres = new List<float>();
+        public List<float> ritmesFora = new List<float>();
     }
 
     [Serializable]
@@ -54,7 +53,6 @@ namespace IdleFrogs.Game
         public List<string> cua = new List<string>();
         public long iniciDeLaCuaUtc;
         public List<ControlDePanta> pantans = new List<ControlDePanta>();
-        public List<RitmeDIngredient> ritmes = new List<RitmeDIngredient>();
 
         public int Quantitat(string id)
         {
@@ -93,9 +91,15 @@ namespace IdleFrogs.Game
             comandes ??= new List<ComandaGuardada>();
             cua ??= new List<string>();
             pantans ??= new List<ControlDePanta>();
-            ritmes ??= new List<RitmeDIngredient>();
             foreach (ComandaGuardada c in comandes) if (c != null) c.linies ??= new List<LiniaDeComanda>();
-            foreach (ControlDePanta c in pantans) if (c != null) c.seleccionats ??= new List<string>();
+            foreach (ControlDePanta c in pantans)
+            {
+                if (c == null) continue;
+                c.seleccionats ??= new List<string>();
+                c.progresDe ??= new List<string>();
+                c.progres ??= new List<float>();
+                c.ritmesFora ??= new List<float>();
+            }
         }
     }
 }

@@ -101,16 +101,17 @@ namespace IdleFrogs.Game
 
         // La crida la granota. 'durada' pot ser més curta que Duracio quan la
         // recol·lecció va ràpida. 'eixam' pot ser null. Amb 'atrapa' a false
-        // la mosca esquiva just quan la llengua hi arriba.
-        public void Llancar(float durada, EixamDeMosques eixam = null, bool atrapa = true)
+        // la mosca esquiva just quan la llengua hi arriba. 'especial': la mosca
+        // ingredient de l'eixam que ha d'anar a buscar (-1, la més propera).
+        public void Llancar(float durada, EixamDeMosques eixam = null, bool atrapa = true, int especial = -1)
         {
             if (!isActiveAndEnabled || durada <= 0) return;
             if (_actual != null) StopCoroutine(_actual);
             AlliberarLaMosca();
-            _actual = StartCoroutine(Llancament(durada, eixam, atrapa));
+            _actual = StartCoroutine(Llancament(durada, eixam, atrapa, especial));
         }
 
-        private IEnumerator Llancament(float durada, EixamDeMosques eixam, bool atrapa)
+        private IEnumerator Llancament(float durada, EixamDeMosques eixam, bool atrapa, int especial)
         {
             if (animador != null)
             {
@@ -121,7 +122,10 @@ namespace IdleFrogs.Game
             }
 
             _eixam = eixam;
-            _moscaDeLEixam = eixam != null ? eixam.Reservar(transform.position) : -1;
+            _moscaDeLEixam = eixam == null ? -1
+                           : especial >= 0 ? eixam.ReservarEspecial(especial)
+                           : -1;
+            if (_moscaDeLEixam < 0 && eixam != null) _moscaDeLEixam = eixam.Reservar(transform.position);
             bool deLEixam = _moscaDeLEixam >= 0;
 
             Vector3 objectiu = deLEixam ? eixam.Posicio(_moscaDeLEixam)

@@ -8,8 +8,9 @@ namespace IdleFrogs.UI
 {
     // El panell d'un pantà: el control de diners a ingredients (al màxim de
     // diners, x2 i cap ingredient; al màxim d'ingredients, la meitat de temps
-    // per ingredient i cap diner) i quines mosques caça (una o més de les que
-    // permet; les dels pantans més endins es desbloquegen més tard).
+    // per mosca i cap diner) i quines mosques caça: tantes com granotes té (si
+    // n'hi ha de permeses), cadascuna amb el seu temps; les dels pantans més
+    // endins es desbloquegen més tard.
     public class PanellDelPanta : MonoBehaviour
     {
         public static PanellDelPanta Instancia { get; private set; }
@@ -22,10 +23,12 @@ namespace IdleFrogs.UI
         [SerializeField] private Slider control;
         [Tooltip("\"Diners x1,0\"")]
         [SerializeField] private TMP_Text textDiners;
-        [Tooltip("\"1 cada 40 s per granota\"")]
+        [Tooltip("\"Ingredients x1,0\"")]
         [SerializeField] private TMP_Text textIngredients;
 
         [Header("Mosques que caça")]
+        [Tooltip("\"Mosques que caça: 2/3 (1 per granota)\"")]
+        [SerializeField] private TMP_Text textMosques;
         [SerializeField] private RectTransform contingut;
         [Tooltip("El botó de mostra, apagat")]
         [SerializeField] private BotoDIngredient plantilla;
@@ -47,7 +50,7 @@ namespace IdleFrogs.UI
                 control.onValueChanged.AddListener(v =>
                 {
                     if (_panta != null && GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.CanviarControl(_panta.Index, v);
-                    RefrescarTextos();
+                    Refrescar();
                 });
             }
             if (arrel != null) arrel.SetActive(false);
@@ -55,6 +58,7 @@ namespace IdleFrogs.UI
 
         private void OnDestroy()
         {
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
             if (Instancia == this) Instancia = null;
         }
 
@@ -67,6 +71,9 @@ namespace IdleFrogs.UI
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             if (textTitol != null) textTitol.text = panta.NomVisible;
             if (control != null) control.SetValueWithoutNotify(g.Control(panta.Index).ingredients);
+            // Les barres de progrés avancen mentre és obert.
+            g.EnCanvi -= Refrescar;
+            g.EnCanvi += Refrescar;
             Refrescar();
         }
 
@@ -74,6 +81,7 @@ namespace IdleFrogs.UI
         {
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
+            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
             _panta = null;
         }
 
@@ -89,7 +97,11 @@ namespace IdleFrogs.UI
                 b.EnTocar += Alternar;
                 _botons.Add(b);
             }
+            int maxim = Maxim(g);
+            g.Retallar(_panta.Index, maxim);
             ControlDePanta c = g.Control(_panta.Index);
+            ReceptariDeCuina r = g.Receptari;
+            float s = c.ingredients;
             for (int i = 0; i < _botons.Count; i++)
             {
                 bool hi = i < tots.Count;
@@ -97,10 +109,16 @@ namespace IdleFrogs.UI
                 if (!hi) continue;
                 IngredientSO ing = tots[i];
                 bool permes = ModelDeCuina.Permes(ing.Def, g.Territori, _panta.Index);
-                _botons[i].Omplir(ing, permes, c.seleccionats.Contains(ing.id));
+                double base_ = r != null ? r.SegonsDeCaca(ing.id) : ing.segonsDeCaca;
+                // Amb el control a tot diners no se'n caça cap: s'ensenya el temps del mig.
+                double segons = s > 0.001f ? base_ / (2 * s) : base_;
+                _botons[i].Omplir(ing, permes, c.seleccionats.Contains(ing.id), segons, _panta.ProgresDeLaMosca(ing.id), g.Ple);
             }
+            if (textMosques != null) textMosques.text = Textos.F("panta.mosques_n", c.seleccionats.Count, maxim);
             RefrescarTextos();
         }
+
+        private int Maxim(GestorDeLaCuina g) => g.MaximDeMosques(_panta.Index, Mathf.Max(1, _panta.GranotesActives));
 
         private void RefrescarTextos()
         {
@@ -112,13 +130,13 @@ namespace IdleFrogs.UI
             if (textDiners != null) textDiners.text = Textos.F("panta.diners", FormatadorDeNombres.Factor(2 * (1 - s)));
             if (textIngredients != null)
                 textIngredients.text = s <= 0.001f ? Textos.T("panta.sense_ingredients")
-                    : Textos.F("panta.ingredients", FormatadorDeNombres.TempsCurt(config.segonsPerIngredient / (2 * s)));
+                    : Textos.F("panta.ingredients", FormatadorDeNombres.Factor(2 * s));
         }
 
         private void Alternar(BotoDIngredient b)
         {
             if (_panta == null || GestorDeLaCuina.Instancia == null || b.Ingredient == null) return;
-            bool fet = GestorDeLaCuina.Instancia.AlternarIngredient(_panta.Index, b.Ingredient.id);
+            bool fet = GestorDeLaCuina.Instancia.AlternarIngredient(_panta.Index, b.Ingredient.id, Maxim(GestorDeLaCuina.Instancia));
             GestorDAudio.Sonar(fet ? So.Toc : So.Error);
             Refrescar();
         }

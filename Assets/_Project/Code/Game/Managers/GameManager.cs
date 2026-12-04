@@ -319,27 +319,17 @@ namespace IdleFrogs.Game
         }
 
         // Ingredients per segon dels pantans que van sols (per al temps fora).
-        private List<RitmeDIngredient> RitmesDIngredients()
+        // Abans de desar: cada pantà deixa a la cuina el ritme amb què les
+        // seves granotes continuaran caçant fora (només amb encarregat).
+        private void PrepararIngredientsPerFora()
         {
-            var ritmes = new List<RitmeDIngredient>();
-            if (!Funcionalitats.Comandes || Llista == null || GestorDeLaCuina.Instancia == null) return ritmes;
+            if (!Funcionalitats.Comandes || Llista == null || GestorDeLaCuina.Instancia == null) return;
             int maxim = Mathf.Min(Llista.IndexMaximAccessible(), Llista.Quantitat - 1);
             for (int i = 0; i <= maxim; i++)
             {
                 Panta p = Llista.Obtenir(i);
-                if (p == null || !p.EstaComprat || !p.EstaAutomatitzada) continue;
-                double total = p.RitmeDIngredients;
-                if (total <= 0) continue;
-                List<string> sel = GestorDeLaCuina.Instancia.Control(i).seleccionats;
-                if (sel.Count == 0) continue;
-                foreach (string id in sel)
-                {
-                    RitmeDIngredient r = ritmes.Find(x => x.id == id);
-                    if (r == null) ritmes.Add(r = new RitmeDIngredient { id = id });
-                    r.perSegon += total / sel.Count;
-                }
+                if (p != null && p.EstaComprat) p.PrepararPerFora();
             }
-            return ritmes;
         }
 
         private double FactorOffline => (GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.OfflineX2 ? 2 : 1) *
@@ -653,7 +643,11 @@ namespace IdleFrogs.Game
                 z.doblersALEstacio = Estacio != null ? Estacio.DoblersEmmagatzemats : 0;
                 z.nivellDeTenda = Tenda != null ? Tenda.Nivell : 1;
                 z.carregaDelTransportista = 0;
-                if (GestorDeLaCuina.Instancia != null) z.cuina = GestorDeLaCuina.Instancia.Guardar(RitmesDIngredients());
+                if (GestorDeLaCuina.Instancia != null)
+                {
+                    PrepararIngredientsPerFora();
+                    z.cuina = GestorDeLaCuina.Instancia.Guardar();
+                }
                 z.encarregats = GestorDEncarregats.Instancia != null ? GestorDEncarregats.Instancia.Guardar() : null;
                 z.encarregatsCompratsPerTipus = GestorDEncarregats.Instancia != null
                     ? GestorDEncarregats.Instancia.GuardarComprats() : null;

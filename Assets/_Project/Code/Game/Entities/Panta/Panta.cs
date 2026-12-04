@@ -281,54 +281,116 @@ namespace IdleFrogs.Game
             }
         }
 
-        // Ingredients per segon que voldria caçar cada granota (al mig, un
-        // cada Segons Per Ingredient; tot ingredients, el doble).
-        public double RitmeDIngredientsPerGranota
+        // ---------------------------------------------------------------
+        // Les mosques ingredient: cada granota en caça una de les triades
+        // ---------------------------------------------------------------
+
+        // Les que caça ara (en ordre, com a màxim una per granota). Buida amb
+        // el control a tot diners o sense cuina.
+        public List<string> MosquesTriades()
         {
-            get
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            ControlDePanta c = Control;
+            if (g == null || c == null || c.ingredients <= 0f) return new List<string>();
+            return g.Triades(_index, g.MaximDeMosques(_index, Mathf.Max(1, GranotesActives)));
+        }
+
+        // La mosca de la granota k (índex del nenúfar) i quina de les triades és.
+        public string MoscaDeLaGranota(int k) => MoscaDeLaGranota(k, out _);
+
+        public string MoscaDeLaGranota(int k, out int triada)
+        {
+            List<string> l = MosquesTriades();
+            triada = ModelDeCuina.MoscaDeLaGranota(k, l.Count);
+            return triada >= 0 ? l[triada] : null;
+        }
+
+        public int IndexDeGranota(ControladorGranota granota) => System.Array.IndexOf(slotsGranotes, granota);
+
+        // Fracció de la mosca de la granota k per segon de feina.
+        public double RitmeDeLaGranota(int k)
+        {
+            ControlDePanta c = Control;
+            ReceptariDeCuina r = GestorDeLaCuina.Instancia != null ? GestorDeLaCuina.Instancia.Receptari : null;
+            string id = MoscaDeLaGranota(k);
+            if (c == null || r == null || id == null) return 0;
+            return ModelDeCuina.Ritme(r.SegonsDeCaca(id), c.ingredients);
+        }
+
+        // La granota k ja la té a punt (i hi ha lloc a l'inventari): en aquest
+        // viatge la seva llengua va a buscar-la a l'eixam.
+        public bool IngredientLlest(int k, out int triada)
+        {
+            string id = MoscaDeLaGranota(k, out triada);
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            return id != null && g != null && !g.Ple && ModelDeCuina.Progres(Control, k, id) >= 1;
+        }
+
+        // Ha tornat amb la mosca: a l'inventari, i torna a començar.
+        public void CobrarIngredient(int k, Vector3 on)
+        {
+            string id = MoscaDeLaGranota(k);
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (id == null || g == null || ModelDeCuina.Progres(Control, k, id) < 1) return;
+            if (g.AfegirIngredient(id, on)) ModelDeCuina.Cobrar(Control, k, id);
+        }
+
+        // La granota k ha fet un viatge de tants segons: s'acosta a la seva mosca.
+        public void AvancarIngredient(int k, float segons)
+        {
+            string id = MoscaDeLaGranota(k);
+            if (id == null) return;
+            ModelDeCuina.Avancar(Control, k, id, Mathf.Max(0f, segons) * RitmeDeLaGranota(k));
+        }
+
+        // Per al panell: la granota que va més avançada amb aquesta mosca (-1 si no la caça cap).
+        public double ProgresDeLaMosca(string id)
+        {
+            double millor = -1;
+            for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
+                if (MoscaDeLaGranota(k) == id) millor = System.Math.Max(millor, ModelDeCuina.Progres(Control, k, id));
+            return millor;
+        }
+
+        // En desar: amb encarregat, les granotes continuen caçant fora al seu ritme.
+        public void PrepararPerFora()
+        {
+            ControlDePanta c = Control;
+            if (c == null) return;
+            for (int k = 0; k < c.ritmesFora.Count; k++) c.ritmesFora[k] = 0f;
+            if (!EstaAutomatitzada) return;
+            for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
             {
-                CuinaConfigSO config = CuinaConfigSO.Actual;
-                ControlDePanta c = Control;
-                if (config == null || c == null || config.segonsPerIngredient <= 0) return 0;
-                return c.ingredients * 2 / config.segonsPerIngredient;
+                string id = MoscaDeLaGranota(k);
+                if (id == null) continue;
+                ModelDeCuina.Avancar(c, k, id, 0);
+                c.ritmesFora[k] = (float)RitmeDeLaGranota(k);
             }
         }
 
-        // La granota acaba un viatge: si ja li toca, porta un ingredient (un
-        // com a màxim per viatge). acumulat és seu: el que porta de viatges anteriors.
-        public void ProvarIngredient(float segonsDelViatge, ref double acumulat, Vector3 on)
+        // Les mosques triades volen a l'eixam amb el seu dibuix.
+        private float _rellotgeDeMosques;
+        private string _mosquesALEixam;
+
+        private void ActualitzarMosquesDeLEixam()
         {
-            double ritme = RitmeDIngredientsPerGranota;
-            if (ritme <= 0 || GestorDeLaCuina.Instancia == null) return;
-            acumulat += Mathf.Max(0f, segonsDelViatge) * ritme;
-            if (acumulat < 1) return;
-            acumulat = System.Math.Min(acumulat - 1, 1);
-            string id = GestorDeLaCuina.Instancia.TriarIngredient(_index);
-            if (id != null) GestorDeLaCuina.Instancia.AfegirIngredient(id, on);
+            if (Eixam == null) return;
+            List<string> ids = Funcionalitats.Comandes && EstaComprat ? MosquesTriades() : new List<string>();
+            string clau = string.Join(",", ids);
+            if (clau == _mosquesALEixam) return;
+            _mosquesALEixam = clau;
+            CuinaConfigSO config = CuinaConfigSO.Actual;
+            var dibuixos = new List<Sprite>();
+            var colors = new List<Color>();
+            foreach (string id in ids)
+            {
+                IngredientSO i = config != null ? config.Ingredient(id) : null;
+                dibuixos.Add(i != null ? i.icona : null);
+                colors.Add(i != null ? i.color : Color.white);
+            }
+            Eixam.EstablirEspecials(dibuixos, colors);
         }
 
-        // Ingredients per segon de tot el pantà (per al temps fora): cada
-        // granota el seu ritme, però mai més d'un per viatge.
-        public double RitmeDIngredients
-        {
-            get
-            {
-                double ritme = RitmeDIngredientsPerGranota;
-                if (ritme <= 0 || capsaMosques == null || nenufars == null || slotsGranotes == null) return 0;
-                double capacitat = CapacitatPerGranota;
-                double finsPle = VelocitatDeRecoleccio <= 0 ? 0 : capacitat / VelocitatDeRecoleccio;
-                double total = 0;
-                for (int i = 0; i < GranotesActives && i < slotsGranotes.Length; i++)
-                {
-                    if (slotsGranotes[i] == null || i >= nenufars.Length || nenufars[i] == null) continue;
-                    float distancia = Vector3.Distance(SeientDeLaGranota(nenufars[i]), LlocDeBuidar);
-                    double cicle = System.Math.Max(0.02, finsPle) + System.Math.Max(0.02, TempsBuidar)
-                                   + 2 * distancia / System.Math.Max(0.01, VelocitatDeMoviment);
-                    total += System.Math.Min(ritme, 1 / cicle);
-                }
-                return total;
-            }
-        }
         public float VelocitatDeMoviment => config.velocitatDeMoviment * (float)Bonus.velocitat;
         public float TempsBuidar => config.tempsBuidar / (float)Bonus.treball;
 
@@ -410,6 +472,13 @@ namespace IdleFrogs.Game
         // demana d'arrencar cada frame i les que ja treballen l'ignoren.
         private void Update()
         {
+            _rellotgeDeMosques -= Time.deltaTime;
+            if (_rellotgeDeMosques <= 0f)
+            {
+                _rellotgeDeMosques = 0.5f;
+                ActualitzarMosquesDeLEixam();
+            }
+
             if (!EstaAutomatitzada || !EstaComprat) return;
 
             for (int i = 0; i < slotsGranotes.Length; i++)

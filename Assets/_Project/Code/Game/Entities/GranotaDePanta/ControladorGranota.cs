@@ -33,10 +33,9 @@ namespace IdleFrogs.Game
 
         private LlenguaDeGranota _llengua;
         private SpriteRenderer _cos;
-        // La cuina: quan va començar el viatge i el que porta acumulat cap al
-        // pròxim ingredient (un com a màxim per viatge).
+        // La cuina: quan va començar el viatge (el temps compta per a la seva
+        // mosca ingredient; el progrés el guarda el pantà).
         private float _iniciDelViatge;
-        private double _acumulatDIngredient;
         // El dibuix de les estrelles del prestigi, damunt del cos.
         private SpriteRenderer _estrelles;
         private float _xDeLesMosques;
@@ -154,7 +153,8 @@ namespace IdleFrogs.Game
         }
         // Dura exactament 'temps', amb llengua o sense: les llenguades només
         // omplen l'espera, no la canvien.
-        private IEnumerator Recollir(float temps)
+        // 'especial' (o -1): la mosca ingredient que l'última llenguada va a buscar.
+        private IEnumerator Recollir(float temps, int especial)
         {
             int n = _llengua != null
                 ? PlaDeLlenguades.Calcular(temps, llenguades, _llengua.Duracio, duracioMinima, _pla)
@@ -165,7 +165,7 @@ namespace IdleFrogs.Game
             {
                 while (Time.time - inici < _pla[i].inici) yield return null;
                 bool atrapa = (n - 1 - i) % llenguadesPerMosca == 0;
-                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa);
+                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa, i == n - 1 ? especial : -1);
             }
             while (Time.time - inici < temps) yield return null;
         }
@@ -194,7 +194,10 @@ namespace IdleFrogs.Game
             //    divideix el temps per 7 i sense això la granota parpellejaria.
             estatActual = EstatGranota.Recolectant;
             _iniciDelViatge = Time.time;
-            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle));
+            // Si la seva mosca ingredient ja és a punt, aquest viatge la caça.
+            int k = _pantaPare.IndexDeGranota(this);
+            bool portaIngredient = _pantaPare.IngredientLlest(k, out int especial);
+            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle), portaIngredient ? especial : -1);
 
             // 2. Moures cap a la capsa
             estatActual = EstatGranota.MoventseACaixa;
@@ -206,7 +209,8 @@ namespace IdleFrogs.Game
             yield return new WaitForSeconds(Mathf.Max(0.02f, _pantaPare.TempsBuidar));
             // Els diners, segons el control del pantà (tot ingredients: res).
             yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota * _pantaPare.FactorDeDiners);
-            _pantaPare.ProvarIngredient(Time.time - _iniciDelViatge, ref _acumulatDIngredient, transform.position);
+            if (portaIngredient) _pantaPare.CobrarIngredient(k, transform.position);
+            _pantaPare.AvancarIngredient(k, Time.time - _iniciDelViatge);
 
             // 4. Tornar a nenufar
             estatActual = EstatGranota.MoventseAlNenufar;

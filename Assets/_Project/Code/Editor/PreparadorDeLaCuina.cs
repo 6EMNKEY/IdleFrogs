@@ -71,18 +71,20 @@ namespace IdleFrogs.EditorTools
                 imp.SaveAndReimport();
             }
 
-            (string id, string en, string es, string ca, Color c, int t, int p)[] ings =
+            // Temps de caça (al mig), a l'estil de Hay Day: les primeres, minuts; les
+            // rares, hores. No sempre puja: una de més endins pot ser més ràpida.
+            (string id, string en, string es, string ca, Color c, int t, int p, float s)[] ings =
             {
-                ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 0),
-                ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2),
-                ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5),
-                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9),
-                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14),
-                ("ing_escarabat", "Beetle", "Escarabajo", "Escarabat", new Color(0.47f, 0.31f, 0.16f), 1, 0),
-                ("ing_cuc_llum", "Firefly", "Luciérnaga", "Cuc de llum", new Color(0.94f, 0.86f, 0.24f), 1, 4),
-                ("ing_papallona", "Butterfly", "Mariposa", "Papallona", new Color(0.94f, 0.51f, 0.78f), 1, 8),
-                ("ing_abella", "Bee", "Abeja", "Abella", new Color(0.96f, 0.63f, 0.16f), 1, 12),
-                ("ing_grill", "Cricket", "Grillo", "Grill", new Color(0.16f, 0.43f, 0.2f), 1, 17),
+                ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 0, 60),
+                ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
+                ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
+                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 10 * 60),
+                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 20 * 60),
+                ("ing_escarabat", "Beetle", "Escarabajo", "Escarabat", new Color(0.47f, 0.31f, 0.16f), 1, 0, 15 * 60),
+                ("ing_cuc_llum", "Firefly", "Luciérnaga", "Cuc de llum", new Color(0.94f, 0.86f, 0.24f), 1, 4, 30 * 60),
+                ("ing_papallona", "Butterfly", "Mariposa", "Papallona", new Color(0.94f, 0.51f, 0.78f), 1, 8, 60 * 60),
+                ("ing_abella", "Bee", "Abeja", "Abella", new Color(0.96f, 0.63f, 0.16f), 1, 12, 45 * 60),
+                ("ing_grill", "Cricket", "Grillo", "Grill", new Color(0.16f, 0.43f, 0.2f), 1, 17, 2 * 3600),
             };
             var ingredients = new Dictionary<string, IngredientSO>();
             foreach (var x in ings)
@@ -93,6 +95,7 @@ namespace IdleFrogs.EditorTools
                 so.color = x.c;
                 so.territori = x.t;
                 so.pantaMinim = x.p;
+                so.segonsDeCaca = x.s;
                 if (so.icona == null) so.icona = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{x.id}.png");
                 EditorUtility.SetDirty(so);
                 ingredients[x.id] = so;
@@ -297,8 +300,8 @@ namespace IdleFrogs.EditorTools
             TMP_Text diners = Text("TextDiners", c, 0.04f, 0.6f, 0.5f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Left);
             TMP_Text ingr = Text("TextIngredients", c, 0.5f, 0.6f, 0.96f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Right);
 
-            Localitzat(Text("Mosques", c, 0.05f, 0.51f, 0.95f, 0.59f, "Flies to catch", LletraSeccio, Color.black), "panta.mosques");
-            RectTransform llista = Llista("Llista", c, 0.04f, 0.03f, 0.96f, 0.5f, new Vector2(210, 250));
+            TMP_Text mosques = Text("TextMosques", c, 0.05f, 0.51f, 0.95f, 0.59f, "Flies to catch", LletraSeccio, Color.black);
+            RectTransform llista = Llista("Llista", c, 0.04f, 0.03f, 0.96f, 0.5f, new Vector2(220, 280));
             BotoDIngredient plantilla = BotoDeMosca(llista);
 
             var p = ombra.gameObject.AddComponent<PanellDelPanta>();
@@ -308,6 +311,7 @@ namespace IdleFrogs.EditorTools
             Assignar(p, "control", slider);
             Assignar(p, "textDiners", diners);
             Assignar(p, "textIngredients", ingr);
+            Assignar(p, "textMosques", mosques);
             Assignar(p, "contingut", llista);
             Assignar(p, "plantilla", plantilla);
             TancarAmbElFons(ombra, p.Tancar);
@@ -317,15 +321,26 @@ namespace IdleFrogs.EditorTools
         {
             Image fons = Caixa("BotoDIngredient", pare, 0, 0, 1, 1, Pergami);
             Button b = fons.gameObject.AddComponent<Button>();
-            Image icona = Caixa("Icona", fons.transform, 0.12f, 0.4f, 0.88f, 0.96f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.14f, 0.45f, 0.86f, 0.97f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            Image marca = Caixa("Marca", fons.transform, 0.7f, 0.76f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
+            Image marca = Caixa("Marca", fons.transform, 0.72f, 0.79f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
             marca.raycastTarget = false;
             Text("V", marca.transform, 0, 0, 1, 1, "✓", 44, Color.white);
-            TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.17f, 0.97f, 0.4f, "", LletraPetita, Color.black);
-            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.03f, 0.01f, 0.97f, 0.18f, "", 30, Vermell);
+            TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.28f, 0.97f, 0.45f, "", LletraPetita, Color.black);
+            // El temps de caça i, al mateix lloc, l'avís (bloquejada o rebost ple).
+            TMP_Text temps = Text("TextTemps", fons.transform, 0.03f, 0.12f, 0.97f, 0.28f, "1m", 34, Vora);
+            temps.fontStyle = FontStyles.Bold;
+            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.03f, 0.12f, 0.97f, 0.28f, "", 30, Vermell);
+            // La barra de la caça: on va la granota que la porta més avançada.
+            Image barra = Caixa("Barra", fons.transform, 0.06f, 0.03f, 0.94f, 0.1f, new Color(0, 0, 0, 0.25f));
+            barra.raycastTarget = false;
+            Image emplenat = Caixa("Progres", barra.transform, 0, 0, 0.5f, 1, BotoVerd);
+            emplenat.raycastTarget = false;
             var c = fons.gameObject.AddComponent<BotoDIngredient>();
+            Assignar(c, "textTemps", temps);
+            Assignar(c, "barra", barra.gameObject);
+            Assignar(c, "progres", emplenat.rectTransform);
             Assignar(c, "boto", b);
             Assignar(c, "icona", icona);
             Assignar(c, "marca", marca.gameObject);

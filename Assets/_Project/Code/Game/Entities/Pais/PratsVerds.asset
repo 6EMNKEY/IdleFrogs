@@ -18,6 +18,9 @@ MonoBehaviour:
     catala: Gorgs Blaus
   nomVisible: Blue Springs
   esCiutatComercial: 0
+  territoris: 4
+  multiplicadorPerTerritori: 1.5
+  nomsDelsTerritoris: []
   preuDeDesbloqueig: 1000000
   colorDeFons: {r: 0.549, g: 0.773, b: 0.165, a: 1}
   aspecteDelsPantans: {fileID: 0}

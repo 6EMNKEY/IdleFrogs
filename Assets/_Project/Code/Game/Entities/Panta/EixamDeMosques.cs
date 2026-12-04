@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace IdleFrogs.Game
@@ -5,6 +6,10 @@ namespace IdleFrogs.Game
     // Mosques de decoració que volen a l'atzar dins d'un rectangle. No toquen
     // l'economia: la producció la porta Panta, això només fa que el pantà
     // sembli viu. Va dins de Contingut perquè s'amagui amb el pantà sense comprar.
+    //
+    // A més de les normals, hi pot haver fins a MaximDEspecials mosques
+    // ingredient (EstablirEspecials): volen igual, amb el seu dibuix, i només
+    // les caça la granota que la té a punt (ReservarEspecial).
     public class EixamDeMosques : MonoBehaviour
     {
         [Header("Mosques")]
@@ -38,11 +43,16 @@ namespace IdleFrogs.Game
         [Tooltip("La mosca del davant (la de Y més baixa) té ordreBase + quantes - 1")]
         [SerializeField] private int ordreBase = 50;
 
+        [Header("Mosques ingredient")]
+        [Tooltip("La mida d'una mosca ingredient respecte a la normal (es veu el dibuix sencer)")]
+        [Min(0.1f)] [SerializeField] private float midaDeLesEspecials = 1.4f;
+
         [Header("Quan una granota se'n menja una")]
         [Tooltip("Segons fins que en torna a entrar una per la vora de la zona")]
         [Min(0)] [SerializeField] private float segonsFinsQueTorna = 1.5f;
 
         private const float DistanciaDArribada = 0.15f;
+        public const int MaximDEspecials = 6;
 
         // Volant: va a la seva. Reservada: una llengua hi va, però encara vola.
         // Capturada: la mou la llengua. Menjada: amagada fins que torna.
@@ -56,8 +66,64 @@ namespace IdleFrogs.Game
         private float[] _duradaDAspiracio;
         private Vector3 _escalaDeLaMosca = Vector3.one;
         private int _visibles;
+        // Les normals són 0..quantes-1; les especials, a continuació.
+        private int _total;
+        private bool[] _especialActiva;
+        private List<Sprite> _dibuixosPendents;
+        private List<Color> _colorsPendents;
 
         public int Quantes => quantes;
+
+        // ---------------------------------------------------------------
+        // Mosques ingredient
+        // ---------------------------------------------------------------
+
+        // Les mosques ingredient que volen ara (una per dibuix, en ordre). Un
+        // dibuix null fa servir la mosca normal tenyida del color.
+        public void EstablirEspecials(IList<Sprite> dibuixos, IList<Color> colors)
+        {
+            if (_mosques == null)
+            {
+                // Encara no ha fet Awake (pantà sense comprar): quan el faci.
+                _dibuixosPendents = new List<Sprite>(dibuixos);
+                _colorsPendents = new List<Color>(colors);
+                return;
+            }
+            for (int j = 0; j < MaximDEspecials; j++)
+            {
+                int i = quantes + j;
+                bool activa = j < dibuixos.Count;
+                SpriteRenderer r = _mosques[i];
+                if (activa)
+                {
+                    Sprite dibuix = dibuixos[j] != null ? dibuixos[j] : mosca.sprite;
+                    r.sprite = dibuix;
+                    r.color = dibuixos[j] != null ? Color.white : (j < colors.Count ? colors[j] : Color.white);
+                    // Que faci l'amplada de la normal (per midaDeLesEspecials), sigui com sigui el dibuix.
+                    float normal = mosca.sprite != null ? mosca.sprite.bounds.size.x : 1f;
+                    float seva = dibuix != null && dibuix.bounds.size.x > 0 ? dibuix.bounds.size.x : normal;
+                    r.transform.localScale = _escalaDeLaMosca * (normal / seva * midaDeLesEspecials);
+                    if (!_especialActiva[j]) Reapareixer(i);
+                }
+                else
+                {
+                    r.enabled = false;
+                    if (_estats[i] != EstatDeMosca.Capturada) _estats[i] = EstatDeMosca.Menjada;
+                }
+                _especialActiva[j] = activa;
+            }
+        }
+
+        // La mosca ingredient j, si vola: reservada per a la llengua que la
+        // va a buscar. -1 si ara no hi és (se l'acaben de menjar).
+        public int ReservarEspecial(int j)
+        {
+            if (_mosques == null || j < 0 || j >= MaximDEspecials || !_especialActiva[j]) return -1;
+            int i = quantes + j;
+            if (_estats[i] != EstatDeMosca.Volant) return -1;
+            _estats[i] = EstatDeMosca.Reservada;
+            return i;
+        }
 
         // Quantes es veuen ara (de 0 a Quantes). Les altres s'amaguen on són
         // i, quan tornen, continuen el vol des d'allà.
@@ -166,31 +232,45 @@ namespace IdleFrogs.Game
             if (mosca.transform.parent != transform)
                 mosca.transform.SetParent(transform, true);
 
-            _mosques = new SpriteRenderer[quantes];
-            _posicions = new Vector2[quantes];
-            _velocitats = new Vector2[quantes];
-            _objectius = new Vector2[quantes];
-            _rapidesa = new float[quantes];
-            _llavors = new float[quantes];
-            _alcades = new float[quantes];
-            _ordres = new int[quantes];
-            _estats = new EstatDeMosca[quantes];
-            _origenDAspiracio = new Vector3[quantes];
-            _destiDAspiracio = new Vector3[quantes];
-            _iniciDAspiracio = new float[quantes];
-            _duradaDAspiracio = new float[quantes];
+            _total = quantes + MaximDEspecials;
+            _mosques = new SpriteRenderer[_total];
+            _posicions = new Vector2[_total];
+            _velocitats = new Vector2[_total];
+            _objectius = new Vector2[_total];
+            _rapidesa = new float[_total];
+            _llavors = new float[_total];
+            _alcades = new float[_total];
+            _ordres = new int[_total];
+            _estats = new EstatDeMosca[_total];
+            _origenDAspiracio = new Vector3[_total];
+            _destiDAspiracio = new Vector3[_total];
+            _iniciDAspiracio = new float[_total];
+            _duradaDAspiracio = new float[_total];
             _escalaDeLaMosca = mosca.transform.localScale;
-            _tornaA = new float[quantes];
+            _tornaA = new float[_total];
+            _especialActiva = new bool[MaximDEspecials];
             _visibles = quantes;
 
-            for (int i = 0; i < quantes; i++)
+            for (int i = 0; i < _total; i++)
             {
                 _mosques[i] = i == 0 ? mosca : Instantiate(mosca, transform);
-                _mosques[i].name = $"Mosca {i + 1}";
+                _mosques[i].name = i < quantes ? $"Mosca {i + 1}" : $"Mosca ingredient {i - quantes + 1}";
                 _posicions[i] = PuntALAtzar();
                 _objectius[i] = PuntALAtzar();
                 _rapidesa[i] = Random.Range(velocitatMinima, velocitatMaxima);
                 _llavors[i] = Random.value * 100f;
+                if (i >= quantes)
+                {
+                    _mosques[i].enabled = false;
+                    _estats[i] = EstatDeMosca.Menjada;
+                }
+            }
+
+            if (_dibuixosPendents != null)
+            {
+                EstablirEspecials(_dibuixosPendents, _colorsPendents);
+                _dibuixosPendents = null;
+                _colorsPendents = null;
             }
         }
 
@@ -199,8 +279,17 @@ namespace IdleFrogs.Game
             float dt = Time.deltaTime;
             float suavitat = 1f - Mathf.Exp(-gir * dt);
 
-            for (int i = 0; i < quantes; i++)
+            for (int i = 0; i < _total; i++)
             {
+                // Una mosca ingredient que ja no es caça: amagada (si una llengua
+                // se l'està emportant, la llengua acaba i se la menja).
+                bool especial = i >= quantes;
+                if (especial && !_especialActiva[i - quantes] && _estats[i] != EstatDeMosca.Capturada)
+                {
+                    _mosques[i].enabled = false;
+                    continue;
+                }
+
                 // L'aspiració s'acaba encara que ja no se'n demanin de visibles.
                 if (_estats[i] == EstatDeMosca.Aspirada) { MoureAspirada(i); continue; }
                 if (_estats[i] == EstatDeMosca.Buidada) { _mosques[i].enabled = false; continue; }
@@ -217,7 +306,7 @@ namespace IdleFrogs.Game
                     continue;
                 }
 
-                if (i >= _visibles)
+                if (!especial && i >= _visibles)
                 {
                     if (_estats[i] == EstatDeMosca.Volant) _mosques[i].enabled = false;
                     continue;
@@ -253,7 +342,7 @@ namespace IdleFrogs.Game
             }
 
             OrdreDeMosques.Calcular(_alcades, ordreBase, _ordres);
-            for (int i = 0; i < quantes; i++)
+            for (int i = 0; i < _total; i++)
                 _mosques[i].sortingOrder = _ordres[i];
         }
 
@@ -327,7 +416,7 @@ namespace IdleFrogs.Game
             _estats[i] = EstatDeMosca.Volant;
         }
 
-        private bool Valida(int i) => _mosques != null && i >= 0 && i < quantes;
+        private bool Valida(int i) => _mosques != null && i >= 0 && i < _total;
 
         // Entra per una vora a l'atzar i se'n va cap a dins.
         private void Reapareixer(int i)

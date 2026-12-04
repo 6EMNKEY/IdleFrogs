@@ -28,7 +28,7 @@ namespace IdleFrogs.Game
         public List<PlatSO> plats = new List<PlatSO>();
 
         [Header("Pantans: el control de diners a ingredients")]
-        [Tooltip("Amb el control al mig, cada granota caça un ingredient cada tants segons. " +
+        [Tooltip("Només per a un ingredient sense temps propi: cada ingredient diu el seu (segonsDeCaca). " +
                  "Al màxim d'ingredients, la meitat; al màxim de diners, cap")]
         [Min(1)] public double segonsPerIngredient = 40;
         [Tooltip("El que fan de diners els pantans amb el control al mig, respecte al joc d'abans. " +
@@ -54,6 +54,9 @@ namespace IdleFrogs.Game
         [Min(0)] public float segonsDespresDeRebutjar = 120;
         [Range(1, 4)] public int liniesMaximes = 3;
         [Range(1, 20)] public int quantitatMaxima = 5;
+        [Tooltip("Una línia no demana més feina que això (segons d'una granota): d'una mosca de 2 h, una; " +
+                 "de les d'1 min, fins a quantitatMaxima")]
+        [Min(0)] public double segonsMaximsPerLinia = 1800;
         [Tooltip("Probabilitat que una línia sigui un plat (si n'hi ha de desbloquejats)")]
         [Range(0f, 1f)] public float probabilitatDePlat = 0.4f;
         [Tooltip("Cada segon de feina (el que costa aconseguir el que demana) paga tants segons de producció")]
@@ -125,6 +128,7 @@ namespace IdleFrogs.Game
                     comandesMaximes = comandesMaximes,
                     liniesMaximes = liniesMaximes,
                     quantitatMaxima = quantitatMaxima,
+                    segonsMaximsPerLinia = segonsMaximsPerLinia,
                     probabilitatDePlat = probabilitatDePlat,
                     segonsDeProduccioPerSegonDeFeina = segonsDeProduccioPerSegonDeFeina,
                 });

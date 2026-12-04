@@ -10,7 +10,11 @@ namespace IdleFrogs.Game
         public readonly string id;
         public readonly int territori;
         public readonly int pantaMinim;
-        public DefIngredient(string id, int territori, int pantaMinim) { this.id = id; this.territori = territori; this.pantaMinim = pantaMinim; }
+        public readonly double segons;     // de caça, amb el control al mig (0 = el de per defecte)
+        public DefIngredient(string id, int territori, int pantaMinim, double segons = 0)
+        {
+            this.id = id; this.territori = territori; this.pantaMinim = pantaMinim; this.segons = segons;
+        }
     }
 
     public class DefPlat
@@ -36,7 +40,8 @@ namespace IdleFrogs.Game
 
     public class ParametresDeCuina
     {
-        public double segonsPerIngredient = 40;
+        public double segonsPerIngredient = 40;     // si un ingredient no en diu
+        public double segonsMaximsPerLinia = 1800;  // una línia de comanda no demana més feina que això
         public int capacitat = 300;
         public int cuaMaxima = 100;
         public int comandesInicials = 1;
@@ -74,6 +79,14 @@ namespace IdleFrogs.Game
             foreach (DefPlat d in plats) if (d.id == id) return d;
             return null;
         }
+
+        // El que tarda una granota a caçar-lo amb el control al mig.
+        public double SegonsDeCaca(string id)
+        {
+            foreach (DefIngredient i in ingredients)
+                if (i.id == id) return i.segons > 0 ? i.segons : p.segonsPerIngredient;
+            return p.segonsPerIngredient;
+        }
     }
 
     // Les regles de la cuina: què es pot caçar a cada pantà, què està
@@ -102,16 +115,26 @@ namespace IdleFrogs.Game
         }
 
         // Els segons de feina que costa aconseguir una unitat: un ingredient,
-        // el que tarda una granota amb el control al mig; un plat, els seus
-        // ingredients més el que tarda a cuinar-se.
+        // el que tarda una granota a caçar-lo amb el control al mig; un plat,
+        // els seus ingredients més el que tarda a cuinar-se.
         public static double SegonsDeFeina(ReceptariDeCuina r, string id)
         {
-            if (r.EsIngredient(id)) return r.p.segonsPerIngredient;
+            if (r.EsIngredient(id)) return r.SegonsDeCaca(id);
             DefPlat plat = r.Plat(id);
             if (plat == null) return 0;
             double s = plat.segonsDeCuina;
-            foreach ((string ing, int q) in plat.ingredients) s += q * r.p.segonsPerIngredient;
+            foreach ((string ing, int q) in plat.ingredients) s += q * r.SegonsDeCaca(ing);
             return s;
+        }
+
+        // Quantes en pot demanar una línia: poques de les que tarden (una mosca
+        // de 2 h, una), moltes de les ràpides; mai més de quantitatMaxima.
+        public static int QuantitatMaxima(ReceptariDeCuina r, string id, bool plat)
+        {
+            int maxim = plat ? Math.Max(1, r.p.quantitatMaxima / 2) : r.p.quantitatMaxima;
+            double feina = SegonsDeFeina(r, id);
+            if (feina <= 0 || r.p.segonsMaximsPerLinia <= 0) return maxim;
+            return Math.Max(1, Math.Min(maxim, (int)Math.Floor(r.p.segonsMaximsPerLinia / feina)));
         }
 
         public static double SegonsDeRecompensa(ReceptariDeCuina r, IList<LiniaDeComanda> linies, int rang)
@@ -150,8 +173,7 @@ namespace IdleFrogs.Game
                 List<string> d = plat ? plats : ingredients;
                 string id = d[atzar.Next(d.Count)];
                 if (!usats.Add(id)) continue;
-                // Els plats, menys quantitat (costen més).
-                int maxim = plat ? Math.Max(1, r.p.quantitatMaxima / 2) : r.p.quantitatMaxima;
+                int maxim = QuantitatMaxima(r, id, plat);
                 c.linies.Add(new LiniaDeComanda { id = id, quantitat = 1 + atzar.Next(maxim) });
             }
 
@@ -160,6 +182,72 @@ namespace IdleFrogs.Game
             c.rang = pesos.Length > 0 ? ModelDeLArena.TriarPerPes(pesos, atzar.NextDouble()) : 0;
             c.segonsDeRecompensa = SegonsDeRecompensa(r, c.linies, c.rang);
             return c;
+        }
+
+        // ---------------------------------------------------------------
+        // La caça: cada granota del pantà caça una de les mosques triades
+        // ---------------------------------------------------------------
+
+        // Quantes mosques ingredient pot triar un pantà: una per granota, i
+        // tantes com n'hi hagi de permeses (almenys una).
+        public static int MaximDeMosques(int granotes, int permeses) => Math.Max(1, Math.Min(granotes, permeses));
+
+        // Quina de les triades caça la granota k: es reparteixen per ordre
+        // (amb menys triades que granotes, algunes en cacen la mateixa).
+        public static int MoscaDeLaGranota(int k, int triades) => triades <= 0 || k < 0 ? -1 : k % triades;
+
+        // Fracció de mosca per segon de feina: al mig, una cada segonsDeCaca;
+        // tot ingredients, el doble de ràpid; tot diners, res.
+        public static double Ritme(double segonsDeCaca, float control) =>
+            segonsDeCaca <= 0 ? 0 : Math.Max(0f, control) * 2 / segonsDeCaca;
+
+        private static void Preparar(ControlDePanta c, int k)
+        {
+            c.progres ??= new List<float>();
+            c.progresDe ??= new List<string>();
+            c.ritmesFora ??= new List<float>();
+            while (c.progres.Count <= k) c.progres.Add(0f);
+            while (c.progresDe.Count <= k) c.progresDe.Add(string.Empty);
+            while (c.ritmesFora.Count <= k) c.ritmesFora.Add(0f);
+        }
+
+        // On va la granota k amb aquesta mosca (0 a 1; 1 = la té a punt).
+        public static double Progres(ControlDePanta c, int k, string id)
+        {
+            if (c == null || k < 0 || c.progres == null || c.progresDe == null) return 0;
+            if (k >= c.progres.Count || k >= c.progresDe.Count || c.progresDe[k] != id) return 0;
+            return c.progres[k];
+        }
+
+        // La granota k ha treballat: s'acosta a la mosca. Si canvia de mosca,
+        // torna a començar. A punt, espera (no se n'acumulen).
+        public static void Avancar(ControlDePanta c, int k, string id, double quant)
+        {
+            if (c == null || k < 0 || string.IsNullOrEmpty(id)) return;
+            Preparar(c, k);
+            if (c.progresDe[k] != id) { c.progresDe[k] = id; c.progres[k] = 0f; }
+            c.progres[k] = (float)Math.Min(1, c.progres[k] + Math.Max(0, quant));
+        }
+
+        // La granota se l'ha menjada: torna a començar.
+        public static bool Cobrar(ControlDePanta c, int k, string id)
+        {
+            if (Progres(c, k, id) < 1) return false;
+            c.progres[k] = 0f;
+            return true;
+        }
+
+        // Fora del joc (encarregat): la granota continua caçant. Torna quantes
+        // n'ha caçat; el que sobra queda a mitges per a la següent.
+        public static int AvancarFora(ControlDePanta c, int k, string id, double quant)
+        {
+            if (c == null || k < 0 || string.IsNullOrEmpty(id) || quant <= 0) return 0;
+            Preparar(c, k);
+            if (c.progresDe[k] != id) { c.progresDe[k] = id; c.progres[k] = 0f; }
+            double p = c.progres[k] + quant;
+            int n = (int)Math.Floor(p);
+            c.progres[k] = (float)(p - n);
+            return n;
         }
 
         // Es pot servir amb el que hi ha a l'inventari?

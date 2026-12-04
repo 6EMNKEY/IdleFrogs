@@ -115,6 +115,69 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void CadaIngredientTeElSeuTempsDeCaca()
+        {
+            var r = new ReceptariDeCuina(
+                new List<DefIngredient> { new DefIngredient("blava", 0, 0, 60), new DefIngredient("grill", 1, 0, 7200), new DefIngredient("sense", 0, 0) },
+                new List<DefPlat> { new DefPlat("plat", new List<(string, int)> { ("blava", 2), ("grill", 1) }, 6f) },
+                new List<DefRang>(), new ParametresDeCuina());
+            Assert.AreEqual(60, r.SegonsDeCaca("blava"));
+            Assert.AreEqual(40, r.SegonsDeCaca("sense"), "sense temps propi, el de per defecte");
+            Assert.AreEqual(2 * 60 + 7200 + 6, ModelDeCuina.SegonsDeFeina(r, "plat"));
+            // Les lentes, poques per línia; les ràpides, fins al màxim.
+            Assert.AreEqual(5, ModelDeCuina.QuantitatMaxima(r, "blava", false));
+            Assert.AreEqual(1, ModelDeCuina.QuantitatMaxima(r, "grill", false));
+            Assert.AreEqual(1, ModelDeCuina.QuantitatMaxima(r, "plat", true));
+        }
+
+        [Test]
+        public void UnaMoscaPerGranotaIEsReparteixen()
+        {
+            Assert.AreEqual(3, ModelDeCuina.MaximDeMosques(3, 5));
+            Assert.AreEqual(2, ModelDeCuina.MaximDeMosques(6, 2), "no més que les permeses");
+            Assert.AreEqual(1, ModelDeCuina.MaximDeMosques(0, 0));
+            Assert.AreEqual(0, ModelDeCuina.MoscaDeLaGranota(0, 2));
+            Assert.AreEqual(1, ModelDeCuina.MoscaDeLaGranota(1, 2));
+            Assert.AreEqual(0, ModelDeCuina.MoscaDeLaGranota(2, 2));
+            Assert.AreEqual(-1, ModelDeCuina.MoscaDeLaGranota(0, 0));
+        }
+
+        [Test]
+        public void ElControlDuplicaOAturaLaCaca()
+        {
+            Assert.AreEqual(1.0 / 60, ModelDeCuina.Ritme(60, 0.5f), 1e-12);
+            Assert.AreEqual(2.0 / 60, ModelDeCuina.Ritme(60, 1f), 1e-12, "tot ingredients: la meitat de temps");
+            Assert.AreEqual(0, ModelDeCuina.Ritme(60, 0f));
+        }
+
+        [Test]
+        public void LaGranotaAcumulaFinsATenirLaMoscaAPunt()
+        {
+            var c = new ControlDePanta();
+            ModelDeCuina.Avancar(c, 1, "blava", 0.6);
+            Assert.AreEqual(0.6, ModelDeCuina.Progres(c, 1, "blava"), 1e-6);
+            Assert.AreEqual(0, ModelDeCuina.Progres(c, 0, "blava"), "cada granota el seu");
+            Assert.IsFalse(ModelDeCuina.Cobrar(c, 1, "blava"));
+            ModelDeCuina.Avancar(c, 1, "blava", 5);
+            Assert.AreEqual(1, ModelDeCuina.Progres(c, 1, "blava"), 1e-6, "a punt, espera");
+            Assert.IsTrue(ModelDeCuina.Cobrar(c, 1, "blava"));
+            Assert.AreEqual(0, ModelDeCuina.Progres(c, 1, "blava"));
+            ModelDeCuina.Avancar(c, 1, "blava", 0.5);
+            ModelDeCuina.Avancar(c, 1, "grill", 0.1);
+            Assert.AreEqual(0.1, ModelDeCuina.Progres(c, 1, "grill"), 1e-6, "canviar de mosca torna a començar");
+        }
+
+        [Test]
+        public void ForaLaGranotaContinuaCacant()
+        {
+            var c = new ControlDePanta();
+            ModelDeCuina.Avancar(c, 0, "blava", 0.5);
+            Assert.AreEqual(3, ModelDeCuina.AvancarFora(c, 0, "blava", 2.75));
+            Assert.AreEqual(0.25, ModelDeCuina.Progres(c, 0, "blava"), 1e-6);
+            Assert.AreEqual(0, ModelDeCuina.AvancarFora(c, 0, "blava", 0));
+        }
+
+        [Test]
         public void ServirTreuElsIngredients()
         {
             DadesDeCuina d = Amb(("blava", 5));
