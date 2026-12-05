@@ -280,7 +280,7 @@ namespace IdleFrogs.Game
             ["mon.comprar"]           = new[] { "Buy\n{0}",                 "Comprar\n{0}",               "Comprar\n{0}" },
 
             // ---- Guia inicial ----
-            ["guia.comprar"]          = new[] { "Tap the sign to buy your first swamp.", "Toca el cartel para comprar tu primer pantano.", "Toca el cartell per comprar el teu primer pantà." },
+            ["guia.comprar"]          = new[] { "Buy your first swamp.",                 "Compra tu primer pantano.",                     "Compra el teu primer pantà." },
             ["guia.granota"]          = new[] { "Tap a frog to catch flies.",            "Toca una rana para cazar moscas.",              "Toca una granota perquè caci mosques." },
             ["guia.tren"]             = new[] { "Tap the train to collect the flies.",   "Toca el tren para recoger las moscas.",         "Toca el tren per recollir les mosques." },
             ["guia.client"]           = new[] { "Tap a customer to let them in.",        "Toca un cliente para que entre.",               "Toca un client perquè entri." },

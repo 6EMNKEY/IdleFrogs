@@ -71,6 +71,11 @@ namespace IdleFrogs.UI
 
         private GestorDEncarregats Gestor => GestorDEncarregats.Instancia;
 
+        // El tren ja ha portat mosques a l'estació (o, sense la cuina, s'ha venut al restaurant).
+        private bool TrenFet =>
+            (estacio != null && (estacio.DoblersEmmagatzemats > 0 || estacio.TotalVenut > 0)) ||
+            (tenda != null && tenda.TotalVenut > 0);
+
         private static double Doblers =>
             CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
 
@@ -166,15 +171,16 @@ namespace IdleFrogs.UI
                 },
                 new Pas {
                     text = () => Textos.T("guia.tren"),
-                    fet = () => (estacio != null && (estacio.DoblersEmmagatzemats > 0 || estacio.TotalVenut > 0)) ||
-                                (tenda != null && tenda.TotalVenut > 0),
+                    fet = () => TrenFet,
                     enCurs = () => tren != null && (tren.estatActual != EstatTren.Esperant || tren.CarregaActual > 0),
                     objectiu = () => tren != null ? tren.transform : null
                 },
                 new Pas {
                     text = () => Textos.T("guia.client"),
-                    // Amb la cuina no hi ha clients que menjar: el pas es salta.
-                    fet = () => Funcionalitats.Comandes || (tenda != null && tenda.TotalVenut > 0),
+                    // Amb la cuina no hi ha clients que menjar: el pas es dona per fet
+                    // quan ho és el del tren. (Fet sempre, la guia saltava fins aquí
+                    // des del principi i es menjava comprar, granota i tren.)
+                    fet = () => Funcionalitats.Comandes ? TrenFet : tenda != null && tenda.TotalVenut > 0,
                     enCurs = () => tenda != null && tenda.AlgunClientMenja,
                     objectiu = () => ClientQueEspera != null ? ClientQueEspera.transform : null
                 },

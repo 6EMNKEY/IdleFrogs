@@ -40,7 +40,7 @@ MonoBehaviour:
   - nivell: 800
     multiplicador: 2
     gemes: 50
-  costBase: 100
+  costBase: 25
   creixementDeCost: 1.21
   preusDeCompra:
   - 10
