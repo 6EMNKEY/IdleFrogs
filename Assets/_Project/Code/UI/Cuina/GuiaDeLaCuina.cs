@@ -286,6 +286,9 @@ namespace IdleFrogs.UI
             if (objectiu != _onHaAnatLaCamera)
             {
                 _onHaAnatLaCamera = objectiu;
+                // Primer, fora els panells que tapen el món (en acabar la guia
+                // inicial, el dels encarregats encara és obert).
+                TancarElsPanells();
                 ControladorDeCamera cam = Camera.main != null ? Camera.main.GetComponent<ControladorDeCamera>() : null;
                 if (cam != null) cam.CentrarEn(objectiu.position);
             }
@@ -295,6 +298,15 @@ namespace IdleFrogs.UI
             _fletxaDelMonMeva = true;
             float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceigAlMon;
             fletxaDelMon.position = objectiu.position + amunt + desplacamentAlMon + new Vector3(0f, bot, 0f);
+        }
+
+        private static void TancarElsPanells()
+        {
+            if (PanellDEncarregats.Instancia != null && PanellDEncarregats.Instancia.EstaObert) PanellDEncarregats.Instancia.Tancar();
+            if (PanellDeMillora.Instancia != null && PanellDeMillora.Instancia.EstaObert) PanellDeMillora.Instancia.Tancar();
+            if (PanellDeComandes.Instancia != null && PanellDeComandes.Instancia.EstaObert) PanellDeComandes.Instancia.Tancar();
+            if (PanellDeCuina.Instancia != null && PanellDeCuina.Instancia.EstaObert) PanellDeCuina.Instancia.Tancar();
+            if (PanellDInventari.Instancia != null && PanellDInventari.Instancia.EstaObert) PanellDInventari.Instancia.Tancar();
         }
 
         // Sense la fletxa del món (no n'hi ha a l'escena): la de UI, damunt del punt.
