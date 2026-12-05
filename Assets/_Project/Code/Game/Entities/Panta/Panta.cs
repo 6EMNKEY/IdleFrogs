@@ -366,7 +366,17 @@ namespace IdleFrogs.Game
             return sr != null ? sr.sprite : null;
         }
 
-        public int NombreDeGranotes => slotsGranotes != null ? slotsGranotes.Length : 0;
+        // Les que pot arribar a tenir: les inicials més una per cada nivell de
+        // granota extra (no tots els nenúfars del prefab arriben a tenir granota).
+        public int NombreDeGranotes
+        {
+            get
+            {
+                int slots = slotsGranotes != null ? slotsGranotes.Length : 0;
+                int maxim = config.granotesInicials + (config.nivellsDeGranotaExtra != null ? config.nivellsDeGranotaExtra.Length : 0);
+                return Mathf.Min(slots, maxim);
+            }
+        }
 
         public int NivellDeLaGranota(int k)
         {
