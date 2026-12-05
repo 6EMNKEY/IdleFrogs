@@ -41,7 +41,11 @@ namespace IdleFrogs.UI
     // Dibuixos fets per codi per als objectes de mostra (sense imatges).
     public static class FormesDeMostra
     {
-        private static Sprite _cercle, _bombolla, _estrella;
+        private static Sprite _cercle, _bombolla, _estrella, _quadrat, _barra;
+
+        // Un quadrat blanc (per tenyir) i el mateix amb el pivot a l'esquerra (una barra que creix).
+        public static Sprite Quadrat => _quadrat != null ? _quadrat : (_quadrat = Fer(8, 8, (x, y, w, h) => 1f, "Quadrat"));
+        public static Sprite Barra => _barra != null ? _barra : (_barra = Fer(8, 8, (x, y, w, h) => 1f, "Barra", new Vector2(0f, 0.5f)));
 
         // Una estrella de cinc puntes (les estrelletes del client content).
         public static Sprite Estrella => _estrella != null ? _estrella : (_estrella = Fer(64, 64, (x, y, w, h) =>
@@ -79,7 +83,7 @@ namespace IdleFrogs.UI
             return Mathf.Abs(x - mig) <= ample ? 1f : 0f;
         }, "Bombolla"));
 
-        private static Sprite Fer(int w, int h, System.Func<int, int, int, int, float> alfa, string nom)
+        private static Sprite Fer(int w, int h, System.Func<int, int, int, int, float> alfa, string nom, Vector2? pivot = null)
         {
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
             var px = new Color32[w * h];
@@ -88,7 +92,7 @@ namespace IdleFrogs.UI
                     px[y * w + x] = new Color32(255, 255, 255, (byte)(alfa(x, y, w, h) * 255));
             t.SetPixels32(px);
             t.Apply();
-            Sprite s = UnityEngine.Sprite.Create(t, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 64);
+            Sprite s = UnityEngine.Sprite.Create(t, new Rect(0, 0, w, h), pivot ?? new Vector2(0.5f, 0.5f), 64);
             s.name = nom;
             return s;
         }

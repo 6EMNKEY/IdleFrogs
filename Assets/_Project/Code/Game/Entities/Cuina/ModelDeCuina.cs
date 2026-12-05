@@ -277,6 +277,8 @@ namespace IdleFrogs.Game
             if (c == null || k < 0) return;
             c.granotes ??= new List<string>();
             while (c.granotes.Count <= k) c.granotes.Add(string.Empty);
+            // Canviar de feina torna a començar la caça (el que ja ha portat, es queda).
+            if (c.granotes[k] != (id ?? string.Empty)) Aturar(c, k);
             c.granotes[k] = id ?? string.Empty;
         }
 
@@ -295,53 +297,67 @@ namespace IdleFrogs.Game
         // Fracció de mosca per segon d'una granota que la caça: una cada segonsDeCaca.
         public static double Ritme(double segonsDeCaca) => segonsDeCaca <= 0 ? 0 : 1 / segonsDeCaca;
 
+        // ---------------------------------------------------------------
+        // La caça, per rellotge: la granota es queda al nenúfar el temps de la
+        // mosca (corre també amb el joc tancat); la porta a la cistella i queda
+        // en una bombolla fins que es recull. Com a molt una per granota: amb
+        // la bombolla plena, espera.
+        // ---------------------------------------------------------------
+
         private static void Preparar(ControlDePanta c, int k)
         {
-            c.progres ??= new List<float>();
-            c.progresDe ??= new List<string>();
-            c.ritmesFora ??= new List<float>();
-            while (c.progres.Count <= k) c.progres.Add(0f);
-            while (c.progresDe.Count <= k) c.progresDe.Add(string.Empty);
-            while (c.ritmesFora.Count <= k) c.ritmesFora.Add(0f);
+            c.iniciUtc ??= new List<long>();
+            c.pendents ??= new List<string>();
+            while (c.iniciUtc.Count <= k) c.iniciUtc.Add(0);
+            while (c.pendents.Count <= k) c.pendents.Add(string.Empty);
         }
 
-        // On va la granota k amb aquesta mosca (0 a 1; 1 = la té a punt).
-        public static double Progres(ControlDePanta c, int k, string id)
-        {
-            if (c == null || k < 0 || c.progres == null || c.progresDe == null) return 0;
-            if (k >= c.progres.Count || k >= c.progresDe.Count || c.progresDe[k] != id) return 0;
-            return c.progres[k];
-        }
+        public static bool Comencada(ControlDePanta c, int k) =>
+            c?.iniciUtc != null && k >= 0 && k < c.iniciUtc.Count && c.iniciUtc[k] != 0;
 
-        // La granota k ha treballat: s'acosta a la mosca. Si canvia de mosca,
-        // torna a començar. A punt, espera (no se n'acumulen).
-        public static void Avancar(ControlDePanta c, int k, string id, double quant)
+        public static void Comencar(ControlDePanta c, int k, DateTime ara)
         {
-            if (c == null || k < 0 || string.IsNullOrEmpty(id)) return;
+            if (c == null || k < 0) return;
             Preparar(c, k);
-            if (c.progresDe[k] != id) { c.progresDe[k] = id; c.progres[k] = 0f; }
-            c.progres[k] = (float)Math.Min(1, c.progres[k] + Math.Max(0, quant));
+            c.iniciUtc[k] = ara.ToBinary();
         }
 
-        // La granota se l'ha menjada: torna a començar.
-        public static bool Cobrar(ControlDePanta c, int k, string id)
+        // Torna a no haver començat (canvia de mosca, o ja l'ha portat).
+        public static void Aturar(ControlDePanta c, int k)
         {
-            if (Progres(c, k, id) < 1) return false;
-            c.progres[k] = 0f;
-            return true;
+            if (!Comencada(c, k)) return;
+            c.iniciUtc[k] = 0;
         }
 
-        // Fora del joc (encarregat): la granota continua caçant. Torna quantes
-        // n'ha caçat; el que sobra queda a mitges per a la següent.
-        public static int AvancarFora(ControlDePanta c, int k, string id, double quant)
+        // On va la granota k (0 a 1) amb una mosca de 'segons'.
+        public static double Progres(ControlDePanta c, int k, double segons, DateTime ara)
         {
-            if (c == null || k < 0 || string.IsNullOrEmpty(id) || quant <= 0) return 0;
+            if (!Comencada(c, k)) return 0;
+            if (segons <= 0) return 1;
+            double s = (ara - DateTime.FromBinary(c.iniciUtc[k])).TotalSeconds;
+            return Math.Max(0, Math.Min(1, s / segons));
+        }
+
+        public static double SegonsQueFalten(ControlDePanta c, int k, double segons, DateTime ara) =>
+            Comencada(c, k) ? Math.Max(0, segons * (1 - Progres(c, k, segons, ara))) : segons;
+
+        // Acabar-la ara (anunci o gemes).
+        public static void Acabar(ControlDePanta c, int k, double segons, DateTime ara)
+        {
+            if (c == null || k < 0) return;
             Preparar(c, k);
-            if (c.progresDe[k] != id) { c.progresDe[k] = id; c.progres[k] = 0f; }
-            double p = c.progres[k] + quant;
-            int n = (int)Math.Floor(p);
-            c.progres[k] = (float)(p - n);
-            return n;
+            c.iniciUtc[k] = ara.AddSeconds(-Math.Max(0, segons)).ToBinary();
+        }
+
+        // La bombolla de la granota k: el que ha portat i encara no s'ha recollit ("" = res).
+        public static string Pendent(ControlDePanta c, int k) =>
+            c?.pendents != null && k >= 0 && k < c.pendents.Count && c.pendents[k] != null ? c.pendents[k] : string.Empty;
+
+        public static void PosarPendent(ControlDePanta c, int k, string id)
+        {
+            if (c == null || k < 0) return;
+            Preparar(c, k);
+            c.pendents[k] = id ?? string.Empty;
         }
 
         // Es pot servir amb el que hi ha a l'inventari?
@@ -364,6 +380,10 @@ namespace IdleFrogs.Game
                 if (c?.granotes != null)
                     for (int k = 0; k < c.granotes.Count; k++)
                         if (!string.IsNullOrEmpty(c.granotes[k]) && !r.EsIngredient(c.granotes[k])) c.granotes[k] = string.Empty;
+            foreach (ControlDePanta c in d.pantans)
+                if (c?.pendents != null)
+                    for (int k = 0; k < c.pendents.Count; k++)
+                        if (!string.IsNullOrEmpty(c.pendents[k]) && !r.EsIngredient(c.pendents[k])) c.pendents[k] = string.Empty;
             foreach (ComandaGuardada c in d.comandes)
             {
                 if (c == null || !c.activa || c.linies.TrueForAll(l => l != null && Existeix(l.id))) continue;

@@ -71,6 +71,7 @@ namespace IdleFrogs.Game
         public int PassosDeLaGuia { get; set; }
         public bool GuiaAcabada => PasDeLaGuia >= PassosDeLaGuia;
         public bool GuiaDeLaCuinaFeta { get; set; }
+        public bool AutoRecollir { get; set; }
 
         // El segon pantà no es ven fins que s'acaba la guia: ara ja es pot.
         public void AvisarQueLaGuiaSHaAcabat()
@@ -290,19 +291,12 @@ namespace IdleFrogs.Game
 
         // Només la producció automàtica: el coll d'ampolla del que va sol, entre deu.
         // Amb el x2 permanent de la botiga, si el tens.
-        // L'idle (fora del joc i guanys del mapa): sempre com si tots els pantans
-        // fessin tot diners (x2), facin el que facin amb el control. Fora no es
-        // cacen ingredients (CuinaConfigSO.ingredientsFora).
-        public double IngresIdlePerSegon()
-        {
-            Panta.MesurantSenseControl = true;
-            try
-            {
-                return Mesures(nomesAutomatitzat: true).Idle * (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) *
-                       FactorDelPais;
-            }
-            finally { Panta.MesurantSenseControl = false; }
-        }
+        // L'idle depèn de les granotes que fan diners: les que cacen una mosca
+        // no en fan (fora, cadascuna caça com a molt una mosca, GestorDeLaCuina).
+        // La recompensa de les comandes no: va amb IngresDeReferencia.
+        public double IngresIdlePerSegon() =>
+            Mesures(nomesAutomatitzat: true).Idle * (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) *
+            FactorDelPais;
 
         // El que guanya la cadena per segon com si tots els pantans fessin
         // diners: amb això es paguen les comandes (no baixa per caçar ingredients).
@@ -377,18 +371,6 @@ namespace IdleFrogs.Game
         }
 
         // Ingredients per segon dels pantans que van sols (per al temps fora).
-        // Abans de desar: cada pantà deixa a la cuina el ritme amb què les
-        // seves granotes continuaran caçant fora (només amb encarregat).
-        private void PrepararIngredientsPerFora()
-        {
-            if (!Funcionalitats.Comandes || Llista == null || GestorDeLaCuina.Instancia == null) return;
-            int maxim = Mathf.Min(Llista.IndexMaximAccessible(), Llista.Quantitat - 1);
-            for (int i = 0; i <= maxim; i++)
-            {
-                Panta p = Llista.Obtenir(i);
-                if (p != null && p.EstaComprat) p.PrepararPerFora();
-            }
-        }
 
         private double FactorOffline => (GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.OfflineX2 ? 2 : 1) *
                                         Recerca.Factor(TipusDEfecteDeRecerca.IngressosOffline, Pais);
@@ -542,6 +524,7 @@ namespace IdleFrogs.Game
                 CurrencyManager.Instancia.EstablirGemes(_dades.gemes);
             PasDeLaGuia = _dades.pasDeLaGuia;
             GuiaDeLaCuinaFeta = _dades.guiaDeLaCuinaFeta;
+            AutoRecollir = _dades.autoRecollir;
             if (GestorDeBotiga.Instancia != null)
             {
                 double fora = _dades.marcaDeTempsUtc != 0
@@ -643,6 +626,7 @@ namespace IdleFrogs.Game
             CarregarLaMonedaDelPais();
             PasDeLaGuia = 0;
             GuiaDeLaCuinaFeta = false;
+            AutoRecollir = false;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
             if (GestorDeLArena.Instancia != null) GestorDeLArena.Instancia.Carregar(null);
@@ -676,6 +660,7 @@ namespace IdleFrogs.Game
             _dades.gemes = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.gemesActuals : 0;
             _dades.pasDeLaGuia = PasDeLaGuia;
             _dades.guiaDeLaCuinaFeta = GuiaDeLaCuinaFeta;
+            _dades.autoRecollir = AutoRecollir;
             _dades.zonaActual = zona;
             if (GestorDeBotiga.Instancia != null) _dades.botiga = GestorDeBotiga.Instancia.Guardar();
             if (GestorDeRecerca.Instancia != null) _dades.recerca = GestorDeRecerca.Instancia.Guardar();
@@ -706,7 +691,6 @@ namespace IdleFrogs.Game
                 z.carregaDelTransportista = 0;
                 if (GestorDeLaCuina.Instancia != null)
                 {
-                    PrepararIngredientsPerFora();
                     z.cuina = GestorDeLaCuina.Instancia.Guardar();
                 }
                 z.encarregats = GestorDEncarregats.Instancia != null ? GestorDEncarregats.Instancia.Guardar() : null;

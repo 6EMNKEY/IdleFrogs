@@ -43,11 +43,10 @@ namespace IdleFrogs.Game
         // per passar les partides velles a 'granotes' (ModelDeCuina.Migrar).
         public float ingredients;
         public List<string> seleccionats = new List<string>();
-        // Per granota (índex del nenúfar): la mosca que està caçant, on va
-        // (0 a 1) i, en desar, el ritme amb què continua fora (0 sense encarregat).
-        public List<string> progresDe = new List<string>();
-        public List<float> progres = new List<float>();
-        public List<float> ritmesFora = new List<float>();
+        // Per granota (índex del nenúfar): quan va començar a caçar la seva mosca
+        // (UTC, 0 = no ha començat) i el que ha portat i espera en una bombolla.
+        public List<long> iniciUtc = new List<long>();
+        public List<string> pendents = new List<string>();
     }
 
     [Serializable]
@@ -109,9 +108,8 @@ namespace IdleFrogs.Game
                 if (c == null) continue;
                 c.seleccionats ??= new List<string>();
                 c.granotes ??= new List<string>();
-                c.progresDe ??= new List<string>();
-                c.progres ??= new List<float>();
-                c.ritmesFora ??= new List<float>();
+                c.iniciUtc ??= new List<long>();
+                c.pendents ??= new List<string>();
             }
         }
     }

@@ -278,7 +278,7 @@ namespace IdleFrogs.EditorTools
 
         private static void Escena(Tenda tenda, List<string> informe)
         {
-            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient" })
+            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient", "VisorDeCaces", "AutoRecollir" })
             {
                 GameObject vell = GameObject.Find(nom);
                 if (vell != null) Undo.DestroyObjectImmediate(vell);
@@ -356,6 +356,8 @@ namespace IdleFrogs.EditorTools
             }
             else informe.Add("TaulellDeComandes: es conserva la teva corba");
             new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
+            new GameObject("VisorDeCaces").AddComponent<VisorDeCaces>();
+            if (AutoRecollir()) informe.Add("HUD: \"Recollir sol\" sota els diners");
         }
 
         // El dibuix de l'edifici: el SpriteRenderer fill que no és un botó ni l'encarregat.
@@ -367,6 +369,36 @@ namespace IdleFrogs.EditorTools
                 .Where(r => r.GetComponent<MonoBehaviour>() == null)
                 .OrderByDescending(r => r.sprite != null ? r.sprite.bounds.size.x * r.sprite.bounds.size.y * r.transform.lossyScale.x * r.transform.lossyScale.y : 0)
                 .FirstOrDefault();
+        }
+
+        // La casella "Recollir sol", just a sota de la píndola dels diners.
+        private static bool AutoRecollir()
+        {
+            TextDeDoblers diners = Object.FindFirstObjectByType<TextDeDoblers>(FindObjectsInactive.Include);
+            if (diners == null || diners.transform.parent == null) return false;
+            var pindola = (RectTransform)diners.transform.parent;
+            if (!(pindola.parent is RectTransform pare)) return false;
+
+            Image caixa = Caixa("AutoRecollir", pare, 0, 0, 0, 0, new Color(0, 0, 0, 0.35f));
+            RectTransform r = caixa.rectTransform;
+            r.anchorMin = pindola.anchorMin; r.anchorMax = pindola.anchorMax; r.pivot = pindola.pivot;
+            r.sizeDelta = new Vector2(pindola.rect.width, 64);
+            r.anchoredPosition = pindola.anchoredPosition - new Vector2(0, pindola.rect.height * 0.5f + 44);
+            Image casella = Caixa("Casella", r, 0.03f, 0.12f, 0.03f, 0.88f, Color.white);
+            casella.rectTransform.sizeDelta = new Vector2(50, 0);
+            casella.rectTransform.anchoredPosition = new Vector2(25, 0);
+            Image marca = Caixa("Marca", casella.transform, 0.1f, 0.1f, 0.9f, 0.9f, new Color(0.2f, 0.65f, 0.25f));
+            marca.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
+            marca.preserveAspect = true;
+            marca.raycastTarget = false;
+            Localitzat(Text("Text", r, 0.26f, 0.05f, 0.97f, 0.95f, "Auto collect", 30, Color.white, TextAlignmentOptions.Left), "caca.auto");
+            Toggle t = caixa.gameObject.AddComponent<Toggle>();
+            t.targetGraphic = casella;
+            t.graphic = marca;
+            t.isOn = false;
+            caixa.gameObject.AddComponent<CommutadorDAutoRecollir>();
+            Undo.RegisterCreatedObjectUndo(caixa.gameObject, "Recollir sol");
+            return true;
         }
 
         private static Transform NouCanvas(string nom, int ordre, Transform pare)

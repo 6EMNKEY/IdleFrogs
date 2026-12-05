@@ -14,7 +14,8 @@ namespace IdleFrogs.UI
 
         public void EnTocar()
         {
-            if (!Funcionalitats.Comandes || _panta == null || !_panta.EstaComprat || !_panta.PotCacarIngredients) return;
+            // Només quan té una granota que pot caçar (al nivell 10, la segona).
+            if (!Funcionalitats.Comandes || _panta == null || !_panta.TeGranotaPerCacar) return;
             if (PanellDelPanta.Instancia != null) PanellDelPanta.Instancia.Obrir(_panta);
         }
     }

@@ -207,30 +207,43 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
-        public void LaGranotaAcumulaFinsATenirLaMoscaAPunt()
+        public void LaCacaVaPerRellotgeITambeCorreFora()
         {
             var c = new ControlDePanta();
-            ModelDeCuina.Avancar(c, 1, "blava", 0.6);
-            Assert.AreEqual(0.6, ModelDeCuina.Progres(c, 1, "blava"), 1e-6);
-            Assert.AreEqual(0, ModelDeCuina.Progres(c, 0, "blava"), "cada granota el seu");
-            Assert.IsFalse(ModelDeCuina.Cobrar(c, 1, "blava"));
-            ModelDeCuina.Avancar(c, 1, "blava", 5);
-            Assert.AreEqual(1, ModelDeCuina.Progres(c, 1, "blava"), 1e-6, "a punt, espera");
-            Assert.IsTrue(ModelDeCuina.Cobrar(c, 1, "blava"));
-            Assert.AreEqual(0, ModelDeCuina.Progres(c, 1, "blava"));
-            ModelDeCuina.Avancar(c, 1, "blava", 0.5);
-            ModelDeCuina.Avancar(c, 1, "grill", 0.1);
-            Assert.AreEqual(0.1, ModelDeCuina.Progres(c, 1, "grill"), 1e-6, "canviar de mosca torna a començar");
+            Assert.IsFalse(ModelDeCuina.Comencada(c, 1));
+            Assert.AreEqual(0, ModelDeCuina.Progres(c, 1, 60, Ara), "sense començar, res");
+            ModelDeCuina.Comencar(c, 1, Ara);
+            Assert.AreEqual(0.5, ModelDeCuina.Progres(c, 1, 60, Ara.AddSeconds(30)), 1e-9);
+            Assert.AreEqual(30, ModelDeCuina.SegonsQueFalten(c, 1, 60, Ara.AddSeconds(30)), 1e-9);
+            // Amb el joc tancat el rellotge corre, però no passa d'1: una mosca per granota.
+            Assert.AreEqual(1, ModelDeCuina.Progres(c, 1, 60, Ara.AddHours(5)), 1e-9);
+            Assert.AreEqual(0, ModelDeCuina.Progres(c, 0, 60, Ara.AddHours(5)), "cada granota la seva");
         }
 
         [Test]
-        public void ForaLaGranotaContinuaCacant()
+        public void AcabarAraIBombolla()
         {
             var c = new ControlDePanta();
-            ModelDeCuina.Avancar(c, 0, "blava", 0.5);
-            Assert.AreEqual(3, ModelDeCuina.AvancarFora(c, 0, "blava", 2.75));
-            Assert.AreEqual(0.25, ModelDeCuina.Progres(c, 0, "blava"), 1e-6);
-            Assert.AreEqual(0, ModelDeCuina.AvancarFora(c, 0, "blava", 0));
+            ModelDeCuina.Comencar(c, 0, Ara);
+            ModelDeCuina.Acabar(c, 0, 600, Ara.AddSeconds(10));
+            Assert.AreEqual(1, ModelDeCuina.Progres(c, 0, 600, Ara.AddSeconds(10)), 1e-9);
+            Assert.AreEqual("", ModelDeCuina.Pendent(c, 0));
+            ModelDeCuina.PosarPendent(c, 0, "blava");
+            ModelDeCuina.Aturar(c, 0);
+            Assert.AreEqual("blava", ModelDeCuina.Pendent(c, 0));
+            Assert.IsFalse(ModelDeCuina.Comencada(c, 0));
+        }
+
+        [Test]
+        public void CanviarDeMoscaTornaAComencar()
+        {
+            var c = new ControlDePanta();
+            ModelDeCuina.Assignar(c, 1, "blava");
+            ModelDeCuina.Comencar(c, 1, Ara);
+            ModelDeCuina.Assignar(c, 1, "blava");
+            Assert.IsTrue(ModelDeCuina.Comencada(c, 1), "la mateixa: segueix");
+            ModelDeCuina.Assignar(c, 1, "vermella");
+            Assert.IsFalse(ModelDeCuina.Comencada(c, 1), "una altra: torna a començar");
         }
 
         [Test]

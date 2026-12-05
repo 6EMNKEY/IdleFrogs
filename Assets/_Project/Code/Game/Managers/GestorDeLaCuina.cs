@@ -102,8 +102,8 @@ namespace IdleFrogs.Game
         // Carregar i desar (el GameManager, en entrar al territori i en desar)
         // ---------------------------------------------------------------
 
-        // segonsFora: el temps des que es va desar el territori. Els pantans
-        // amb encarregat hi han caçat ingredients (una fracció del ritme).
+        // Les caces van per rellotge (ModelDeCuina): el que ha passat amb el joc
+        // tancat ja hi és; cada granota en porta com a molt una (Panta).
         public void Carregar(DadesDeCuina dades, int territori, double segonsFora)
         {
             _dades = dades ?? new DadesDeCuina();
@@ -111,29 +111,87 @@ namespace IdleFrogs.Game
             if (Receptari != null) ModelDeCuina.Netejar(_dades, Receptari);
             _territori = territori;
             _carregada = true;
-
-            // Cada granota amb encarregat ha continuat caçant la seva mosca.
-            if (Config != null && Config.ingredientsFora && segonsFora > 0)
-                foreach (ControlDePanta c in _dades.pantans)
-                {
-                    if (c == null) continue;
-                    for (int k = 0; k < c.ritmesFora.Count && k < c.progresDe.Count; k++)
-                    {
-                        string id = c.progresDe[k];
-                        double ritme = c.ritmesFora[k];
-                        if (ritme <= 0 || string.IsNullOrEmpty(id)) continue;
-                        int n = ModelDeCuina.AvancarFora(c, k, id, ritme * segonsFora * Config.fraccioOffline);
-                        if (n <= 0) continue;
-                        // Si no hi caben totes, la següent queda a punt esperant lloc.
-                        if (ModelDeCuina.Afegir(_dades, id, n, Capacitat) < n) c.progres[k] = 1f;
-                    }
-                }
             Tick();
             EnCanvi?.Invoke();
         }
 
-        // Abans, cada pantà hi ha deixat el ritme de fora (Panta.PrepararPerFora).
         public DadesDeCuina Guardar() => _dades;
+
+        // ---------------------------------------------------------------
+        // Les mosques caçades: a la bombolla o, amb la recollida automàtica,
+        // directes al rebost (si hi caben)
+        // ---------------------------------------------------------------
+
+        // (pantà, ingredients, on): s'han recollit (la UI els fa volar al rebost).
+        public event Action<int, List<string>, Vector3> EnRecollir;
+
+        public bool AutoRecollir
+        {
+            get => GameManager.Instancia != null && GameManager.Instancia.AutoRecollir;
+            set
+            {
+                if (GameManager.Instancia == null) return;
+                GameManager.Instancia.AutoRecollir = value;
+                EnCanvi?.Invoke();
+            }
+        }
+
+        // La granota k ha deixat la seva mosca a la cistella.
+        public void Lliurar(int panta, int k, string id, Vector3 on)
+        {
+            ControlDePanta c = Control(panta);
+            ModelDeCuina.Aturar(c, k);
+            // Recollida automàtica: directe al rebost, sense bombolla ni animació.
+            if (!(AutoRecollir && ModelDeCuina.Afegir(_dades, id, 1, Capacitat) > 0))
+                ModelDeCuina.PosarPendent(c, k, id);
+            Desar();
+            EnCanvi?.Invoke();
+        }
+
+        public bool TeBombolles(int panta)
+        {
+            ControlDePanta c = _dades.Control(panta);
+            if (c?.pendents == null) return false;
+            foreach (string p in c.pendents) if (!string.IsNullOrEmpty(p)) return true;
+            return false;
+        }
+
+        // Recull les bombolles d'un pantà (les que hi caben). Torna si n'ha recollit cap.
+        public bool Recollir(int panta, Vector3 on)
+        {
+            ControlDePanta c = _dades.Control(panta);
+            if (c?.pendents == null) return false;
+            var recollits = new List<string>();
+            for (int k = 0; k < c.pendents.Count; k++)
+            {
+                string id = c.pendents[k];
+                if (string.IsNullOrEmpty(id)) continue;
+                if (ModelDeCuina.Afegir(_dades, id, 1, Capacitat) <= 0) break;
+                c.pendents[k] = string.Empty;
+                recollits.Add(id);
+            }
+            if (recollits.Count == 0) { EnRebostPle?.Invoke(); return false; }
+            EnRecollir?.Invoke(panta, recollits, on);
+            Desar();
+            EnCanvi?.Invoke();
+            return true;
+        }
+
+        // Acabar ara la caça de la granota k (anunci o gemes).
+        public void AcabarLaCaca(int panta, int k, string id)
+        {
+            if (Receptari == null) return;
+            ModelDeCuina.Acabar(Control(panta), k, Receptari.SegonsDeCaca(id), DateTime.UtcNow);
+            EnCanvi?.Invoke();
+        }
+
+        // El que val en diners el temps que li falta (per a les gemes i l'anunci).
+        public double ValorDeLaCaca(int panta, int k, string id)
+        {
+            if (Receptari == null || GameManager.Instancia == null) return 0;
+            double falten = ModelDeCuina.SegonsQueFalten(Control(panta), k, Receptari.SegonsDeCaca(id), DateTime.UtcNow);
+            return falten * GameManager.Instancia.IngresDUnaGranota();
+        }
 
         // ---------------------------------------------------------------
         // Pantans: el control i què caça cadascun

@@ -387,42 +387,36 @@ namespace IdleFrogs.Game
 
         public int IndexDeGranota(ControladorGranota granota) => System.Array.IndexOf(slotsGranotes, granota);
 
-        // Fracció de la mosca de la granota k per segon de feina: una cada el seu temps.
-        public double RitmeDeLaGranota(int k)
+        public ControladorGranota Granota(int k) =>
+            slotsGranotes != null && k >= 0 && k < slotsGranotes.Length ? slotsGranotes[k] : null;
+
+        // ---------------------------------------------------------------
+        // La caça, per rellotge: la granota es queda al nenúfar fins que la té;
+        // llavors la porta a la cistella (bombolla, o el rebost si es recull sol)
+        // ---------------------------------------------------------------
+
+        private double SegonsDeCaca(string id)
         {
             ReceptariDeCuina r = GestorDeLaCuina.Instancia != null ? GestorDeLaCuina.Instancia.Receptari : null;
-            string id = MoscaDeLaGranota(k);
-            if (r == null || id == null) return 0;
-            return ModelDeCuina.Ritme(r.SegonsDeCaca(id));
+            return r != null ? r.SegonsDeCaca(id) : 60;
         }
 
-        // La granota k ja la té a punt (i hi ha lloc a l'inventari): en aquest
-        // viatge la seva llengua va a buscar-la a l'eixam.
-        public bool IngredientLlest(int k, out int triada)
-        {
-            string id = MoscaDeLaGranota(k, out triada);
-            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            if (id == null || g == null || ModelDeCuina.Progres(Control, k, id) < 1) return false;
-            // A punt però no hi cap: espera, i el jugador se n'assabenta.
-            if (g.Ple) { g.AvisarQueEsPle(); return false; }
-            return true;
-        }
-
-        // Ha tornat amb la mosca: a l'inventari, i torna a començar.
-        public void CobrarIngredient(int k, Vector3 on)
+        // On va la granota k (0 a 1); -1 si no caça. Amb la bombolla plena, 1.
+        public double ProgresDeLaGranota(int k)
         {
             string id = MoscaDeLaGranota(k);
-            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            if (id == null || g == null || ModelDeCuina.Progres(Control, k, id) < 1) return;
-            if (g.AfegirIngredient(id, on)) ModelDeCuina.Cobrar(Control, k, id);
+            if (id == null) return -1;
+            ControlDePanta c = Control;
+            if (!string.IsNullOrEmpty(ModelDeCuina.Pendent(c, k))) return 1;
+            return ModelDeCuina.Progres(c, k, SegonsDeCaca(id), System.DateTime.UtcNow);
         }
 
-        // La granota k ha fet un viatge de tants segons: s'acosta a la seva mosca.
-        public void AvancarIngredient(int k, float segons)
+        public bool TeBombolla(int k) => !string.IsNullOrEmpty(ModelDeCuina.Pendent(Control, k));
+
+        public double SegonsQueFalten(int k)
         {
             string id = MoscaDeLaGranota(k);
-            if (id == null) return;
-            ModelDeCuina.Avancar(Control, k, id, Mathf.Max(0f, segons) * RitmeDeLaGranota(k));
+            return id == null ? 0 : ModelDeCuina.SegonsQueFalten(Control, k, SegonsDeCaca(id), System.DateTime.UtcNow);
         }
 
         // Per al panell: la granota que va més avançada amb aquesta mosca (-1 si no la caça cap).
@@ -430,23 +424,28 @@ namespace IdleFrogs.Game
         {
             double millor = -1;
             for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
-                if (MoscaDeLaGranota(k) == id) millor = System.Math.Max(millor, ModelDeCuina.Progres(Control, k, id));
+                if (MoscaDeLaGranota(k) == id) millor = System.Math.Max(millor, ProgresDeLaGranota(k));
             return millor;
         }
 
-        // En desar: amb encarregat, les granotes continuen caçant fora al seu ritme.
-        public void PrepararPerFora()
+        // Cada frame: les que cacen comencen, i les que ja la tenen la porten.
+        private void PortarLesCaces()
         {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null || !EstaComprat || !g.Desbloquejada) return;
             ControlDePanta c = Control;
-            if (c == null) return;
-            for (int k = 0; k < c.ritmesFora.Count; k++) c.ritmesFora[k] = 0f;
-            if (!EstaAutomatitzada) return;
+            var ara = System.DateTime.UtcNow;
             for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
             {
-                string id = MoscaDeLaGranota(k);
-                if (id == null) continue;
-                ModelDeCuina.Avancar(c, k, id, 0);
-                c.ritmesFora[k] = (float)RitmeDeLaGranota(k);
+                string id = MoscaDeLaGranota(k, out int triada);
+                ControladorGranota granota = slotsGranotes[k];
+                if (id == null || granota == null || !granota.gameObject.activeSelf) continue;
+                if (!string.IsNullOrEmpty(ModelDeCuina.Pendent(c, k))) continue;   // espera que la recullin
+                if (!ModelDeCuina.Comencada(c, k)) { ModelDeCuina.Comencar(c, k, ara); continue; }
+                if (ModelDeCuina.Progres(c, k, SegonsDeCaca(id), ara) < 1) continue;
+                int index = k;
+                string mosca = id;
+                granota.PortarIngredient(triada, () => g.Lliurar(_index, index, mosca, granota.transform.position));
             }
         }
 
@@ -560,6 +559,8 @@ namespace IdleFrogs.Game
                 _rellotgeDeMosques = 0.5f;
                 ActualitzarMosquesDeLEixam();
             }
+
+            PortarLesCaces();
 
             if (!EstaAutomatitzada || !EstaComprat) return;
 

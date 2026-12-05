@@ -33,9 +33,6 @@ namespace IdleFrogs.Game
 
         private LlenguaDeGranota _llengua;
         private SpriteRenderer _cos;
-        // La cuina: quan va començar el viatge (el temps compta per a la seva
-        // mosca ingredient; el progrés el guarda el pantà).
-        private float _iniciDelViatge;
         // El dibuix de les estrelles del prestigi, damunt del cos.
         private SpriteRenderer _estrelles;
         private float _xDeLesMosques;
@@ -153,11 +150,7 @@ namespace IdleFrogs.Game
         }
         // Dura exactament 'temps', amb llengua o sense: les llenguades només
         // omplen l'espera, no la canvien.
-        // 'especial' (o -1): la mosca ingredient de la granota. 'porta': ja la
-        // té a punt (l'última llenguada l'atrapa). 'nomesEspecial': tot
-        // ingredients; totes les llenguades hi van i, fins que la té a punt,
-        // s'escapa (cap mosca normal).
-        private IEnumerator Recollir(float temps, int especial, bool porta, bool nomesEspecial)
+        private IEnumerator Recollir(float temps)
         {
             int n = _llengua != null
                 ? PlaDeLlenguades.Calcular(temps, llenguades, _llengua.Duracio, duracioMinima, _pla)
@@ -167,10 +160,8 @@ namespace IdleFrogs.Game
             for (int i = 0; i < n; i++)
             {
                 while (Time.time - inici < _pla[i].inici) yield return null;
-                bool darrera = i == n - 1;
-                bool atrapa = nomesEspecial ? darrera && porta : (n - 1 - i) % llenguadesPerMosca == 0;
-                int objectiu = nomesEspecial || (darrera && porta) ? especial : -1;
-                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa, objectiu);
+                bool atrapa = (n - 1 - i) % llenguadesPerMosca == 0;
+                _llengua.Llancar(_pla[i].durada, _pantaPare.Eixam, atrapa);
             }
             while (Time.time - inici < temps) yield return null;
         }
@@ -181,12 +172,24 @@ namespace IdleFrogs.Game
             yield return null;
         }
 
-        public void EnTocar() => IntentarEngegar();
+        // Tocar una granota que caça una mosca ingredient: la UI ofereix acabar-la
+        // (anunci o gemes). Les altres, a fer diners.
+        public static event System.Action<Panta, int> EnTocarUnaQueCaca;
+
+        private int Index => _pantaPare != null ? _pantaPare.IndexDeGranota(this) : -1;
+        private bool Caca => _pantaPare != null && _pantaPare.MoscaDeLaGranota(Index) != null;
+
+        public void EnTocar()
+        {
+            if (Caca) { EnTocarUnaQueCaca?.Invoke(_pantaPare, Index); return; }
+            IntentarEngegar();
+        }
 
         // La crida el dit i, quan hi ha encarregat, també el Panta cada frame.
+        // Una granota que caça una mosca no fa viatges de diners.
         public bool IntentarEngegar()
         {
-            if (_pantaPare == null) return false;
+            if (_pantaPare == null || Caca) return false;
             if (estatActual != EstatGranota.Idle) return false;
 
             StartCoroutine(CapturarMosques());
@@ -198,14 +201,8 @@ namespace IdleFrogs.Game
             // 1. Recolectar Mosca — amb terra dur: un encarregat Llegendari
             //    divideix el temps per 7 i sense això la granota parpellejaria.
             estatActual = EstatGranota.Recolectant;
-            _iniciDelViatge = Time.time;
-            // Si la seva mosca ingredient ja és a punt, aquest viatge la caça.
-            int k = _pantaPare.IndexDeGranota(this);
-            bool portaIngredient = _pantaPare.IngredientLlest(k, out int especial);
-            // Una granota que caça una mosca ingredient no menja mosques normals:
-            // totes les seves llenguades hi van, i s'escapa fins que és a punt.
-            bool nomesEspecial = especial >= 0;
-            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle), especial, portaIngredient, nomesEspecial);
+            int k = Index;
+            yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle));
 
             // 2. Moures cap a la capsa
             estatActual = EstatGranota.MoventseACaixa;
@@ -215,10 +212,7 @@ namespace IdleFrogs.Game
             //    pantà pot haver pujat de nivell mentre la granota corria
             estatActual = EstatGranota.Buidant;
             yield return new WaitForSeconds(Mathf.Max(0.02f, _pantaPare.TempsBuidar));
-            // Els diners: només si aquesta granota no caça cap mosca ingredient.
             yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota * _pantaPare.FactorDeDinersDeLaGranota(k));
-            if (portaIngredient) _pantaPare.CobrarIngredient(k, transform.position);
-            _pantaPare.AvancarIngredient(k, Time.time - _iniciDelViatge);
 
             // 4. Tornar a nenufar
             estatActual = EstatGranota.MoventseAlNenufar;
@@ -227,7 +221,57 @@ namespace IdleFrogs.Game
             estatActual = EstatGranota.Idle;
         }
 
+        // ---------------------------------------------------------------
+        // Caçant una mosca ingredient: es queda al nenúfar llançant la llengua
+        // de tant en tant (la mosca s'escapa); quan és l'hora, l'atrapa i la
+        // porta a la cistella.
+        // ---------------------------------------------------------------
 
+        [Header("Caçant una mosca ingredient")]
+        [Tooltip("Segons entre llenguades mentre espera (la mosca s'escapa)")]
+        [SerializeField] private Vector2 segonsEntreIntents = new Vector2(2.5f, 5f);
 
+        private float _properIntent;
+        private bool _portant;
+
+        private void Update()
+        {
+            if (_pantaPare == null || _portant || estatActual != EstatGranota.Idle || _llengua == null) return;
+            string id = _pantaPare.MoscaDeLaGranota(Index, out int triada);
+            if (id == null || _pantaPare.TeBombolla(Index)) return;
+            if (Time.time < _properIntent) return;
+            _properIntent = Time.time + Random.Range(segonsEntreIntents.x, segonsEntreIntents.y);
+            _llengua.Llancar(_llengua.Duracio, _pantaPare.Eixam, false, triada);
+        }
+
+        // La té: l'atrapa, la porta a la cistella (enDeixar) i torna.
+        public void PortarIngredient(int especial, System.Action enDeixar)
+        {
+            if (_portant || estatActual != EstatGranota.Idle || _pantaPare == null) return;
+            StartCoroutine(Portar(especial, enDeixar));
+        }
+
+        private IEnumerator Portar(int especial, System.Action enDeixar)
+        {
+            _portant = true;
+            estatActual = EstatGranota.Recolectant;
+            if (_llengua != null)
+            {
+                _llengua.Llancar(_llengua.Duracio, _pantaPare.Eixam, true, especial);
+                for (float t = 0f; t < _llengua.Duracio; t += Time.deltaTime) yield return null;
+            }
+            estatActual = EstatGranota.MoventseACaixa;
+            yield return MouresALaPosicio(_posicioCapsa);
+            estatActual = EstatGranota.Buidant;
+            yield return new WaitForSeconds(Mathf.Max(0.02f, _pantaPare.TempsBuidar));
+            enDeixar?.Invoke();
+            estatActual = EstatGranota.MoventseAlNenufar;
+            yield return MouresALaPosicio(_posicioInicial);
+            MirarLesMosques();
+            estatActual = EstatGranota.Idle;
+            _portant = false;
+        }
+
+        private void OnDisable() => _portant = false;
     }
 }

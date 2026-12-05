@@ -299,9 +299,10 @@ namespace IdleFrogs.UI
             UnitatMillorable u = _unitat;
             int quantitat = QuantitatActual();
             // Amb gemes només es paga un nivell: x10, x50... només avisen del que falta.
+            // Els pantans, mai amb gemes.
             CompraAmbGemes.Intentar(u.CostDeMillora(quantitat), Textos.T("conf.millorar.titol"),
                 preu => Textos.F("conf.millorar.text", u.NomVisible, preu), FerLaMillora,
-                ambGemes: quantitat <= 1);
+                ambGemes: quantitat <= 1 && !(u is Panta));
         }
 
         private void FerLaMillora()
