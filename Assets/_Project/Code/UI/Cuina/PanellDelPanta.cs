@@ -42,7 +42,16 @@ namespace IdleFrogs.UI
         public bool EstaObert => arrel != null && arrel.activeSelf;
         public Panta Panta => _panta;
         // Per a la guia: on són les peces.
-        public RectTransform PrimeraGranota => _granotes.Count > 0 ? (RectTransform)_granotes[0].transform : null;
+        // La primera que es pot moure (la de després de les que fan sempre diners).
+        public RectTransform PrimeraGranota
+        {
+            get
+            {
+                foreach (FitxaDeGranota f in _granotes)
+                    if (f.gameObject.activeSelf && !f.Fixa && !f.Bloquejada) return (RectTransform)f.transform;
+                return null;
+            }
+        }
         public RectTransform Mosques => contingut != null ? (RectTransform)contingut.parent.parent : null;
         public RectTransform Tancament => botoTancar != null ? (RectTransform)botoTancar.transform : null;
 
@@ -155,8 +164,10 @@ namespace IdleFrogs.UI
                 _granotes[k].gameObject.SetActive(hi);
                 if (!hi) continue;
                 bool bloquejada = k >= actives;
+                bool fixa = !bloquejada && _panta.EsSempreADiners(k);
                 string estat;
-                if (bloquejada)
+                if (fixa) estat = Textos.T("panta.sempre_diners");
+                else if (bloquejada)
                 {
                     int nivell = _panta.NivellDeLaGranota(k);
                     estat = nivell > 0 ? Textos.F("panta.nivell_granota", nivell) : string.Empty;
@@ -166,7 +177,7 @@ namespace IdleFrogs.UI
                     string id = _panta.MoscaDeLaGranota(k);
                     estat = id != null ? IconesDeCuina.Nom(id) : Textos.T("panta.diners_fila");
                 }
-                _granotes[k].Omplir(_panta.DibuixDeLaGranota(k), estat, bloquejada, k == _triada);
+                _granotes[k].Omplir(_panta.DibuixDeLaGranota(k), estat, bloquejada, k == _triada, fixa);
             }
         }
 
@@ -176,6 +187,7 @@ namespace IdleFrogs.UI
 
         public void Triar(int k)
         {
+            if (_panta != null && _panta.EsSempreADiners(k)) { GestorDAudio.Sonar(So.Error); return; }
             _triada = _triada == k ? -1 : k;
             GestorDAudio.Sonar(So.Toc);
             Refrescar();
@@ -192,7 +204,7 @@ namespace IdleFrogs.UI
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (_panta == null || g == null || f == null) return;
-            if (!f.Permes || k >= _panta.GranotesActives)
+            if (!f.Permes || k >= _panta.GranotesActives || (_panta.EsSempreADiners(k) && f.Id.Length > 0))
             {
                 GestorDAudio.Sonar(So.Error);
                 return;

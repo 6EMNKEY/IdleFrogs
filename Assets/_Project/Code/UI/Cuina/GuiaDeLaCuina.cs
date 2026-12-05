@@ -5,9 +5,9 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // La guia de la cuina: surt un cop acabada la guia inicial. Primer, compra
-    // un pantà nou (al primer territori la cuina s'obre amb el segon); després
-    // ensenya el panell del pantà (tocar l'aigua, el control, les mosques,
+    // La guia de la cuina: surt quan la cuina s'obre (un pantà amb una granota
+    // lliure per caçar; al primer territori, la segona granota del segon pantà)
+    // i un cop acabada la guia inicial. Ensenya el panell del pantà (tocar l'aigua, el control, les mosques,
     // tancar) i el primer client (tocar-lo i arrossegar-li el que demana). Es
     // fa una sola vegada (GameManager.GuiaDeLaCuinaFeta).
     //
@@ -37,9 +37,9 @@ namespace IdleFrogs.UI
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
-        private enum Pas { Comprar, Panta, Control, Mosques, Tancar, Client, Final }
+        private enum Pas { Panta, Control, Mosques, Tancar, Client, Final }
 
-        private Pas _pas = Pas.Comprar;
+        private Pas _pas = Pas.Panta;
         private Transform _onHaAnatLaCamera;
         private bool _fletxaDelMonMeva;
         private bool _mogut, _servida;
@@ -111,20 +111,7 @@ namespace IdleFrogs.UI
         private bool PanellObert => Panell != null && Panell.EstaObert;
         private bool VentallObert => VentallDeComanda.Instancia != null && VentallDeComanda.Instancia.EstaObert;
 
-        // El primer pantà a la venda (el següent que es pot comprar).
-        private Panta PantaEnVenda()
-        {
-            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
-            if (_llista == null) return null;
-            for (int i = 0; i < _llista.Quantitat; i++)
-            {
-                Panta p = _llista.Obtenir(i);
-                if (p != null && p.Estat == EstatDePanta.EnVenda) return p;
-            }
-            return null;
-        }
-
-        // El pantà que s'ensenya: el primer que pot caçar ingredients.
+        // El pantà que s'ensenya: el primer que té una granota lliure per caçar.
         private Transform AiguaDelPanta()
         {
             if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
@@ -132,7 +119,7 @@ namespace IdleFrogs.UI
             for (int i = 0; i < _llista.Quantitat; i++)
             {
                 Panta p = _llista.Obtenir(i);
-                if (p == null || !p.EstaComprat || !p.PotCacarIngredients) continue;
+                if (p == null || !p.TeGranotaPerCacar) continue;
                 TocDelPanta t = p.GetComponentInChildren<TocDelPanta>(true);
                 return t != null ? t.transform : p.transform;
             }
@@ -150,14 +137,14 @@ namespace IdleFrogs.UI
                 return;
             }
             // Primer la guia inicial; i només una vegada.
-            if (gm == null || g == null || !gm.PartidaCarregada || gm.GuiaDeLaCuinaFeta || !gm.GuiaAcabada || !g.Activa)
+            // Surt quan la cuina s'obre: un pantà amb una granota lliure per caçar.
+            if (gm == null || g == null || !gm.PartidaCarregada || gm.GuiaDeLaCuinaFeta || !gm.GuiaAcabada || !g.Desbloquejada)
             {
                 Amagar();
                 return;
             }
 
             Avancar();
-            if (_pas != Pas.Comprar && !g.Desbloquejada) _pas = Pas.Comprar;
             if (_pas == Pas.Final)
             {
                 gm.GuiaDeLaCuinaFeta = true;
@@ -170,16 +157,6 @@ namespace IdleFrogs.UI
 
             switch (_pas)
             {
-                case Pas.Comprar:
-                    Panta nou = PantaEnVenda();
-                    double preu = nou != null ? nou.PreuDeCompra : 0;
-                    double tinc = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
-                    Ensenyar(nou != null && tinc < preu
-                        ? Textos.F("guia.estalvia", FormatadorDeNombres.Doblers(preu) + Icones.Moneda, Textos.T("guia.cuina.per_comprar"))
-                        : Textos.T("guia.cuina.comprar"), false);
-                    BotoDeCompra cartell = nou != null ? nou.GetComponentInChildren<BotoDeCompra>() : null;
-                    AlMon(cartell != null ? cartell.transform : null);
-                    break;
                 case Pas.Panta:
                     Ensenyar(Textos.T("guia.cuina.panta"), false);
                     AlMon(AiguaDelPanta());
@@ -224,9 +201,6 @@ namespace IdleFrogs.UI
             if (_servida) { _pas = Pas.Final; return; }
             switch (_pas)
             {
-                case Pas.Comprar:
-                    if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.Desbloquejada) _pas = Pas.Panta;
-                    break;
                 case Pas.Panta:
                     if (PanellObert) _pas = Pas.Control;
                     break;

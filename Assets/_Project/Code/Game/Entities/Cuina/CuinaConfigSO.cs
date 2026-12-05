@@ -35,6 +35,11 @@ namespace IdleFrogs.Game
                  "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
         [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
 
+        [Header("Granotes")]
+        [Tooltip("Les primeres granotes de cada pantà fan sempre diners (no es poden posar a caçar). " +
+                 "La cuina s'obre quan un pantà que caça mosques té una granota més que aquestes")]
+        [Min(0)] public int granotesSempreADiners = 1;
+
         [Header("Rebost (per territori)")]
         [Tooltip("Places del rebost. No s'amplia amb diners (nivellsDelRebost = 0): ha de ser un problema més endavant")]
         [Min(1)] public int capacitatDelInventari = 100;

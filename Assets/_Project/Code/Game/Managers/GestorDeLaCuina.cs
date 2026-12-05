@@ -46,18 +46,11 @@ namespace IdleFrogs.Game
         public int Territori => _territori;
         public bool Activa => Funcionalitats.Comandes && _carregada;
 
-        // Ja es pot caçar algun ingredient al territori (al primer, des del
-        // segon pantà): fins llavors no hi ha clients, ni cuina, ni comandes.
-        public bool Desbloquejada
-        {
-            get
-            {
-                if (!Activa || Config == null) return false;
-                foreach (IngredientSO i in Config.ingredients)
-                    if (i != null && ModelDeCuina.Desbloquejat(i.Def, _territori, Comprats)) return true;
-                return false;
-            }
-        }
+        // Algun pantà té una granota lliure per caçar (al primer territori, quan
+        // el segon pantà arriba a la segona granota): fins llavors no hi ha
+        // clients, ni cuina, ni comandes. Es mira a cada Tick.
+        public bool Desbloquejada => Activa && _desbloquejada;
+        private bool _desbloquejada;
         public int Capacitat => Receptari != null ? ModelDeCuina.Capacitat(Receptari.p, _dades.nivellDelRebost) : 0;
         public int Total => _dades.Total;
         public bool Ple => Total >= Capacitat;
@@ -96,6 +89,10 @@ namespace IdleFrogs.Game
             if (Receptari == null) return false;
             DateTime ara = DateTime.UtcNow;
             bool canvi = ModelDeCuina.AvancarLaCua(_dades, Receptari, ara) > 0;
+            bool abans = _desbloquejada;
+            _desbloquejada = GameManager.Instancia != null && GameManager.Instancia.HiHaGranotaPerCacar;
+            canvi |= abans != _desbloquejada;
+            if (!_desbloquejada) return canvi;
             int tram = GameManager.Instancia != null ? GameManager.Instancia.TramActual : 0;
             canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar, tram);
             return canvi;
@@ -180,6 +177,7 @@ namespace IdleFrogs.Game
         {
             if (!string.IsNullOrEmpty(id))
             {
+                if (Config != null && k < Config.granotesSempreADiners) return false;
                 IngredientSO i = Config != null ? Config.Ingredient(id) : null;
                 if (i == null || !ModelDeCuina.Permes(i.Def, _territori, panta)) return false;
             }

@@ -299,6 +299,15 @@ namespace IdleFrogs.Game
         // Les mosques ingredient: cada granota fa diners o en caça una
         // ---------------------------------------------------------------
 
+        // Les primeres granotes fan sempre diners.
+        public int GranotesSempreADiners =>
+            Funcionalitats.Comandes && CuinaConfigSO.Actual != null ? Mathf.Max(0, CuinaConfigSO.Actual.granotesSempreADiners) : 0;
+
+        public bool EsSempreADiners(int k) => k < GranotesSempreADiners;
+
+        // Té alguna granota que pot caçar: una més que les que fan sempre diners.
+        public bool TeGranotaPerCacar => EstaComprat && PotCacarIngredients && GranotesActives > GranotesSempreADiners;
+
         // A què es dedica la granota k ("" = diners), encara que ara no la pugui caçar.
         public string Assignacio(int k) => ModelDeCuina.Assignacio(Control, k);
 
@@ -332,7 +341,7 @@ namespace IdleFrogs.Game
         public string MoscaDeLaGranota(int k, out int triada)
         {
             triada = -1;
-            if (k < 0 || k >= GranotesActives || !PotCacarIngredients) return null;
+            if (k < 0 || k >= GranotesActives || EsSempreADiners(k) || !PotCacarIngredients) return null;
             string id = ModelDeCuina.Assignacio(Control, k);
             if (string.IsNullOrEmpty(id)) return null;
             IngredientSO ing = CuinaConfigSO.Actual != null ? CuinaConfigSO.Actual.Ingredient(id) : null;
@@ -340,7 +349,7 @@ namespace IdleFrogs.Game
             if (ing == null || g == null || !ModelDeCuina.Permes(ing.Def, g.Territori, _index)) return null;
             // Quina de les de l'eixam: l'ordre de la primera granota que la caça.
             var vistes = new List<string>();
-            for (int j = 0; j <= k; j++)
+            for (int j = GranotesSempreADiners; j <= k; j++)
             {
                 string a = ModelDeCuina.Assignacio(Control, j);
                 if (!string.IsNullOrEmpty(a) && !vistes.Contains(a)) vistes.Add(a);
