@@ -6,23 +6,51 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // L'inventari del territori on ets (ingredients i plats), amb el tope.
-    // Global (Resources/UIGlobal): l'obre el botó d'inventari del mapa.
+    // L'inventari, amb pestanyes: mosques i menjar (el rebost del territori on
+    // ets, amb el tope i el botó d'ampliar-lo), materials (encara cap) i
+    // objectes (el que tens de la botiga: el multiplicador que corre, els
+    // permanents, el passi). Global (Resources/UIGlobal): l'obren el botó del
+    // mapa i el del HUD del país.
     public class PanellDInventari : MonoBehaviour
     {
         public static PanellDInventari Instancia { get; private set; }
 
+        public enum Pestanya { Mosques, Menjar, Materials, Objectes }
+
         [SerializeField] private GameObject arrel;
         [SerializeField] private Button botoTancar;
         [SerializeField] private TMP_Text textTitol;
+
+        [Header("Pestanyes (en l'ordre de Pestanya)")]
+        [SerializeField] private Button[] pestanyes = new Button[4];
+        [SerializeField] private Color colorDePestanya = new Color(0.78f, 0.68f, 0.55f);
+        [SerializeField] private Color colorDePestanyaTriada = new Color(0.98f, 0.92f, 0.78f);
+
+        [Header("Llista")]
         [SerializeField] private RectTransform contingut;
         [SerializeField] private CasellaDeCuina plantilla;
-        [Tooltip("\"123/300\"")]
-        [SerializeField] private TMP_Text textTotal;
         [Tooltip("\"Encara no tens res\"")]
         [SerializeField] private TMP_Text textBuit;
 
+        [Header("Peu del rebost (mosques i menjar)")]
+        [Tooltip("El total i el botó d'ampliar: només a les pestanyes del rebost")]
+        [SerializeField] private GameObject peuDelRebost;
+        [Tooltip("\"23/25\"")]
+        [SerializeField] private TMP_Text textTotal;
+
         private readonly List<CasellaDeCuina> _caselles = new List<CasellaDeCuina>();
+        private Pestanya _pestanya = Pestanya.Mosques;
+        private float _rellotge;
+
+        public bool EstaObert => arrel != null && arrel.activeSelf;
+
+        private struct Element
+        {
+            public string id;        // de la cuina (icona i nom d'allà) o null
+            public Sprite dibuix;
+            public Color color;
+            public string text;
+        }
 
         private void Awake()
         {
@@ -30,6 +58,12 @@ namespace IdleFrogs.UI
             Instancia = this;
             if (plantilla != null) plantilla.gameObject.SetActive(false);
             if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
+            for (int i = 0; i < pestanyes.Length; i++)
+            {
+                if (pestanyes[i] == null) continue;
+                var p = (Pestanya)i;
+                pestanyes[i].onClick.AddListener(() => Triar(p));
+            }
             if (arrel != null) arrel.SetActive(false);
         }
 
@@ -38,28 +72,14 @@ namespace IdleFrogs.UI
             if (Instancia == this) Instancia = null;
         }
 
-        public void Obrir()
+        public void Obrir() => Obrir(_pestanya);
+
+        public void Obrir(Pestanya pestanya)
         {
-            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            _pestanya = pestanya;
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
-            if (g == null) return;
-
-            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisActual : null;
-            if (textTitol != null)
-                textTitol.text = Textos.F("inventari.titol", pais != null ? pais.NomDelTerritori(g.Territori) : string.Empty);
-
-            var tinc = new List<QuantitatGuardada>();
-            foreach (QuantitatGuardada q in g.Dades.inventari) if (q != null && q.quantitat > 0) tinc.Add(q);
-            while (_caselles.Count < tinc.Count) _caselles.Add(Instantiate(plantilla, contingut));
-            for (int i = 0; i < _caselles.Count; i++)
-            {
-                bool hi = i < tinc.Count;
-                _caselles[i].gameObject.SetActive(hi);
-                if (hi) _caselles[i].Omplir(tinc[i].id, $"{IconesDeCuina.Nom(tinc[i].id)}  x{tinc[i].quantitat}");
-            }
-            if (textTotal != null) textTotal.text = Textos.F("cuina.inventari", g.Total, g.Capacitat);
-            if (textBuit != null) textBuit.gameObject.SetActive(tinc.Count == 0);
+            Refrescar();
         }
 
         public void Tancar()
@@ -67,5 +87,99 @@ namespace IdleFrogs.UI
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }
+
+        private void Triar(Pestanya p)
+        {
+            if (p == _pestanya) return;
+            GestorDAudio.Sonar(So.Toc);
+            _pestanya = p;
+            Refrescar();
+        }
+
+        // Obert, es repinta (el rebost s'omple, el multiplicador compta enrere).
+        private void Update()
+        {
+            if (!EstaObert) return;
+            _rellotge -= Time.unscaledDeltaTime;
+            if (_rellotge > 0f) return;
+            _rellotge = 0.5f;
+            Refrescar();
+        }
+
+        private void Refrescar()
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisActual : null;
+            if (textTitol != null)
+                textTitol.text = g != null && pais != null ? Textos.F("inventari.titol", pais.NomDelTerritori(g.Territori))
+                    : Textos.F("inventari.titol", string.Empty).TrimEnd(' ', '·');
+
+            for (int i = 0; i < pestanyes.Length; i++)
+                if (pestanyes[i] != null && pestanyes[i].image != null)
+                    pestanyes[i].image.color = i == (int)_pestanya ? colorDePestanyaTriada : colorDePestanya;
+
+            List<Element> elements = Elements(g);
+            while (_caselles.Count < elements.Count) _caselles.Add(Instantiate(plantilla, contingut));
+            for (int i = 0; i < _caselles.Count; i++)
+            {
+                bool hi = i < elements.Count;
+                _caselles[i].gameObject.SetActive(hi);
+                if (!hi) continue;
+                Element e = elements[i];
+                if (e.id != null) _caselles[i].Omplir(e.id, e.text);
+                else _caselles[i].OmplirAmb(e.dibuix, e.color, e.text);
+            }
+
+            bool rebost = _pestanya == Pestanya.Mosques || _pestanya == Pestanya.Menjar;
+            if (peuDelRebost != null) peuDelRebost.SetActive(rebost && g != null && g.Activa);
+            if (textTotal != null && g != null) textTotal.text = Textos.F("cuina.inventari", g.Total, g.Capacitat);
+            if (textBuit != null)
+            {
+                textBuit.gameObject.SetActive(elements.Count == 0);
+                textBuit.text = Textos.T(_pestanya switch
+                {
+                    Pestanya.Mosques => "inventari.buit",
+                    Pestanya.Menjar => "inventari.buit_plats",
+                    Pestanya.Materials => "inventari.buit_materials",
+                    _ => "inventari.buit_objectes",
+                });
+            }
+        }
+
+        private List<Element> Elements(GestorDeLaCuina g)
+        {
+            var l = new List<Element>();
+            switch (_pestanya)
+            {
+                case Pestanya.Mosques:
+                case Pestanya.Menjar:
+                    if (g == null || g.Receptari == null) break;
+                    bool mosques = _pestanya == Pestanya.Mosques;
+                    foreach (QuantitatGuardada q in g.Dades.inventari)
+                    {
+                        if (q == null || q.quantitat <= 0 || g.Receptari.EsIngredient(q.id) != mosques) continue;
+                        l.Add(new Element { id = q.id, text = $"{IconesDeCuina.Nom(q.id)}  x{q.quantitat}" });
+                    }
+                    break;
+                case Pestanya.Materials:
+                    // Encara no n'hi ha cap al joc.
+                    break;
+                case Pestanya.Objectes:
+                    GestorDeBotiga b = GestorDeBotiga.Instancia;
+                    if (b == null) break;
+                    MultiplicadorActiu m = b.MultiplicadorActiu;
+                    if (m != null && m.segonsRestants > 0)
+                        l.Add(Objecte(new Color(0.95f, 0.75f, 0.2f),
+                            Textos.F("inventari.multiplicador", FormatadorDeNombres.Factor(m.factor), FormatadorDeNombres.Temps(m.segonsRestants))));
+                    if (b.FactorPermanent > 1) l.Add(Objecte(new Color(0.95f, 0.55f, 0.15f), Textos.T("inventari.x2")));
+                    if (b.SenseAnuncis) l.Add(Objecte(new Color(0.5f, 0.6f, 0.9f), Textos.T("inventari.sense_anuncis")));
+                    if (b.OfflineX2) l.Add(Objecte(new Color(0.55f, 0.8f, 0.6f), Textos.T("inventari.offline_x2")));
+                    if (b.PaseActiu) l.Add(Objecte(new Color(0.8f, 0.5f, 0.85f), Textos.F("inventari.pase", b.DiesDelPase)));
+                    break;
+            }
+            return l;
+        }
+
+        private static Element Objecte(Color color, string text) => new Element { color = color, text = text };
     }
 }

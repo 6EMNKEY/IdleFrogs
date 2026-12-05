@@ -40,7 +40,7 @@ namespace IdleFrogs.Game
 
         [Header("Rebost (per territori)")]
         [Tooltip("Places al principi")]
-        [Min(1)] public int capacitatDelInventari = 50;
+        [Min(1)] public int capacitatDelInventari = 25;
         [Tooltip("Places més per cada ampliació")]
         [Min(1)] public int rebostPerNivell = 25;
         [Min(0)] public int nivellsDelRebost = 20;
@@ -94,6 +94,9 @@ namespace IdleFrogs.Game
         };
 
         [Header("Fora del joc")]
+        [Tooltip("Fora del joc (idle) només es guanyen diners, com si tots els pantans fessin tot diners. " +
+                 "Marca-ho perquè els pantans amb encarregat també cacin ingredients (a fraccioOffline)")]
+        public bool ingredientsFora;
         [Tooltip("Els pantans amb encarregat caçen ingredients amb el joc tancat, a aquesta fracció del ritme")]
         [Range(0f, 1f)] public double fraccioOffline = 0.5;
 

@@ -18,6 +18,19 @@ namespace IdleFrogs.UI
         public int Index { get; set; }
         public Button Boto => boto;
 
+        // Una cosa que no és de la cuina (un objecte de la botiga): el dibuix o, sense, un quadrat del color.
+        public void OmplirAmb(Sprite dibuix, Color color, string numero)
+        {
+            if (icona != null)
+            {
+                icona.sprite = dibuix;
+                icona.color = dibuix != null ? Color.white : color;
+                icona.preserveAspect = true;
+            }
+            if (text != null) text.text = numero ?? string.Empty;
+            if (progres != null) progres.gameObject.SetActive(false);
+        }
+
         public void Omplir(string id, string numero, double progresDe0a1 = -1)
         {
             IconesDeCuina.Posar(icona, id);

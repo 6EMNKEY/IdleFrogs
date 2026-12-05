@@ -346,7 +346,10 @@ namespace IdleFrogs.Game
         {
             string id = MoscaDeLaGranota(k, out triada);
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            return id != null && g != null && !g.Ple && ModelDeCuina.Progres(Control, k, id) >= 1;
+            if (id == null || g == null || ModelDeCuina.Progres(Control, k, id) < 1) return false;
+            // A punt però no hi cap: espera, i el jugador se n'assabenta.
+            if (g.Ple) { g.AvisarQueEsPle(); return false; }
+            return true;
         }
 
         // Ha tornat amb la mosca: a l'inventari, i torna a començar.

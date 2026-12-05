@@ -290,9 +290,19 @@ namespace IdleFrogs.Game
 
         // Només la producció automàtica: el coll d'ampolla del que va sol, entre deu.
         // Amb el x2 permanent de la botiga, si el tens.
-        public double IngresIdlePerSegon() =>
-            Mesures(nomesAutomatitzat: true).Idle * (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) *
-            FactorDelPais;
+        // L'idle (fora del joc i guanys del mapa): sempre com si tots els pantans
+        // fessin tot diners (x2), facin el que facin amb el control. Fora no es
+        // cacen ingredients (CuinaConfigSO.ingredientsFora).
+        public double IngresIdlePerSegon()
+        {
+            Panta.MesurantSenseControl = true;
+            try
+            {
+                return Mesures(nomesAutomatitzat: true).Idle * (GestorDeBotiga.Instancia != null ? GestorDeBotiga.Instancia.FactorPermanent : 1) *
+                       FactorDelPais;
+            }
+            finally { Panta.MesurantSenseControl = false; }
+        }
 
         // El que guanya la cadena per segon com si tots els pantans fessin
         // diners: amb això es paguen les comandes (no baixa per caçar ingredients).

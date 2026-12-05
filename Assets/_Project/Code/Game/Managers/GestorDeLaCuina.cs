@@ -25,6 +25,8 @@ namespace IdleFrogs.Game
         public event Action EnCanvi;
         // (ingredient, on, si ha cabut a l'inventari): una granota n'ha caçat un.
         public event Action<string, Vector3, bool> EnIngredientCacat;
+        // El rebost s'acaba d'omplir (o una granota té una mosca i no hi cap).
+        public event Action EnRebostPle;
         // (diners, comanda): s'ha servit una comanda.
         public event Action<double, ComandaGuardada> EnComandaServida;
 
@@ -112,7 +114,7 @@ namespace IdleFrogs.Game
             _carregada = true;
 
             // Cada granota amb encarregat ha continuat caçant la seva mosca.
-            if (Config != null && segonsFora > 0)
+            if (Config != null && Config.ingredientsFora && segonsFora > 0)
                 foreach (ControlDePanta c in _dades.pantans)
                 {
                     if (c == null) continue;
@@ -230,12 +232,16 @@ namespace IdleFrogs.Game
             return true;
         }
 
+        // Una granota té la mosca a punt i no la pot guardar.
+        public void AvisarQueEsPle() => EnRebostPle?.Invoke();
+
         // Una granota l'ha caçat. Si l'inventari és ple, es perd.
         public bool AfegirIngredient(string id, Vector3 on)
         {
             if (!Activa || string.IsNullOrEmpty(id)) return false;
             bool hiCap = ModelDeCuina.Afegir(_dades, id, 1, Capacitat) > 0;
             EnIngredientCacat?.Invoke(id, on, hiCap);
+            if (!hiCap || Ple) EnRebostPle?.Invoke();
             EnCanvi?.Invoke();
             return hiCap;
         }

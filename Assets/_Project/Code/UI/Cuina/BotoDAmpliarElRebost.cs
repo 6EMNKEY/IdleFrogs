@@ -48,19 +48,22 @@ namespace IdleFrogs.UI
             CompraAmbGemes.Pintar(_boto, CurrencyManager.Instancia != null && CurrencyManager.Instancia.doblersActuals >= preu);
         }
 
-        private void Ampliar()
+        private void Ampliar() => Comprar(Refrescar);
+
+        // També des de l'avís de rebost ple. Si no arriben les monedes, la resta amb gemes.
+        public static void Comprar(System.Action despres = null)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (g == null || g.RebostAlMaxim) { GestorDAudio.Sonar(So.Error); return; }
             double preu = g.PreuDAmpliarElRebost;
-            int despres = g.Capacitat + g.PlacesPerAmpliacio;
+            int places = g.Capacitat + g.PlacesPerAmpliacio;
             CompraAmbGemes.Intentar(preu, Textos.T("rebost.titol"),
-                enGemes => Textos.F("rebost.text", despres, enGemes),
+                enGemes => Textos.F("rebost.text", places, enGemes),
                 () =>
                 {
                     if (!g.AmpliarElRebost()) return;
                     GestorDAudio.Sonar(So.Recompensa);
-                    Refrescar();
+                    despres?.Invoke();
                 });
         }
     }

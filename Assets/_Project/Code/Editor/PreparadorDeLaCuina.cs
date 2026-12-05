@@ -178,7 +178,8 @@ namespace IdleFrogs.EditorTools
         private static void ValorsDEquilibri(CuinaConfigSO config)
         {
             config.controlInicial = 0f;
-            config.capacitatDelInventari = 50;
+            config.capacitatDelInventari = 25;
+            config.ingredientsFora = false;
             config.rebostPerNivell = 25;
             config.nivellsDelRebost = 20;
             config.segonsDIngressosPerAmpliar = 600;
@@ -268,6 +269,7 @@ namespace IdleFrogs.EditorTools
             Ventall(canvas);
             informe.Add("CanvasCuina: panell del pantà, cuina, comandes i el ventall dels clients");
             Guia();
+            canvas.gameObject.AddComponent<AvisDeRebostPle>();
             informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
 
             // El botó de comandes, al costat del de la botiga.
@@ -290,6 +292,20 @@ namespace IdleFrogs.EditorTools
                 Assignar(b, "textNombre", nombre);
                 Undo.RegisterCreatedObjectUndo(img.gameObject, "Botó de comandes");
                 informe.Add("HUD: botó de comandes al costat de la botiga");
+
+                // I l'inventari, a l'altre costat del de comandes.
+                Transform anticInv = botiga.transform.parent.Find("BotoInventari");
+                if (anticInv != null) Undo.DestroyObjectImmediate(anticInv.gameObject);
+                Image inv = Caixa("BotoInventari", ref_.parent, 0, 0, 0, 0, Pergami);
+                var ri = inv.rectTransform;
+                ri.anchorMin = ref_.anchorMin; ri.anchorMax = ref_.anchorMax; ri.pivot = ref_.pivot;
+                ri.sizeDelta = ref_.sizeDelta;
+                ri.anchoredPosition = r.anchoredPosition - new Vector2(ref_.sizeDelta.x * 1.15f, 0);
+                inv.gameObject.AddComponent<Button>();
+                inv.gameObject.AddComponent<BotoDInventari>();
+                Localitzat(Text("Text", ri, -0.1f, -0.4f, 1.1f, 0, "Inventory", 32, Color.black), "inventari.objectes");
+                Undo.RegisterCreatedObjectUndo(inv.gameObject, "Botó d'inventari");
+                informe.Add("HUD: botó d'inventari");
             }
 
             // Tocar el restaurant obre la cuina: el dibuix necessita un collider
@@ -785,27 +801,48 @@ namespace IdleFrogs.EditorTools
                 Transform vell = arrel.transform.Find("CanvasInventari");
                 if (vell != null) Object.DestroyImmediate(vell.gameObject);
                 Transform canvas = NouCanvas("CanvasInventari", 43, arrel.transform);
-                var (ombra, c) = Finestra("PanellDInventari", canvas, 0.2f, 0.06f, 0.8f, 0.94f);
-                TMP_Text titol = Text("TextTitol", c, 0.04f, 0.9f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
-                Button tancar = Creu(c, 0.88f, 0.9f, 0.98f, 0.99f);
-                RectTransform llista = Llista("Llista", c, 0.03f, 0.11f, 0.97f, 0.885f, new Vector2(500, 140));
+                var (ombra, c) = Finestra("PanellDInventari", canvas, 0.17f, 0.05f, 0.83f, 0.95f);
+                TMP_Text titol = Text("TextTitol", c, 0.04f, 0.905f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
+                Button tancar = Creu(c, 0.89f, 0.91f, 0.98f, 0.99f);
+
+                // Les pestanyes, en l'ordre de PanellDInventari.Pestanya.
+                (string nom, string clau)[] noms =
+                {
+                    ("Flies", "inventari.mosques"), ("Food", "inventari.plats"),
+                    ("Materials", "inventari.materials"), ("Items", "inventari.objectes"),
+                };
+                var pestanyes = new Object[noms.Length];
+                for (int i = 0; i < noms.Length; i++)
+                {
+                    float x0 = 0.03f + i * 0.24f;
+                    Image fons = Caixa($"Pestanya {noms[i].nom}", c, x0, 0.81f, x0 + 0.23f, 0.89f, Pergami);
+                    Button b = fons.gameObject.AddComponent<Button>();
+                    Localitzat(Text("Text", fons.transform, 0.04f, 0.06f, 0.96f, 0.94f, noms[i].nom, LletraSeccio, Color.black), noms[i].clau);
+                    pestanyes[i] = b;
+                }
+
+                RectTransform llista = Llista("Llista", c, 0.03f, 0.12f, 0.97f, 0.8f, new Vector2(560, 140));
                 CasellaDeCuina casella = CasellaHoritzontal(llista);
-                TMP_Text total = Text("TextTotal", c, 0.55f, 0.015f, 0.96f, 0.1f, "0/50", LletraSeccio, Color.black, TextAlignmentOptions.Right);
-                BotoDAmpliar(c, 0.04f, 0.015f, 0.52f, 0.1f);
                 TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", LletraSeccio, Vora);
-                Localitzat(buit, "inventari.buit");
+
+                // El peu del rebost: el botó d'ampliar i el total.
+                RectTransform peu = Buit("PeuDelRebost", c, 0f, 0f, 1f, 0.115f);
+                BotoDAmpliar(peu, 0.04f, 0.13f, 0.5f, 0.92f);
+                TMP_Text total = Text("TextTotal", peu, 0.55f, 0.13f, 0.96f, 0.92f, "0/25", LletraSeccio, Color.black, TextAlignmentOptions.Right);
 
                 var p = ombra.gameObject.AddComponent<PanellDInventari>();
                 Assignar(p, "arrel", ombra.gameObject);
                 Assignar(p, "botoTancar", tancar);
                 Assignar(p, "textTitol", titol);
+                AssignarLlista(p, "pestanyes", pestanyes);
                 Assignar(p, "contingut", llista);
                 Assignar(p, "plantilla", casella);
-                Assignar(p, "textTotal", total);
                 Assignar(p, "textBuit", buit);
+                Assignar(p, "peuDelRebost", peu.gameObject);
+                Assignar(p, "textTotal", total);
                 TancarAmbElFons(ombra, p.Tancar);
                 PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
-                informe.Add("UIGlobal: panell d'inventari (el botó del mapa l'obre)");
+                informe.Add("UIGlobal: inventari amb pestanyes (mosques, menjar, materials, objectes)");
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }
         }
