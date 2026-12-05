@@ -177,17 +177,16 @@ namespace IdleFrogs.EditorTools
         // L'equilibri que surt de simulador_cuina.py (5 des 2026).
         private static void ValorsDEquilibri(CuinaConfigSO config)
         {
-            config.controlInicial = 0f;
-            config.capacitatDelInventari = 25;
+            config.capacitatDelInventari = 100;
             config.ingredientsFora = false;
             config.rebostPerNivell = 25;
-            config.nivellsDelRebost = 20;
+            config.nivellsDelRebost = 0;
             config.segonsDIngressosPerAmpliar = 600;
             config.creixementDelPreuDelRebost = 1.5;
             config.segonsMinimsPerLinia = 240;
             config.segonsMaximsPerLinia = 900;
             config.segonsMaximsDeFacil = 300;
-            config.quantitatPerPantaFacil = 4;
+            config.quantitatPerPantaFacilPerTram = new[] { 2, 3, 4 };
             config.quantitatMaxima = 40;
             config.quantitatMaximaDificil = 5;
             config.quantitatMaximaDePlat = 3;
@@ -270,7 +269,6 @@ namespace IdleFrogs.EditorTools
             Ventall(canvas);
             informe.Add("CanvasCuina: panell del pantà, cuina, comandes i el ventall dels clients");
             Guia();
-            canvas.gameObject.AddComponent<AvisDeRebostPle>();
             informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
 
             // El botó de comandes, al costat del de la botiga.
@@ -380,67 +378,113 @@ namespace IdleFrogs.EditorTools
         // Mides de lletra (amb autoajust, és el màxim): grans perquè es llegeixin al mòbil.
         private const float LletraTitol = 64, LletraSeccio = 46, LletraText = 42, LletraBoto = 46, LletraPetita = 36;
 
+        // El panell d'un pantà: a l'esquerra les files (diners i les mosques), a
+        // la dreta les granotes; s'arrossega una granota a una fila.
         private static void PanellDelPanta(Transform canvas)
         {
-            var (ombra, c) = Finestra("PanellDelPanta", canvas, 0.22f, 0.07f, 0.78f, 0.93f);
-            TMP_Text titol = Text("TextTitol", c, 0.05f, 0.885f, 0.86f, 0.985f, "Pantà", LletraTitol, Color.black);
-            Button tancar = Creu(c, 0.88f, 0.89f, 0.98f, 0.99f);
+            var (ombra, c) = Finestra("PanellDelPanta", canvas, 0.1f, 0.05f, 0.9f, 0.95f);
+            TMP_Text titol = Text("TextTitol", c, 0.03f, 0.9f, 0.85f, 0.985f, "Pantà", LletraTitol, Color.black, TextAlignmentOptions.Left);
+            Button tancar = Creu(c, 0.93f, 0.915f, 0.99f, 0.995f);
 
-            Localitzat(Text("MesDiners", c, 0.04f, 0.79f, 0.49f, 0.875f, "More money", LletraPetita, Vora, TextAlignmentOptions.Left), "panta.mes_diners");
-            Localitzat(Text("MesIngredients", c, 0.51f, 0.79f, 0.96f, 0.875f, "More ingredients", LletraPetita, Vora, TextAlignmentOptions.Right), "panta.mes_ingredients");
-            Slider slider = Barra("Control", c, 0.05f, 0.705f, 0.95f, 0.785f);
-            Trams(slider);
-            TMP_Text diners = Text("TextDiners", c, 0.04f, 0.6f, 0.5f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Left);
-            TMP_Text ingr = Text("TextIngredients", c, 0.5f, 0.6f, 0.96f, 0.7f, "", LletraText, Color.black, TextAlignmentOptions.Right);
+            RectTransform files = Llista("Files", c, 0.02f, 0.1f, 0.7f, 0.89f);
+            FilaDeMosca fila = FilaDeMosca(files);
 
-            TMP_Text mosques = Text("TextMosques", c, 0.05f, 0.51f, 0.95f, 0.59f, "Flies to catch", LletraSeccio, Color.black);
-            RectTransform llista = Llista("Llista", c, 0.04f, 0.03f, 0.96f, 0.5f, new Vector2(220, 280));
-            BotoDIngredient plantilla = BotoDeMosca(llista);
+            Localitzat(Text("Granotes", c, 0.72f, 0.82f, 0.98f, 0.89f, "Frogs", LletraSeccio, Vora), "panta.granotes");
+            RectTransform columna = Buit("ColumnaDeGranotes", c, 0.72f, 0.1f, 0.98f, 0.81f);
+            var v = columna.gameObject.AddComponent<VerticalLayoutGroup>();
+            v.spacing = 10;
+            v.childControlWidth = true; v.childControlHeight = false;
+            v.childForceExpandWidth = true; v.childForceExpandHeight = false;
+            v.childAlignment = TextAnchor.UpperCenter;
+            FitxaDeGranota fitxa = FitxaDeGranota(columna);
+
+            Localitzat(Text("Ajuda", c, 0.03f, 0.015f, 0.97f, 0.09f, "", LletraPetita, Vora), "panta.ajuda");
+
+            // La granota que segueix el dit (a sobre de tot, sense raycast).
+            Image fantasma = Caixa("Fantasma", ombra.transform, 0.5f, 0.5f, 0.5f, 0.5f, Color.white);
+            fantasma.rectTransform.sizeDelta = new Vector2(150, 150);
+            fantasma.raycastTarget = false;
+            fantasma.preserveAspect = true;
 
             var p = ombra.gameObject.AddComponent<PanellDelPanta>();
             Assignar(p, "arrel", ombra.gameObject);
             Assignar(p, "textTitol", titol);
             Assignar(p, "botoTancar", tancar);
-            Assignar(p, "control", slider);
-            Assignar(p, "textDiners", diners);
-            Assignar(p, "textIngredients", ingr);
-            Assignar(p, "textMosques", mosques);
-            Assignar(p, "contingut", llista);
-            Assignar(p, "plantilla", plantilla);
+            Assignar(p, "contingut", files);
+            Assignar(p, "plantillaDeFila", fila);
+            Assignar(p, "columnaDeGranotes", columna);
+            Assignar(p, "plantillaDeGranota", fitxa);
+            Assignar(p, "fantasma", fantasma);
             TancarAmbElFons(ombra, p.Tancar);
         }
 
-        private static BotoDIngredient BotoDeMosca(Transform pare)
+        // Una fila: icona (la de la plantilla és la de diners: una moneda), nom,
+        // temps, el forat amb les granotes i la barra de la caça.
+        private static FilaDeMosca FilaDeMosca(Transform pare)
         {
-            Image fons = Caixa("BotoDIngredient", pare, 0, 0, 1, 1, Pergami);
-            Button b = fons.gameObject.AddComponent<Button>();
-            Image icona = Caixa("Icona", fons.transform, 0.14f, 0.45f, 0.86f, 0.97f, Color.white);
+            Image fons = Fila("FilaDeMosca", pare, 150);
+            Image icona = Caixa("Icona", fons.transform, 0.01f, 0.08f, 0.15f, 0.92f, new Color(1f, 0.8f, 0.2f));
+            icona.sprite = Rodona;
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            Image marca = Caixa("Marca", fons.transform, 0.72f, 0.79f, 0.98f, 0.98f, new Color(0.2f, 0.7f, 0.25f));
-            marca.raycastTarget = false;
-            Check(marca.transform);
-            TMP_Text nom = Text("TextNom", fons.transform, 0.03f, 0.28f, 0.97f, 0.45f, "", LletraPetita, Color.black);
-            // El temps de caça i, al mateix lloc, l'avís (bloquejada o rebost ple).
-            TMP_Text temps = Text("TextTemps", fons.transform, 0.03f, 0.12f, 0.97f, 0.28f, "1m", 34, Vora);
+            TMP_Text nom = Text("TextNom", fons.transform, 0.17f, 0.5f, 0.5f, 0.95f, "Diners", 40, Color.black, TextAlignmentOptions.Left);
+            TMP_Text temps = Text("TextTemps", fons.transform, 0.17f, 0.12f, 0.5f, 0.5f, "", 34, Vora, TextAlignmentOptions.Left);
             temps.fontStyle = FontStyles.Bold;
-            TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.03f, 0.12f, 0.97f, 0.28f, "", 30, Vermell);
-            // La barra de la caça: on va la granota que la porta més avançada.
-            Image barra = Caixa("Barra", fons.transform, 0.06f, 0.03f, 0.94f, 0.1f, new Color(0, 0, 0, 0.25f));
+
+            // El forat: on surten les granotes d'aquesta fila.
+            Image forat = Caixa("Forat", fons.transform, 0.52f, 0.12f, 0.99f, 0.88f, new Color(0, 0, 0, 0.12f));
+            forat.raycastTarget = false;
+            var h = forat.gameObject.AddComponent<HorizontalLayoutGroup>();
+            h.spacing = 6;
+            h.padding = new RectOffset(6, 6, 4, 4);
+            h.childControlWidth = false; h.childControlHeight = false;
+            h.childForceExpandWidth = false; h.childForceExpandHeight = false;
+            h.childAlignment = TextAnchor.MiddleLeft;
+            Image mini = Caixa("Granota", forat.transform, 0, 0, 0, 0, Color.white);
+            mini.rectTransform.sizeDelta = new Vector2(84, 84);
+            mini.preserveAspect = true;
+            Button bmini = mini.gameObject.AddComponent<Button>();
+            TMP_Text num = Text("Numero", mini.transform, 0.55f, -0.05f, 1.05f, 0.4f, "1", 26, Color.white);
+            num.fontStyle = FontStyles.Bold;
+            num.outlineWidth = 0.25f;
+            num.outlineColor = Color.black;
+
+            Image barra = Caixa("Barra", fons.transform, 0.17f, 0.02f, 0.5f, 0.1f, new Color(0, 0, 0, 0.25f));
             barra.raycastTarget = false;
             Image emplenat = Caixa("Progres", barra.transform, 0, 0, 0.5f, 1, BotoVerd);
             emplenat.raycastTarget = false;
-            var c = fons.gameObject.AddComponent<BotoDIngredient>();
-            Assignar(c, "textTemps", temps);
-            Assignar(c, "barra", barra.gameObject);
-            Assignar(c, "progres", emplenat.rectTransform);
-            Assignar(c, "boto", b);
-            Assignar(c, "icona", icona);
-            Assignar(c, "marca", marca.gameObject);
-            Assignar(c, "textNom", nom);
-            Assignar(c, "textBloqueig", bloqueig);
-            Assignar(c, "fons", fons);
-            return c;
+
+            var f = fons.gameObject.AddComponent<FilaDeMosca>();
+            Assignar(f, "fons", fons);
+            Assignar(f, "icona", icona);
+            Assignar(f, "textNom", nom);
+            Assignar(f, "textTemps", temps);
+            Assignar(f, "forat", forat.rectTransform);
+            Assignar(f, "plantillaDeMini", bmini);
+            Assignar(f, "barra", barra.gameObject);
+            Assignar(f, "progres", emplenat.rectTransform);
+            return f;
+        }
+
+        // Una granota de la columna: dibuix, número i a què es dedica.
+        private static FitxaDeGranota FitxaDeGranota(Transform pare)
+        {
+            Image fons = Caixa("FitxaDeGranota", pare, 0, 1, 1, 1, Pergami);
+            fons.rectTransform.pivot = new Vector2(0.5f, 1f);
+            fons.rectTransform.sizeDelta = new Vector2(0, 128);
+            fons.gameObject.AddComponent<Outline>().effectColor = Vora;
+            Image icona = Caixa("Icona", fons.transform, 0.03f, 0.06f, 0.36f, 0.94f, Color.white);
+            icona.preserveAspect = true;
+            icona.raycastTarget = false;
+            TMP_Text numero = Text("TextNumero", fons.transform, 0.38f, 0.52f, 0.97f, 0.96f, "1", 40, Color.black, TextAlignmentOptions.Left);
+            numero.fontStyle = FontStyles.Bold;
+            TMP_Text estat = Text("TextEstat", fons.transform, 0.38f, 0.06f, 0.97f, 0.52f, "", 30, Vora, TextAlignmentOptions.Left);
+            var g = fons.gameObject.AddComponent<FitxaDeGranota>();
+            Assignar(g, "fons", fons);
+            Assignar(g, "icona", icona);
+            Assignar(g, "textNumero", numero);
+            Assignar(g, "textEstat", estat);
+            return g;
         }
 
         private static void PanellDeCuina(Transform canvas)
@@ -466,8 +510,7 @@ namespace IdleFrogs.EditorTools
 
             // Rebost (a baix).
             Localitzat(Text("Rebost", c, 0.02f, 0.228f, 0.3f, 0.285f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.rebost");
-            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.6f, 0.285f, "0/50", LletraText, Color.black, TextAlignmentOptions.Right);
-            BotoDAmpliar(c, 0.62f, 0.226f, 0.98f, 0.287f);
+            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.98f, 0.285f, "0/100", LletraText, Color.black, TextAlignmentOptions.Right);
             RectTransform rebost = Llista("RebostLlista", c, 0.02f, 0.02f, 0.98f, 0.225f, new Vector2(140, 170));
             CasellaDeCuina casellaRebost = Casella(rebost, "CasellaRebost", false, true, 38);
 
@@ -565,13 +608,6 @@ namespace IdleFrogs.EditorTools
             v.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
             v.preserveAspect = true;
             v.raycastTarget = false;
-        }
-
-        // "+25 · 1,2K": amplia el rebost.
-        private static void BotoDAmpliar(Transform pare, float x0, float y0, float x1, float y1)
-        {
-            Button b = Boto("BotoAmpliarRebost", pare, x0, y0, x1, y1, BotoBlau, "+25", 36);
-            b.gameObject.AddComponent<BotoDAmpliarElRebost>();
         }
 
         private static Sprite Rodona => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
@@ -828,8 +864,7 @@ namespace IdleFrogs.EditorTools
 
                 // El peu del rebost: el botó d'ampliar i el total.
                 RectTransform peu = Buit("PeuDelRebost", c, 0f, 0f, 1f, 0.115f);
-                BotoDAmpliar(peu, 0.04f, 0.13f, 0.5f, 0.92f);
-                TMP_Text total = Text("TextTotal", peu, 0.55f, 0.13f, 0.96f, 0.92f, "0/25", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+                TMP_Text total = Text("TextTotal", peu, 0.3f, 0.13f, 0.96f, 0.92f, "0/100", LletraSeccio, Color.black, TextAlignmentOptions.Right);
 
                 var p = ombra.gameObject.AddComponent<PanellDInventari>();
                 Assignar(p, "arrel", ombra.gameObject);
@@ -861,40 +896,5 @@ namespace IdleFrogs.EditorTools
             return c;
         }
 
-        // Una marca a cada tram del control (0, 0,25, 0,5, 0,75, 1), sota la bola.
-        private static void Trams(Slider s)
-        {
-            s.minValue = 0;
-            s.maxValue = ModelDeCuina.TramsDelControl;
-            s.wholeNumbers = true;
-            s.value = ModelDeCuina.TramsDelControl / 2;
-            if (s.handleRect == null) return;
-            var zona = (RectTransform)s.handleRect.parent;
-            for (int i = 0; i <= ModelDeCuina.TramsDelControl; i++)
-            {
-                float x = i / (float)ModelDeCuina.TramsDelControl;
-                Image marca = Caixa($"Tram {i}", zona, x, -0.25f, x, 1.25f, Vora);
-                marca.rectTransform.sizeDelta = new Vector2(8, 0);
-                marca.raycastTarget = false;
-                marca.transform.SetAsFirstSibling();
-            }
-        }
-
-        private static Slider Barra(string nom, Transform pare, float x0, float y0, float x1, float y1)
-        {
-            GameObject go = DefaultControls.CreateSlider(new DefaultControls.Resources
-            {
-                standard = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd"),
-                background = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Background.psd"),
-                knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd"),
-            });
-            go.name = nom;
-            go.transform.SetParent(pare, false);
-            Ancorar((RectTransform)go.transform, x0, y0, x1, y1);
-            Slider s = go.GetComponent<Slider>();
-            s.minValue = 0; s.maxValue = 1; s.value = 0.5f;
-            if (s.handleRect != null) s.handleRect.sizeDelta = new Vector2(60, 20);
-            return s;
-        }
     }
 }

@@ -6,11 +6,12 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // El panell d'un pantà: el control de diners a ingredients (al màxim de
-    // diners, x2 i cap ingredient; al màxim d'ingredients, la meitat de temps
-    // per mosca i cap diner) i quines mosques caça: tantes com granotes té (si
-    // n'hi ha de permeses), cadascuna amb el seu temps; les dels pantans més
-    // endins es desbloquegen més tard.
+    // El panell d'un pantà: a l'esquerra, "Diners" i les mosques del
+    // territori (les que aquest pantà encara no pot caçar, fosques amb el
+    // pantà on es desbloquegen); a la dreta, les granotes (de la 1 a la 5; les
+    // que encara no té, grises amb el nivell). Arrossegues una granota a una
+    // fila, o la toques i després toques la fila: a "Diners" fa diners; a una
+    // mosca, la caça (una cada el seu temps) i no fa diners.
     public class PanellDelPanta : MonoBehaviour
     {
         public static PanellDelPanta Instancia { get; private set; }
@@ -19,51 +20,45 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textTitol;
         [SerializeField] private Button botoTancar;
 
-        [Header("Diners ↔ ingredients")]
-        [SerializeField] private Slider control;
-        [Tooltip("\"Diners x1,0\"")]
-        [SerializeField] private TMP_Text textDiners;
-        [Tooltip("\"Ingredients x1,0\"")]
-        [SerializeField] private TMP_Text textIngredients;
-
-        [Header("Mosques que caça")]
-        [Tooltip("\"Mosques que caça: 2/3 (1 per granota)\"")]
-        [SerializeField] private TMP_Text textMosques;
+        [Header("Files (diners i mosques)")]
         [SerializeField] private RectTransform contingut;
-        [Tooltip("El botó de mostra, apagat")]
-        [SerializeField] private BotoDIngredient plantilla;
+        [Tooltip("La fila de mostra, apagada. La seva icona és la de diners")]
+        [SerializeField] private FilaDeMosca plantillaDeFila;
+
+        [Header("Granotes")]
+        [SerializeField] private RectTransform columnaDeGranotes;
+        [SerializeField] private FitxaDeGranota plantillaDeGranota;
+        [Tooltip("La granota que segueix el dit mentre s'arrossega (sense raycast)")]
+        [SerializeField] private Image fantasma;
 
         private Panta _panta;
-        private readonly List<BotoDIngredient> _botons = new List<BotoDIngredient>();
+        private int _triada = -1;
+        private Sprite _iconaDeDiners;
+        private Color _colorDeLIconaDeDiners = Color.white;
+        private readonly List<FilaDeMosca> _files = new List<FilaDeMosca>();
+        private readonly List<FitxaDeGranota> _granotes = new List<FitxaDeGranota>();
+        private readonly List<int> _quines = new List<int>();
 
         public bool EstaObert => arrel != null && arrel.activeSelf;
         public Panta Panta => _panta;
         // Per a la guia: on són les peces.
-        public RectTransform Control => control != null ? (RectTransform)control.transform : null;
+        public RectTransform PrimeraGranota => _granotes.Count > 0 ? (RectTransform)_granotes[0].transform : null;
         public RectTransform Mosques => contingut != null ? (RectTransform)contingut.parent.parent : null;
         public RectTransform Tancament => botoTancar != null ? (RectTransform)botoTancar.transform : null;
-        public static event System.Action EnMoureElControl;
 
         private void Awake()
         {
             if (Instancia != null && Instancia != this) { Destroy(gameObject); return; }
             Instancia = this;
-            if (plantilla != null) plantilla.gameObject.SetActive(false);
-            if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
-            if (control != null)
+            if (plantillaDeFila != null)
             {
-                // Per trams: 0, 0,25, 0,5, 0,75 i 1.
-                control.minValue = 0; control.maxValue = ModelDeCuina.TramsDelControl;
-                control.wholeNumbers = true;
-                control.onValueChanged.AddListener(v =>
-                {
-                    if (_panta != null && GestorDeLaCuina.Instancia != null)
-                        GestorDeLaCuina.Instancia.CanviarControl(_panta.Index, v / ModelDeCuina.TramsDelControl);
-                    GestorDAudio.Sonar(So.Toc);
-                    EnMoureElControl?.Invoke();
-                    Refrescar();
-                });
+                Image ic = plantillaDeFila.transform.Find("Icona") != null ? plantillaDeFila.transform.Find("Icona").GetComponent<Image>() : null;
+                if (ic != null) { _iconaDeDiners = ic.sprite; _colorDeLIconaDeDiners = ic.color; }
+                plantillaDeFila.gameObject.SetActive(false);
             }
+            if (plantillaDeGranota != null) plantillaDeGranota.gameObject.SetActive(false);
+            if (fantasma != null) { fantasma.raycastTarget = false; fantasma.gameObject.SetActive(false); }
+            if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
             if (arrel != null) arrel.SetActive(false);
         }
 
@@ -78,12 +73,11 @@ namespace IdleFrogs.UI
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (panta == null || g == null) return;
             _panta = panta;
+            _triada = -1;
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             if (textTitol != null) textTitol.text = panta.NomVisible;
-            if (control != null)
-                control.SetValueWithoutNotify(Mathf.Round(ModelDeCuina.ArrodonirControl(g.Control(panta.Index).ingredients) * ModelDeCuina.TramsDelControl));
-            // Les barres de progrés avancen mentre és obert.
+            // Les barres avancen mentre és obert.
             g.EnCanvi -= Refrescar;
             g.EnCanvi += Refrescar;
             Refrescar();
@@ -93,6 +87,7 @@ namespace IdleFrogs.UI
         {
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
+            if (fantasma != null) fantasma.gameObject.SetActive(false);
             if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
             _panta = null;
         }
@@ -101,56 +96,136 @@ namespace IdleFrogs.UI
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (_panta == null || g == null) return;
-            List<IngredientSO> tots = g.DelTerritori();
-            while (_botons.Count < tots.Count)
+            List<IngredientSO> mosques = g.DelTerritori();
+            int files = mosques.Count + 1;
+            while (_files.Count < files)
             {
-                BotoDIngredient b = Instantiate(plantilla, contingut);
-                b.gameObject.SetActive(true);
-                b.EnTocar += Alternar;
-                _botons.Add(b);
+                FilaDeMosca f = Instantiate(plantillaDeFila, contingut);
+                f.gameObject.SetActive(true);
+                f.Inicialitzar(this);
+                _files.Add(f);
             }
-            int maxim = Maxim(g);
-            g.Retallar(_panta.Index, maxim);
-            ControlDePanta c = g.Control(_panta.Index);
+            int actives = _panta.GranotesActives;
             ReceptariDeCuina r = g.Receptari;
-            float s = c.ingredients;
-            for (int i = 0; i < _botons.Count; i++)
+
+            for (int i = 0; i < _files.Count; i++)
             {
-                bool hi = i < tots.Count;
-                _botons[i].gameObject.SetActive(hi);
-                if (!hi) continue;
-                IngredientSO ing = tots[i];
-                bool permes = ModelDeCuina.Permes(ing.Def, g.Territori, _panta.Index);
-                double base_ = r != null ? r.SegonsDeCaca(ing.id) : ing.segonsDeCaca;
-                // Amb el control a tot diners no se'n caça cap (-1: una X).
-                double segons = s > 0.001f ? base_ / (2 * s) : -1;
-                _botons[i].Omplir(ing, permes, c.seleccionats.Contains(ing.id), segons, _panta.ProgresDeLaMosca(ing.id), g.Ple);
+                FilaDeMosca f = _files[i];
+                f.gameObject.SetActive(i < files);
+                if (i >= files) continue;
+                string id = i == 0 ? string.Empty : mosques[i - 1].id;
+
+                // Les que de debò hi són: a diners, també les que tenien una mosca
+                // que aquest pantà ja no pot caçar.
+                _quines.Clear();
+                for (int k = 0; k < actives; k++)
+                    if ((_panta.MoscaDeLaGranota(k) ?? string.Empty) == id) _quines.Add(k);
+
+                if (i == 0)
+                {
+                    f.Omplir(string.Empty, Textos.T("panta.diners_fila"), Textos.F("panta.a_diners", _quines.Count, actives), true, -1);
+                    Image ic = f.transform.Find("Icona") != null ? f.transform.Find("Icona").GetComponent<Image>() : null;
+                    if (ic != null) { ic.sprite = _iconaDeDiners; ic.color = _colorDeLIconaDeDiners; }
+                }
+                else
+                {
+                    IngredientSO ing = mosques[i - 1];
+                    bool permes = ModelDeCuina.Permes(ing.Def, g.Territori, _panta.Index);
+                    double avanc = _panta.ProgresDeLaMosca(ing.id);
+                    string temps = !permes ? Textos.F("panta.des_del", ing.pantaMinim + 1)
+                        : avanc >= 1 && g.Ple ? Textos.T("panta.rebost_ple")
+                        : FormatadorDeNombres.TempsCurt(r != null ? r.SegonsDeCaca(ing.id) : ing.segonsDeCaca);
+                    f.Omplir(ing.id, ing.NomVisible, temps, permes, avanc);
+                }
+                f.Granotes(_quines, _panta, _triada);
             }
-            if (textMosques != null) textMosques.text = Textos.F("panta.mosques_n", c.seleccionats.Count, maxim);
-            RefrescarTextos();
+
+            // Les granotes, totes les del pantà (les que no té, bloquejades).
+            int n = _panta.NombreDeGranotes;
+            while (_granotes.Count < n)
+            {
+                FitxaDeGranota fg = Instantiate(plantillaDeGranota, columnaDeGranotes);
+                fg.gameObject.SetActive(true);
+                fg.Inicialitzar(this, _granotes.Count);
+                _granotes.Add(fg);
+            }
+            for (int k = 0; k < _granotes.Count; k++)
+            {
+                bool hi = k < n;
+                _granotes[k].gameObject.SetActive(hi);
+                if (!hi) continue;
+                bool bloquejada = k >= actives;
+                string estat;
+                if (bloquejada)
+                {
+                    int nivell = _panta.NivellDeLaGranota(k);
+                    estat = nivell > 0 ? Textos.F("panta.nivell_granota", nivell) : string.Empty;
+                }
+                else
+                {
+                    string id = _panta.MoscaDeLaGranota(k);
+                    estat = id != null ? IconesDeCuina.Nom(id) : Textos.T("panta.diners_fila");
+                }
+                _granotes[k].Omplir(_panta.DibuixDeLaGranota(k), estat, bloquejada, k == _triada);
+            }
         }
 
-        private int Maxim(GestorDeLaCuina g) => g.MaximDeMosques(_panta.Index, Mathf.Max(1, _panta.GranotesActives));
+        // ---------------------------------------------------------------
+        // Triar (tocar) i arrossegar
+        // ---------------------------------------------------------------
 
-        private void RefrescarTextos()
+        public void Triar(int k)
+        {
+            _triada = _triada == k ? -1 : k;
+            GestorDAudio.Sonar(So.Toc);
+            Refrescar();
+        }
+
+        // Una fila tocada: hi va la granota triada (si n'hi ha).
+        public void TocarFila(FilaDeMosca f)
+        {
+            if (_triada < 0) return;
+            Assignar(_triada, f);
+        }
+
+        public void Assignar(int k, FilaDeMosca f)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            CuinaConfigSO config = CuinaConfigSO.Actual;
-            if (_panta == null || g == null || config == null) return;
-            float s = g.Control(_panta.Index).ingredients;
-            // Respecte al mig: tot diners x2, tot ingredients x0.
-            if (textDiners != null) textDiners.text = Textos.F("panta.diners", FormatadorDeNombres.Factor(2 * (1 - s)));
-            if (textIngredients != null)
-                textIngredients.text = s <= 0.001f ? Textos.T("panta.sense_ingredients")
-                    : Textos.F("panta.ingredients", FormatadorDeNombres.Factor(2 * s));
+            if (_panta == null || g == null || f == null) return;
+            if (!f.Permes || k >= _panta.GranotesActives)
+            {
+                GestorDAudio.Sonar(So.Error);
+                return;
+            }
+            g.AssignarGranota(_panta.Index, k, f.Id);
+            GestorDAudio.Sonar(So.Toc);
+            _triada = -1;
+            Refrescar();
         }
 
-        private void Alternar(BotoDIngredient b)
+        public void ComencarArrossegar(FitxaDeGranota f, Vector2 pantalla)
         {
-            if (_panta == null || GestorDeLaCuina.Instancia == null || b.Ingredient == null) return;
-            bool fet = GestorDeLaCuina.Instancia.AlternarIngredient(_panta.Index, b.Ingredient.id, Maxim(GestorDeLaCuina.Instancia));
-            GestorDAudio.Sonar(fet ? So.Toc : So.Error);
-            Refrescar();
+            if (fantasma == null || _panta == null) return;
+            fantasma.sprite = _panta.DibuixDeLaGranota(f.Index);
+            fantasma.preserveAspect = true;
+            fantasma.gameObject.SetActive(true);
+            fantasma.transform.SetAsLastSibling();
+            MoureArrossegament(pantalla);
+        }
+
+        public void MoureArrossegament(Vector2 pantalla)
+        {
+            if (fantasma == null || !fantasma.gameObject.activeSelf) return;
+            var pare = (RectTransform)fantasma.transform.parent;
+            Canvas c = fantasma.canvas;
+            Camera cam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pantalla, cam, out Vector2 local))
+                fantasma.rectTransform.anchoredPosition = local;
+        }
+
+        public void AcabarArrossegament()
+        {
+            if (fantasma != null) fantasma.gameObject.SetActive(false);
         }
     }
 }

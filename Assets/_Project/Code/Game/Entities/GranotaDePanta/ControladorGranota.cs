@@ -202,7 +202,9 @@ namespace IdleFrogs.Game
             // Si la seva mosca ingredient ja és a punt, aquest viatge la caça.
             int k = _pantaPare.IndexDeGranota(this);
             bool portaIngredient = _pantaPare.IngredientLlest(k, out int especial);
-            bool nomesEspecial = especial >= 0 && _pantaPare.NomesIngredients;
+            // Una granota que caça una mosca ingredient no menja mosques normals:
+            // totes les seves llenguades hi van, i s'escapa fins que és a punt.
+            bool nomesEspecial = especial >= 0;
             yield return Recollir(Mathf.Max(0.02f, _pantaPare.TempsFinsPle), especial, portaIngredient, nomesEspecial);
 
             // 2. Moures cap a la capsa
@@ -213,8 +215,8 @@ namespace IdleFrogs.Game
             //    pantà pot haver pujat de nivell mentre la granota corria
             estatActual = EstatGranota.Buidant;
             yield return new WaitForSeconds(Mathf.Max(0.02f, _pantaPare.TempsBuidar));
-            // Els diners, segons el control del pantà (tot ingredients: res).
-            yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota * _pantaPare.FactorDeDiners);
+            // Els diners: només si aquesta granota no caça cap mosca ingredient.
+            yield return BuidarMosquesALaCapsa(_pantaPare.CapacitatPerGranota * _pantaPare.FactorDeDinersDeLaGranota(k));
             if (portaIngredient) _pantaPare.CobrarIngredient(k, transform.position);
             _pantaPare.AvancarIngredient(k, Time.time - _iniciDelViatge);
 

@@ -96,7 +96,8 @@ namespace IdleFrogs.Game
             if (Receptari == null) return false;
             DateTime ara = DateTime.UtcNow;
             bool canvi = ModelDeCuina.AvancarLaCua(_dades, Receptari, ara) > 0;
-            canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar);
+            int tram = GameManager.Instancia != null ? GameManager.Instancia.TramActual : 0;
+            canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar, tram);
             return canvi;
         }
 
@@ -160,74 +161,32 @@ namespace IdleFrogs.Game
             return l;
         }
 
+        // Un pantà nou: totes les granotes fent diners.
         public ControlDePanta Control(int panta)
         {
             ControlDePanta c = _dades.Control(panta);
             if (c != null) return c;
-            c = new ControlDePanta { panta = panta, ingredients = Config != null ? Config.controlInicial : 0.5f };
-            List<IngredientSO> permesos = Permesos(panta);
-            if (permesos.Count > 0) c.seleccionats.Add(permesos[0].id);
+            c = new ControlDePanta { panta = panta };
             _dades.pantans.Add(c);
             return c;
         }
 
-        public void CanviarControl(int panta, float ingredients)
-        {
-            Control(panta).ingredients = ModelDeCuina.ArrodonirControl(ingredients);
-            EnCanvi?.Invoke();
-        }
+        // (pantà, granota): una granota ha canviat de feina (per a la guia).
+        public event Action<int, int> EnAssignar;
 
-        // Les triades d'un pantà que encara pot caçar, per ordre i com a
-        // màxim 'maxim' (una per granota). Si no en queda cap, la primera permesa.
-        public List<string> Triades(int panta, int maxim)
+        // Posa la granota k d'un pantà a fer diners (id buit) o a caçar una mosca
+        // que aquell pantà pugui caçar.
+        public bool AssignarGranota(int panta, int k, string id)
         {
-            ControlDePanta c = Control(panta);
-            var l = new List<string>();
-            foreach (string id in c.seleccionats)
-            {
-                if (l.Count >= maxim) break;
-                IngredientSO i = Config != null ? Config.Ingredient(id) : null;
-                if (i != null && !l.Contains(id) && ModelDeCuina.Permes(i.Def, _territori, panta)) l.Add(id);
-            }
-            if (l.Count == 0 && maxim > 0)
-            {
-                List<IngredientSO> permesos = Permesos(panta);
-                if (permesos.Count > 0) l.Add(permesos[0].id);
-            }
-            return l;
-        }
-
-        // Quantes en pot triar un pantà amb aquestes granotes.
-        public int MaximDeMosques(int panta, int granotes) => ModelDeCuina.MaximDeMosques(granotes, Permesos(panta).Count);
-
-        // Deixa només les que es poden caçar (si n'hi havia de més, les últimes fora).
-        public void Retallar(int panta, int maxim)
-        {
-            ControlDePanta c = Control(panta);
-            List<string> bones = Triades(panta, maxim);
-            if (bones.Count == c.seleccionats.Count && bones.TrueForAll(c.seleccionats.Contains)) return;
-            c.seleccionats.Clear();
-            c.seleccionats.AddRange(bones);
-        }
-
-        // Activa o treu una mosca d'un pantà: n'ha de quedar com a mínim una i
-        // no n'hi pot haver més que granotes ('maxim'); si ja n'hi ha tantes,
-        // la nova ocupa el lloc de la més antiga.
-        public bool AlternarIngredient(int panta, string id, int maxim)
-        {
-            ControlDePanta c = Control(panta);
-            Retallar(panta, maxim);
-            if (c.seleccionats.Contains(id))
-            {
-                if (c.seleccionats.Count <= 1) return false;
-                c.seleccionats.Remove(id);
-            }
-            else
+            if (!string.IsNullOrEmpty(id))
             {
                 IngredientSO i = Config != null ? Config.Ingredient(id) : null;
                 if (i == null || !ModelDeCuina.Permes(i.Def, _territori, panta)) return false;
-                ModelDeCuina.Triar(c.seleccionats, id, maxim);
             }
+            ControlDePanta c = Control(panta);
+            if (ModelDeCuina.Assignacio(c, k) == (id ?? string.Empty)) return false;
+            ModelDeCuina.Assignar(c, k, id);
+            EnAssignar?.Invoke(panta, k);
             EnCanvi?.Invoke();
             return true;
         }

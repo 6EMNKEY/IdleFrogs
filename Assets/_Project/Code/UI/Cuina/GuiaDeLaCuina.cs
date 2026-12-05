@@ -77,21 +77,34 @@ namespace IdleFrogs.UI
                 GestorDAudio.Sonar(So.Toc);
                 if (_pas == Pas.Mosques) _pas = Pas.Tancar;
             });
-            PanellDelPanta.EnMoureElControl += Mogut;
+
         }
 
         private void Start()
         {
-            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnComandaServida += Servida;
+            if (GestorDeLaCuina.Instancia != null)
+            {
+                GestorDeLaCuina.Instancia.EnComandaServida += Servida;
+                GestorDeLaCuina.Instancia.EnAssignar += Assignada;
+            }
         }
 
         private void OnDestroy()
         {
-            PanellDelPanta.EnMoureElControl -= Mogut;
-            if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnComandaServida -= Servida;
+
+            if (GestorDeLaCuina.Instancia != null)
+            {
+                GestorDeLaCuina.Instancia.EnComandaServida -= Servida;
+                GestorDeLaCuina.Instancia.EnAssignar -= Assignada;
+            }
         }
 
-        private void Mogut() => _mogut = true;
+        // Una granota posada a caçar una mosca (no a diners).
+        private void Assignada(int panta, int k)
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g != null && !string.IsNullOrEmpty(ModelDeCuina.Assignacio(g.Control(panta), k))) _mogut = true;
+        }
         private void Servida(double diners, ComandaGuardada c) => _servida = true;
 
         private PanellDelPanta Panell => PanellDelPanta.Instancia;
@@ -173,7 +186,7 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Control:
                     Ensenyar(Textos.T("guia.cuina.control"), false);
-                    AlPanell(Panell.Control);
+                    AlPanell(Panell.PrimeraGranota);
                     break;
                 case Pas.Mosques:
                     Ensenyar(Textos.T("guia.cuina.mosques"), true);

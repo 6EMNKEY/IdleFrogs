@@ -34,16 +34,13 @@ namespace IdleFrogs.Game
         [Tooltip("El que fan de diners els pantans amb el control al mig, respecte al joc d'abans. " +
                  "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
         [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
-        [Tooltip("On comença el control d'un pantà nou: 0 = tot diners, 1 = tot ingredients. " +
-                 "A 0: qui no hi toca no perd res (simulador_cuina.py)")]
-        [Range(0f, 1f)] public float controlInicial = 0f;
 
         [Header("Rebost (per territori)")]
-        [Tooltip("Places al principi")]
-        [Min(1)] public int capacitatDelInventari = 25;
+        [Tooltip("Places del rebost. No s'amplia amb diners (nivellsDelRebost = 0): ha de ser un problema més endavant")]
+        [Min(1)] public int capacitatDelInventari = 100;
         [Tooltip("Places més per cada ampliació")]
         [Min(1)] public int rebostPerNivell = 25;
-        [Min(0)] public int nivellsDelRebost = 20;
+        [Min(0)] public int nivellsDelRebost = 0;
         [Tooltip("La primera ampliació costa tants segons d'ingressos (de referència)")]
         [Min(0)] public double segonsDIngressosPerAmpliar = 600;
         [Tooltip("Cada ampliació, tantes vegades més cara")]
@@ -64,8 +61,9 @@ namespace IdleFrogs.Game
         [Tooltip("Una mosca és fàcil si es caça en aquests segons o menys (al mig). " +
                  "De les fàcils se'n demanen moltes; de les difícils, poques")]
         [Min(1)] public double segonsMaximsDeFacil = 300;
-        [Tooltip("D'una fàcil, una línia en demana d'1 a això per cada pantà comprat que la pot caçar")]
-        [Min(1)] public int quantitatPerPantaFacil = 4;
+        [Tooltip("D'una fàcil, una línia en demana d'1 a això per cada pantà comprat que la pot caçar, " +
+                 "segons el tram on és el jugador (1r, 2n, 3r...; als trams següents, el darrer)")]
+        public int[] quantitatPerPantaFacilPerTram = { 2, 3, 4 };
         [Tooltip("D'una fàcil, mai més d'això en una línia")]
         [Range(1, 100)] public int quantitatMaxima = 40;
         [Tooltip("D'una difícil, d'1 a això, i no més que pantans que la poden caçar")]
@@ -153,7 +151,7 @@ namespace IdleFrogs.Game
                     segonsMinimsPerLinia = segonsMinimsPerLinia,
                     quantitatMaximaDePlat = quantitatMaximaDePlat,
                     segonsMaximsDeFacil = segonsMaximsDeFacil,
-                    quantitatPerPantaFacil = quantitatPerPantaFacil,
+                    quantitatPerPantaFacilPerTram = quantitatPerPantaFacilPerTram,
                     quantitatMaximaDificil = quantitatMaximaDificil,
                     cuaMaxima = cuaMaxima,
                     pantansPerClient = pantansPerClient,

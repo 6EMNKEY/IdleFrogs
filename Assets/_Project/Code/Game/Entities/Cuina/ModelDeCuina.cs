@@ -42,10 +42,11 @@ namespace IdleFrogs.Game
     {
         public double segonsPerIngredient = 40;     // si un ingredient no en diu
         // Quantes en demana una línia, segons quants pantans comprats poden
-        // caçar aquella mosca: de les fàcils (ràpides), fins a 4 per pantà; de
-        // les difícils, fins a 5 en total (i no més que pantans).
+        // caçar aquella mosca: de les fàcils (ràpides), fins a 2, 3 o 4 per
+        // pantà segons el tram on és el jugador (el darrer valor, als trams
+        // següents); de les difícils, fins a 5 en total (i no més que pantans).
         public double segonsMaximsDeFacil = 300;
-        public int quantitatPerPantaFacil = 4;
+        public int[] quantitatPerPantaFacilPerTram = { 2, 3, 4 };
         public int quantitatMaxima = 40;            // d'una fàcil, com a màxim
         public int quantitatMaximaDificil = 5;
         // Dels plats, per feina (segons d'una granota) entre aquests dos, fins a 3.
@@ -62,9 +63,9 @@ namespace IdleFrogs.Game
         public double segonsDeProduccioPerSegonDeFeina = 1.5;
         public double primaDePlat = 2;              // un plat paga més que els seus ingredients
         // El rebost: comença petit i s'amplia amb diners.
-        public int rebostInicial = 50;
+        public int rebostInicial = 100;
         public int rebostPerNivell = 25;
-        public int nivellsDelRebost = 20;
+        public int nivellsDelRebost = 0;            // 0: no s'amplia
         public double segonsDIngressosPerAmpliar = 600;   // la primera ampliació
         public double creixementDelPreuDelRebost = 1.5;
     }
@@ -157,7 +158,15 @@ namespace IdleFrogs.Game
         //   · fàcil (es caça en segonsMaximsDeFacil o menys): d'1 a 4 per pantà que en fa;
         //   · difícil: d'1 a 5, i no més que pantans que en fan;
         //   · plat: per feina, d'1 a 3.
-        public static int Quantitat(double tirada, ReceptariDeCuina r, string id, bool plat, int pantansQueEnFan)
+        // Les fàcils, per pantà que en fa al tram 'tram' (0 = el primer).
+        public static int QuantitatPerPantaFacil(ParametresDeCuina p, int tram)
+        {
+            int[] t = p.quantitatPerPantaFacilPerTram;
+            if (t == null || t.Length == 0) return 1;
+            return Math.Max(1, t[Math.Max(0, Math.Min(tram, t.Length - 1))]);
+        }
+
+        public static int Quantitat(double tirada, ReceptariDeCuina r, string id, bool plat, int pantansQueEnFan, int tram = 0)
         {
             tirada = Math.Max(0, Math.Min(0.999999, tirada));
             if (plat)
@@ -170,7 +179,7 @@ namespace IdleFrogs.Game
             int n = Math.Max(1, pantansQueEnFan);
             bool facil = r.SegonsDeCaca(id) <= r.p.segonsMaximsDeFacil;
             int maxim = facil
-                ? Math.Min(r.p.quantitatMaxima, r.p.quantitatPerPantaFacil * n)
+                ? Math.Min(r.p.quantitatMaxima, QuantitatPerPantaFacil(r.p, tram) * n)
                 : Math.Min(r.p.quantitatMaximaDificil, n);
             return 1 + (int)Math.Floor(tirada * Math.Max(1, maxim));
         }
@@ -214,7 +223,7 @@ namespace IdleFrogs.Game
         // capacitat: el rebost. Una comanda que no hi cap no es podria servir
         // mai: les línies més grans s'escurcen fins que hi cap.
         public static ComandaGuardada Generar(Random atzar, ReceptariDeCuina r, int territori, int comprats,
-                                              int capacitat = int.MaxValue)
+                                              int capacitat = int.MaxValue, int tram = 0)
         {
             var ingredients = new List<string>();
             foreach (DefIngredient i in r.ingredients) if (Desbloquejat(i, territori, comprats)) ingredients.Add(i.id);
@@ -235,7 +244,7 @@ namespace IdleFrogs.Game
                 if (!usats.Add(id)) continue;
                 int fan = 0;
                 if (!plat) foreach (DefIngredient i in r.ingredients) if (i.id == id) { fan = PantansQueEnFan(i, territori, comprats); break; }
-                c.linies.Add(new LiniaDeComanda { id = id, quantitat = Quantitat(atzar.NextDouble(), r, id, plat, fan) });
+                c.linies.Add(new LiniaDeComanda { id = id, quantitat = Quantitat(atzar.NextDouble(), r, id, plat, fan, tram) });
             }
 
             var pesos = new float[r.rangs.Count];
@@ -255,37 +264,36 @@ namespace IdleFrogs.Game
         }
 
         // ---------------------------------------------------------------
-        // La caça: cada granota del pantà caça una de les mosques triades
+        // La caça: cada granota fa diners o caça una mosca ingredient
         // ---------------------------------------------------------------
 
-        // El control va per trams: 0 (tot diners, x2), 0,25, 0,5, 0,75 i 1
-        // (tot ingredients, la meitat de temps).
-        public const int TramsDelControl = 4;
+        // A què es dedica la granota k: "" = diners.
+        public static string Assignacio(ControlDePanta c, int k) =>
+            c == null || c.granotes == null || k < 0 || k >= c.granotes.Count || c.granotes[k] == null ? string.Empty : c.granotes[k];
 
-        public static float ArrodonirControl(float v) =>
-            Math.Max(0f, Math.Min(1f, (float)Math.Round(v * TramsDelControl) / TramsDelControl));
-
-        // Activa una mosca més: si ja n'hi ha tantes com granotes, la més
-        // antiga deixa lloc a la nova (amb una granota, és canviar-la).
-        public static void Triar(List<string> triades, string id, int maxim)
+        // Posa la granota k a fer diners ("") o a caçar una mosca.
+        public static void Assignar(ControlDePanta c, int k, string id)
         {
-            if (triades == null || string.IsNullOrEmpty(id) || triades.Contains(id)) return;
-            while (triades.Count >= Math.Max(1, maxim)) triades.RemoveAt(0);
-            triades.Add(id);
+            if (c == null || k < 0) return;
+            c.granotes ??= new List<string>();
+            while (c.granotes.Count <= k) c.granotes.Add(string.Empty);
+            c.granotes[k] = id ?? string.Empty;
         }
 
-        // Quantes mosques ingredient pot triar un pantà: una per granota, i
-        // tantes com n'hi hagi de permeses (almenys una).
-        public static int MaximDeMosques(int granotes, int permeses) => Math.Max(1, Math.Min(granotes, permeses));
+        // Una partida d'abans (control i mosques triades): les granotes caçaven
+        // les triades per torns si el control no era a tot diners. Un sol cop.
+        public static void Migrar(ControlDePanta c, int granotes)
+        {
+            if (c == null || (c.granotes != null && c.granotes.Count > 0)) return;
+            c.granotes ??= new List<string>();
+            bool caçaven = c.ingredients > 0f && c.seleccionats != null && c.seleccionats.Count > 0;
+            for (int k = 0; k < granotes; k++)
+                c.granotes.Add(caçaven ? c.seleccionats[k % c.seleccionats.Count] : string.Empty);
+            c.ingredients = 0f;
+        }
 
-        // Quina de les triades caça la granota k: es reparteixen per ordre
-        // (amb menys triades que granotes, algunes en cacen la mateixa).
-        public static int MoscaDeLaGranota(int k, int triades) => triades <= 0 || k < 0 ? -1 : k % triades;
-
-        // Fracció de mosca per segon de feina: al mig, una cada segonsDeCaca;
-        // tot ingredients, el doble de ràpid; tot diners, res.
-        public static double Ritme(double segonsDeCaca, float control) =>
-            segonsDeCaca <= 0 ? 0 : Math.Max(0f, control) * 2 / segonsDeCaca;
+        // Fracció de mosca per segon d'una granota que la caça: una cada segonsDeCaca.
+        public static double Ritme(double segonsDeCaca) => segonsDeCaca <= 0 ? 0 : 1 / segonsDeCaca;
 
         private static void Preparar(ControlDePanta c, int k)
         {
@@ -462,8 +470,9 @@ namespace IdleFrogs.Game
 
         // Cada lloc de comanda: si és buit i ja toca, una de nova; si n'hi ha
         // de més (no hauria de passar) o en falten, s'ajusta. Torna si ha canviat res.
+        // tram: el del jugador al territori (el del darrer pantà comprat).
         public static bool OmplirComandes(DadesDeCuina d, ReceptariDeCuina r, int territori, int comprats,
-                                          DateTime ara, double segonsPerNova, Random atzar)
+                                          DateTime ara, double segonsPerNova, Random atzar, int tram = 0)
         {
             bool canvi = false;
             int volen = Simultanies(r.p, comprats);
@@ -481,7 +490,7 @@ namespace IdleFrogs.Game
             {
                 if (c == null || c.activa) continue;
                 if (c.properaUtc != 0 && DateTime.FromBinary(c.properaUtc) > ara) continue;
-                ComandaGuardada nova = Generar(atzar, r, territori, comprats, Capacitat(r.p, d.nivellDelRebost));
+                ComandaGuardada nova = Generar(atzar, r, territori, comprats, Capacitat(r.p, d.nivellDelRebost), tram);
                 if (nova == null) continue;
                 c.activa = true;
                 c.numero = ++d.numeroDeComanda;

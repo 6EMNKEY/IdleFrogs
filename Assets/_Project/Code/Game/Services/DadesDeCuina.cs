@@ -36,8 +36,12 @@ namespace IdleFrogs.Game
     public class ControlDePanta
     {
         public int panta;
-        // 0 = tot diners (x2), 1 = tot ingredients (la meitat de temps, cap diner).
-        public float ingredients = 0.5f;
+        // A què es dedica cada granota (índex del nenúfar): "" = diners; si
+        // no, la mosca ingredient que caça (i aquella granota no fa diners).
+        public List<string> granotes = new List<string>();
+        // D'abans de les granotes (el control i les mosques triades): només
+        // per passar les partides velles a 'granotes' (ModelDeCuina.Migrar).
+        public float ingredients;
         public List<string> seleccionats = new List<string>();
         // Per granota (índex del nenúfar): la mosca que està caçant, on va
         // (0 a 1) i, en desar, el ritme amb què continua fora (0 sense encarregat).
@@ -104,6 +108,7 @@ namespace IdleFrogs.Game
             {
                 if (c == null) continue;
                 c.seleccionats ??= new List<string>();
+                c.granotes ??= new List<string>();
                 c.progresDe ??= new List<string>();
                 c.progres ??= new List<float>();
                 c.ritmesFora ??= new List<float>();

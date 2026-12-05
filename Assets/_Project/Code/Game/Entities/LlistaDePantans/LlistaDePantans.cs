@@ -136,6 +136,15 @@ namespace IdleFrogs.Game
             }
         }
 
+        // En quin tram és un pantà (0 = el primer, abans de la primera barrera).
+        public int TramDelPanta(int index)
+        {
+            int tram = 0;
+            for (int n = 0; n < QuantitatDeBarreres; n++)
+                if (TramsDePantans.UltimDelTram(pantansPerTram, n) < index) tram++;
+            return tram;
+        }
+
         // Si la llista d'hores és més curta, la barrera es queda amb el seu temps.
         private double SegonsDeLaBarrera(int n) =>
             horesDeCadaBarrera != null && n < horesDeCadaBarrera.Length ? horesDeCadaBarrera[n] * 3600.0 : -1;

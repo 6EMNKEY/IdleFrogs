@@ -262,37 +262,56 @@ namespace IdleFrogs.Game
         // recompensa de les comandes no ha de baixar perquè caces ingredients.
         public static bool MesurantSenseControl;
 
-        private ControlDePanta Control =>
-            Funcionalitats.Comandes && GestorDeLaCuina.Instancia != null ? GestorDeLaCuina.Instancia.Control(_index) : null;
+        // El de la cuina (la partida d'abans, passada a granotes el primer cop).
+        private ControlDePanta Control
+        {
+            get
+            {
+                if (!Funcionalitats.Comandes || GestorDeLaCuina.Instancia == null) return null;
+                ControlDePanta c = GestorDeLaCuina.Instancia.Control(_index);
+                ModelDeCuina.Migrar(c, slotsGranotes != null ? slotsGranotes.Length : 0);
+                return c;
+            }
+        }
 
-        // El que multiplica els diners de les granotes: amb el control al mig,
-        // el factor de la config; tot diners, el doble; tot ingredients, res.
+        // El que fa de diners una granota a tot diners, respecte al joc d'abans.
+        private static double FactorPle =>
+            Funcionalitats.Comandes && CuinaConfigSO.Actual != null ? CuinaConfigSO.Actual.factorDeDinersAlMig * 2 : 1;
+
+        // La granota k fa diners si no caça cap mosca.
+        public double FactorDeDinersDeLaGranota(int k) =>
+            MesurantSenseControl || MoscaDeLaGranota(k) == null ? FactorPle : 0;
+
+        // Tot el pantà (per a les xifres): la part de granotes que fan diners.
         public double FactorDeDiners
         {
             get
             {
-                CuinaConfigSO config = CuinaConfigSO.Actual;
-                if (!Funcionalitats.Comandes || config == null) return 1;
-                double alMig = config.factorDeDinersAlMig;
-                if (MesurantSenseControl || !PotCacarIngredients) return alMig * 2;
-                ControlDePanta c = Control;
-                float ingredients = c != null ? c.ingredients : config.controlInicial;
-                return alMig * 2 * (1 - ingredients);
+                if (!Funcionalitats.Comandes || CuinaConfigSO.Actual == null) return 1;
+                if (MesurantSenseControl) return FactorPle;
+                int n = Mathf.Max(1, GranotesActives), diners = 0;
+                for (int k = 0; k < n; k++) if (MoscaDeLaGranota(k) == null) diners++;
+                return FactorPle * diners / n;
             }
         }
 
         // ---------------------------------------------------------------
-        // Les mosques ingredient: cada granota en caça una de les triades
+        // Les mosques ingredient: cada granota fa diners o en caça una
         // ---------------------------------------------------------------
 
-        // Les que caça ara (en ordre, com a màxim una per granota). Buida amb
-        // el control a tot diners o sense cuina.
+        // A què es dedica la granota k ("" = diners), encara que ara no la pugui caçar.
+        public string Assignacio(int k) => ModelDeCuina.Assignacio(Control, k);
+
+        // Les mosques que es cacen ara (diferents, per ordre de granota): volen a l'eixam.
         public List<string> MosquesTriades()
         {
-            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            ControlDePanta c = Control;
-            if (g == null || c == null || c.ingredients <= 0f || !PotCacarIngredients) return new List<string>();
-            return g.Triades(_index, g.MaximDeMosques(_index, Mathf.Max(1, GranotesActives)));
+            var l = new List<string>();
+            for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
+            {
+                string id = MoscaDeLaGranota(k);
+                if (id != null && !l.Contains(id)) l.Add(id);
+            }
+            return l;
         }
 
         // Si aquest pantà pot caçar alguna mosca ingredient. El primer del
@@ -306,38 +325,56 @@ namespace IdleFrogs.Game
             }
         }
 
-        // Control a tot ingredients (cap diner): les granotes ja no mengen
-        // mosques normals; les llengües van a la seva mosca ingredient, que
-        // s'escapa fins que la tenen a punt.
-        public bool NomesIngredients
-        {
-            get
-            {
-                ControlDePanta c = Control;
-                return c != null && c.ingredients >= 0.999f && PotCacarIngredients;
-            }
-        }
-
-        // La mosca de la granota k (índex del nenúfar) i quina de les triades és.
+        // La mosca de la granota k (null: fa diners, o la seva ja no es pot
+        // caçar aquí) i quina és d'entre les de l'eixam.
         public string MoscaDeLaGranota(int k) => MoscaDeLaGranota(k, out _);
 
         public string MoscaDeLaGranota(int k, out int triada)
         {
-            List<string> l = MosquesTriades();
-            triada = ModelDeCuina.MoscaDeLaGranota(k, l.Count);
-            return triada >= 0 ? l[triada] : null;
+            triada = -1;
+            if (k < 0 || k >= GranotesActives || !PotCacarIngredients) return null;
+            string id = ModelDeCuina.Assignacio(Control, k);
+            if (string.IsNullOrEmpty(id)) return null;
+            IngredientSO ing = CuinaConfigSO.Actual != null ? CuinaConfigSO.Actual.Ingredient(id) : null;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (ing == null || g == null || !ModelDeCuina.Permes(ing.Def, g.Territori, _index)) return null;
+            // Quina de les de l'eixam: l'ordre de la primera granota que la caça.
+            var vistes = new List<string>();
+            for (int j = 0; j <= k; j++)
+            {
+                string a = ModelDeCuina.Assignacio(Control, j);
+                if (!string.IsNullOrEmpty(a) && !vistes.Contains(a)) vistes.Add(a);
+            }
+            triada = vistes.IndexOf(id);
+            return id;
+        }
+
+        // El dibuix de la granota k (per al panell) i a quin nivell arriba.
+        public Sprite DibuixDeLaGranota(int k)
+        {
+            if (slotsGranotes == null || k < 0 || k >= slotsGranotes.Length || slotsGranotes[k] == null) return null;
+            SpriteRenderer sr = slotsGranotes[k].GetComponent<SpriteRenderer>();
+            return sr != null ? sr.sprite : null;
+        }
+
+        public int NombreDeGranotes => slotsGranotes != null ? slotsGranotes.Length : 0;
+
+        public int NivellDeLaGranota(int k)
+        {
+            if (k < config.granotesInicials) return 1;
+            int i = k - config.granotesInicials;
+            return config.nivellsDeGranotaExtra != null && i < config.nivellsDeGranotaExtra.Length ? config.nivellsDeGranotaExtra[i] : -1;
         }
 
         public int IndexDeGranota(ControladorGranota granota) => System.Array.IndexOf(slotsGranotes, granota);
 
-        // Fracció de la mosca de la granota k per segon de feina.
+        // Fracció de la mosca de la granota k per segon de feina: una cada el seu temps.
         public double RitmeDeLaGranota(int k)
         {
-            ControlDePanta c = Control;
             ReceptariDeCuina r = GestorDeLaCuina.Instancia != null ? GestorDeLaCuina.Instancia.Receptari : null;
             string id = MoscaDeLaGranota(k);
-            if (c == null || r == null || id == null) return 0;
-            return ModelDeCuina.Ritme(r.SegonsDeCaca(id), c.ingredients);
+            if (r == null || id == null) return 0;
+            return ModelDeCuina.Ritme(r.SegonsDeCaca(id));
         }
 
         // La granota k ja la té a punt (i hi ha lloc a l'inventari): en aquest

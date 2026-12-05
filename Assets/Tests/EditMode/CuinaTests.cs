@@ -98,8 +98,8 @@ namespace IdleFrogs.Tests.EditMode
             {
                 ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 0, 1);
                 Assert.IsNotNull(c);
-                // Un sol pantà que la caça: d'1 a 4.
-                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 4));
+                // Un sol pantà que la caça, primer tram: d'1 a 2.
+                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 2));
                 Assert.Greater(c.segonsDeRecompensa, 0);
             }
             Assert.IsNull(ModelDeCuina.Generar(atzar, _r, 0, 0));
@@ -129,9 +129,12 @@ namespace IdleFrogs.Tests.EditMode
             Assert.AreEqual(2 * 60 + 7200 + 6, ModelDeCuina.SegonsDeFeina(r, "plat"));
             // Les lentes, poques per línia; les ràpides, fins al màxim.
             // Fàcil: d'1 a 4 per pantà que en fa. Difícil: d'1 a 5, no més que pantans. Plat: d'1 a 3.
+            // Fàcil: d'1 a 2, 3 o 4 per pantà que en fa, segons el tram (i 4 als següents).
             Assert.AreEqual(1, ModelDeCuina.Quantitat(0, r, "blava", false, 1));
-            Assert.AreEqual(4, ModelDeCuina.Quantitat(1, r, "blava", false, 1));
-            Assert.AreEqual(12, ModelDeCuina.Quantitat(1, r, "blava", false, 3));
+            Assert.AreEqual(2, ModelDeCuina.Quantitat(1, r, "blava", false, 1, 0));
+            Assert.AreEqual(9, ModelDeCuina.Quantitat(1, r, "blava", false, 3, 1));
+            Assert.AreEqual(12, ModelDeCuina.Quantitat(1, r, "blava", false, 3, 2));
+            Assert.AreEqual(12, ModelDeCuina.Quantitat(1, r, "blava", false, 3, 5));
             Assert.AreEqual(1, ModelDeCuina.Quantitat(1, r, "grill", false, 1));
             Assert.AreEqual(3, ModelDeCuina.Quantitat(1, r, "grill", false, 3));
             Assert.AreEqual(5, ModelDeCuina.Quantitat(1, r, "grill", false, 9));
@@ -160,62 +163,47 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
-        public void ElRebostCreixAmbCadaAmpliacioIFinsAlMaxim()
+        public void ElRebostEsDe100INoSAmplia()
         {
             var p = new ParametresDeCuina();
-            Assert.AreEqual(50, ModelDeCuina.Capacitat(p, 0));
-            Assert.AreEqual(100, ModelDeCuina.Capacitat(p, 2));
-            Assert.AreEqual(50 + 25 * 20, ModelDeCuina.Capacitat(p, 99));
-            // 10 min d'ingressos, x1,5 cada nivell; al màxim, -1.
-            Assert.AreEqual(10 * 600, ModelDeCuina.PreuDAmpliar(p, 0, 10), 1e-9);
+            Assert.AreEqual(100, ModelDeCuina.Capacitat(p, 0));
+            Assert.AreEqual(100, ModelDeCuina.Capacitat(p, 5), "sense ampliacions");
+            Assert.AreEqual(-1, ModelDeCuina.PreuDAmpliar(p, 0, 10));
+            // Si algun dia es vol ampliar, la fórmula hi és.
+            p.nivellsDelRebost = 20;
+            Assert.AreEqual(150, ModelDeCuina.Capacitat(p, 2));
             Assert.AreEqual(10 * 600 * 1.5, ModelDeCuina.PreuDAmpliar(p, 1, 10), 1e-9);
-            Assert.AreEqual(-1, ModelDeCuina.PreuDAmpliar(p, 20, 10));
         }
 
         [Test]
-        public void UnaMoscaPerGranotaIEsReparteixen()
+        public void CadaGranotaFaDinersOCacaLaSevaMosca()
         {
-            Assert.AreEqual(3, ModelDeCuina.MaximDeMosques(3, 5));
-            Assert.AreEqual(2, ModelDeCuina.MaximDeMosques(6, 2), "no més que les permeses");
-            Assert.AreEqual(1, ModelDeCuina.MaximDeMosques(0, 0));
-            Assert.AreEqual(0, ModelDeCuina.MoscaDeLaGranota(0, 2));
-            Assert.AreEqual(1, ModelDeCuina.MoscaDeLaGranota(1, 2));
-            Assert.AreEqual(0, ModelDeCuina.MoscaDeLaGranota(2, 2));
-            Assert.AreEqual(-1, ModelDeCuina.MoscaDeLaGranota(0, 0));
+            var c = new ControlDePanta();
+            Assert.AreEqual("", ModelDeCuina.Assignacio(c, 0), "de bon principi, diners");
+            ModelDeCuina.Assignar(c, 2, "blava");
+            Assert.AreEqual("blava", ModelDeCuina.Assignacio(c, 2));
+            Assert.AreEqual("", ModelDeCuina.Assignacio(c, 1));
+            ModelDeCuina.Assignar(c, 2, "");
+            Assert.AreEqual("", ModelDeCuina.Assignacio(c, 2));
+            // Una mosca cada el seu temps.
+            Assert.AreEqual(1.0 / 60, ModelDeCuina.Ritme(60), 1e-12);
+            Assert.AreEqual(0, ModelDeCuina.Ritme(0));
         }
 
         [Test]
-        public void ElControlDuplicaOAturaLaCaca()
+        public void LesPartidesVellesPassenAGranotes()
         {
-            Assert.AreEqual(1.0 / 60, ModelDeCuina.Ritme(60, 0.5f), 1e-12);
-            Assert.AreEqual(2.0 / 60, ModelDeCuina.Ritme(60, 1f), 1e-12, "tot ingredients: la meitat de temps");
-            Assert.AreEqual(0, ModelDeCuina.Ritme(60, 0f));
-        }
+            // Control cap als ingredients, dues triades i tres granotes: per torns.
+            var c = new ControlDePanta { ingredients = 0.75f, seleccionats = { "blava", "vermella" } };
+            ModelDeCuina.Migrar(c, 3);
+            CollectionAssert.AreEqual(new[] { "blava", "vermella", "blava" }, c.granotes);
+            ModelDeCuina.Migrar(c, 3);
+            Assert.AreEqual(3, c.granotes.Count, "un sol cop");
 
-        [Test]
-        public void AmbTotesLesGranotesOcupadesLaNovaSubstitueixLaMesAntiga()
-        {
-            var una = new List<string> { "blava" };
-            ModelDeCuina.Triar(una, "vermella", 1);
-            CollectionAssert.AreEqual(new[] { "vermella" }, una, "amb una granota, canviar-la");
-
-            var dues = new List<string> { "blava", "verda" };
-            ModelDeCuina.Triar(dues, "vermella", 2);
-            CollectionAssert.AreEqual(new[] { "verda", "vermella" }, dues);
-
-            var lloc = new List<string> { "blava" };
-            ModelDeCuina.Triar(lloc, "vermella", 3);
-            CollectionAssert.AreEqual(new[] { "blava", "vermella" }, lloc, "si hi cap, s'afegeix");
-        }
-
-        [Test]
-        public void ElControlVaPerTrams()
-        {
-            Assert.AreEqual(0f, ModelDeCuina.ArrodonirControl(0.1f));
-            Assert.AreEqual(0.25f, ModelDeCuina.ArrodonirControl(0.2f));
-            Assert.AreEqual(0.5f, ModelDeCuina.ArrodonirControl(0.5f));
-            Assert.AreEqual(0.75f, ModelDeCuina.ArrodonirControl(0.8f));
-            Assert.AreEqual(1f, ModelDeCuina.ArrodonirControl(1.3f));
+            // Control a tot diners: totes a diners.
+            var d = new ControlDePanta { ingredients = 0f, seleccionats = { "blava" } };
+            ModelDeCuina.Migrar(d, 2);
+            CollectionAssert.AreEqual(new[] { "", "" }, d.granotes);
         }
 
         [Test]

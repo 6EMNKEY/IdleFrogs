@@ -337,6 +337,18 @@ namespace IdleFrogs.Game
         // recompenses de les comandes (una mosca costa la feina d'una granota).
         public double IngresDUnaGranota() => IngresDeReferencia() / System.Math.Max(1, GranotesDelTerritori);
 
+        // El tram on és el jugador al territori: el del darrer pantà comprat.
+        public int TramActual
+        {
+            get
+            {
+                if (Llista == null) return 0;
+                int darrer = -1;
+                for (int i = 0; i < Llista.Quantitat; i++) if (Llista.Obtenir(i) != null && Llista.Obtenir(i).EstaComprat) darrer = i;
+                return darrer < 0 ? 0 : Llista.TramDelPanta(darrer);
+            }
+        }
+
         // Els pantans comprats del territori on ets.
         public int PantansComprats
         {
