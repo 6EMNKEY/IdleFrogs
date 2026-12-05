@@ -14,6 +14,8 @@ namespace IdleFrogs.UI
             {
                 case TipusDeRecompensa.Gemes:
                     return Textos.F("rec.gemes", FormatadorDeNombres.Doblers(r.quantitat), Icones.Gema);
+                case TipusDeRecompensa.Doblers:
+                    return Textos.F("rec.gemes", FormatadorDeNombres.Doblers(r.quantitat), Icones.Moneda);
                 case TipusDeRecompensa.TempsDIngressos:
                     return Textos.F("rec.ingressos", FormatadorDeNombres.TempsCurt(r.quantitat * 60));
                 case TipusDeRecompensa.Multiplicador:

@@ -14,7 +14,8 @@ namespace IdleFrogs.Game
         PaseMensual,        // quantitat = gemes cada dia durant 'dies'
         TicketComu,         // quantitat = tickets comuns de l'arena (D–A)
         TicketPremium,      // quantitat = tickets prèmium de l'arena (D–SSS)
-        PuntsDeRecerca      // quantitat = punts del color de 'paisDelsPunts'
+        PuntsDeRecerca,     // quantitat = punts del color de 'paisDelsPunts'
+        Doblers             // quantitat = monedes, fixes (la primera recompensa diària, a la guia)
     }
 
     public enum EfectePermanent { X2Ingressos, SenseAnuncis, OfflineX2 }

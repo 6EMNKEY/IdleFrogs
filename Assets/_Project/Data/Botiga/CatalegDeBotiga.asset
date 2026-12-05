@@ -41,8 +41,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 24e325af11651842ca38c799f3530c30, type: 2}
   mesInicial:
   - recompenses:
-    - tipus: 0
-      quantitat: 2
+    - tipus: 10
+      quantitat: 400
       multiplicador: 2
       minuts: 240
       minutsMaxims: 0

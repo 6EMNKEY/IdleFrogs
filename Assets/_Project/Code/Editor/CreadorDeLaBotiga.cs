@@ -130,7 +130,8 @@ namespace IdleFrogs.EditorTools
             Recompensa CofreGran() => Cofre(0, 75, 22, 3);
             cataleg.mesInicial = new List<DiaDelCalendari>
             {
-                D(Gemes(2)), D(Ingressos(30)), D(Mult(2, 120)), D(Gemes(5)), D(Ingressos(60)), D(Mult(5, 20)), D(CofreGran()),
+                // El primer dia (el de la guia): 400 monedes fixes.
+                D(new Recompensa { tipus = TipusDeRecompensa.Doblers, quantitat = 400, pes = 1 }), D(Ingressos(30)), D(Mult(2, 120)), D(Gemes(5)), D(Ingressos(60)), D(Mult(5, 20)), D(CofreGran()),
                 D(Gemes(4)), D(Ingressos(120)), D(Mult(2, 240)), D(Gemes(8)), D(Ingressos(120)), D(Mult(5, 20)), D(Encarregat(Raresa.Epic)),
                 D(Gemes(6)), D(Ingressos(240)), D(Mult(2, 240)), D(Gemes(12)), D(Ingressos(240)), D(Mult(1000, 1)), D(Gemes(50)),
                 D(Gemes(10)), D(Ingressos(360)), D(Mult(2, 480)), D(Gemes(15)), D(Ingressos(480)), D(CofreGran()), D(Mult(1000, 1)), D(Ingressos(240)),

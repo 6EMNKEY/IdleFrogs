@@ -346,6 +346,8 @@ namespace IdleFrogs.UI
                 {
                     if (r.tipus == TipusDeRecompensa.Gemes)
                         efecte.LlancarDesDe(TipusDeMoneda.Gemes, origen, r.quantitat * (primeraDoble ? 2 : 1));
+                    else if (r.tipus == TipusDeRecompensa.Doblers)
+                        efecte.LlancarDesDe(TipusDeMoneda.Doblers, origen, r.quantitat * (primeraDoble ? 2 : 1));
                     else if (r.tipus == TipusDeRecompensa.TempsDIngressos && GestorDeBotiga.Instancia != null)
                         efecte.LlancarDesDe(TipusDeMoneda.Doblers, origen,
                             GestorDeBotiga.Instancia.DoblersDeTemps(r.quantitat * 60 * (primeraDoble ? 2 : 1)));

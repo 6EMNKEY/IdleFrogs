@@ -273,6 +273,11 @@ namespace IdleFrogs.Game
                         CurrencyManager.Instancia.AfegirDoblers(DoblersDeTemps(r.quantitat * 60 * f));
                     break;
 
+                case TipusDeRecompensa.Doblers:
+                    if (CurrencyManager.Instancia != null)
+                        CurrencyManager.Instancia.AfegirDoblers(r.quantitat * f);
+                    break;
+
                 case TipusDeRecompensa.Multiplicador:
                     double minuts = r.minuts * f + (deVideo ? Recerca.Suma(TipusDEfecteDeRecerca.AnunciPotenciador) : 0);
                     _multiplicadors.Afegir(r.multiplicador, minuts * 60, r.minutsMaxims * 60);
