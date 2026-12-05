@@ -34,6 +34,22 @@ MonoBehaviour:
   - {fileID: 11400000, guid: be33c486d8814ac62a2b0c86fb535b20, type: 2}
   segonsPerIngredient: 40
   factorDeDinersAlMig: 0.4
+  nivellDelTrenPerLesComandes: 10
+  doblersPerLesComandes: 15000
+  comandesDeLaGuia:
+  - id: ing_blat
+    quantitat: 1
+    doblers: 0
+  - id: ing_blat
+    quantitat: 2
+    doblers: 0
+  - id: ing_blat
+    quantitat: 2
+    doblers: 0
+  - id: plat_pa
+    quantitat: 1
+    doblers: 80000000
+  preuDelRestaurant: 100000000
   granotesSempreADiners: 1
   capacitatDelInventari: 100
   rebostPerNivell: 25
