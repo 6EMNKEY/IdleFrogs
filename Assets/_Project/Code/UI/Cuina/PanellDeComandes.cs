@@ -75,7 +75,7 @@ namespace IdleFrogs.UI
         // seleccionada: la que es mostra al detall (-1: la primera que hi hagi).
         public void Obrir(int seleccionada = -1)
         {
-            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.Desbloquejada) return;
+            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.ComandesObertes) return;
             if (VentallDeComanda.Instancia != null) VentallDeComanda.Instancia.Tancar();
             _seleccionada = seleccionada;
             GestorDAudio.Sonar(So.Obrir);

@@ -30,6 +30,7 @@ namespace IdleFrogs.Game
         public double segonsDeRecompensa;      // segons de producció que paga (amb el rang)
         public long properaUtc;                // si no és activa: quan arriba la següent
         public long numero;                    // únic al territori: el client que la porta
+        public int guiada;                     // 0 = normal; si no, la comanda fixa n (1, 2...) de la guia
     }
 
     [Serializable]
@@ -58,6 +59,9 @@ namespace IdleFrogs.Game
         public long iniciDeLaCuaUtc;
         public long numeroDeComanda;           // l'últim número donat
         public int nivellDelRebost;            // ampliacions comprades
+        public bool comandesObertes;           // ja hi ha clients (el tren i els diners de la guia)
+        public bool restaurantReparat;         // fins llavors no es cuina ni es demanen plats
+        public List<int> guiadesFetes = new List<int>();   // les comandes fixes ja servides
         public List<ControlDePanta> pantans = new List<ControlDePanta>();
 
         public int Quantitat(string id)
@@ -97,6 +101,7 @@ namespace IdleFrogs.Game
             comandes ??= new List<ComandaGuardada>();
             cua ??= new List<string>();
             pantans ??= new List<ControlDePanta>();
+            guiadesFetes ??= new List<int>();
             foreach (ComandaGuardada c in comandes)
             {
                 if (c == null) continue;

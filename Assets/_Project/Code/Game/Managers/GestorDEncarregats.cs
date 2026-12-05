@@ -164,7 +164,9 @@ namespace IdleFrogs.Game
             if (!_desbloquejats) return null;
 
             double preu = PreuDeLaSeguentCompra(lloc);
-            EncarregatSO triat = cataleg.Sortejar(lloc);
+            // El primer de la partida, sempre el mateix (la guia n'explica l'habilitat).
+            bool primer = _posseits.Count == 0 && lloc == TipusDeLloc.Panta && _compratsPerTipus[(int)lloc] == 0;
+            EncarregatSO triat = (primer ? cataleg.ElPrimer() : null) ?? cataleg.Sortejar(lloc);
             if (triat == null)
             {
                 Debug.LogError($"GestorDEncarregats: el catàleg no té cap encarregat de {lloc}", this);

@@ -72,6 +72,7 @@ namespace IdleFrogs.Game
         public bool GuiaAcabada => PasDeLaGuia >= PassosDeLaGuia;
         public bool GuiaDeLaCuinaFeta { get; set; }
         public bool AutoRecollir { get; set; }
+        public bool GuiaDelPaFeta { get; set; }
 
         // El segon pantà no es ven fins que s'acaba la guia: ara ja es pot.
         public void AvisarQueLaGuiaSHaAcabat()
@@ -95,6 +96,7 @@ namespace IdleFrogs.Game
         private EscenaDelPais _pais;
         private LlistaDePantans Llista => _pais != null ? _pais.Llista : null;
         private ControladorTren Tren => _pais != null ? _pais.Tren : null;
+        public int NivellDelTren => Tren != null ? Tren.Nivell : 0;
         private Estacio Estacio => _pais != null ? _pais.Estacio : null;
         private Tenda Tenda => _pais != null ? _pais.Tenda : null;
 
@@ -525,6 +527,7 @@ namespace IdleFrogs.Game
             PasDeLaGuia = _dades.pasDeLaGuia;
             GuiaDeLaCuinaFeta = _dades.guiaDeLaCuinaFeta;
             AutoRecollir = _dades.autoRecollir;
+            GuiaDelPaFeta = _dades.guiaDelPaFeta;
             if (GestorDeBotiga.Instancia != null)
             {
                 double fora = _dades.marcaDeTempsUtc != 0
@@ -627,6 +630,7 @@ namespace IdleFrogs.Game
             PasDeLaGuia = 0;
             GuiaDeLaCuinaFeta = false;
             AutoRecollir = false;
+            GuiaDelPaFeta = false;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
             if (GestorDeLArena.Instancia != null) GestorDeLArena.Instancia.Carregar(null);
@@ -661,6 +665,7 @@ namespace IdleFrogs.Game
             _dades.pasDeLaGuia = PasDeLaGuia;
             _dades.guiaDeLaCuinaFeta = GuiaDeLaCuinaFeta;
             _dades.autoRecollir = AutoRecollir;
+            _dades.guiaDelPaFeta = GuiaDelPaFeta;
             _dades.zonaActual = zona;
             if (GestorDeBotiga.Instancia != null) _dades.botiga = GestorDeBotiga.Instancia.Guardar();
             if (GestorDeRecerca.Instancia != null) _dades.recerca = GestorDeRecerca.Instancia.Guardar();

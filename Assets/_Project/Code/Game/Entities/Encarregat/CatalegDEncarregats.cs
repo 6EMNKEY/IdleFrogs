@@ -138,6 +138,24 @@ namespace IdleFrogs.Game
             return TriarAlAtzar(lloc, null);
         }
 
+        // El primer encarregat que es compra és sempre el mateix (la guia
+        // n'explica l'habilitat): un de pantà, de velocitat de recol·lecció i
+        // de la raresa més baixa que n'hi hagi. Buit: el primer que ho compleixi.
+        [Tooltip("El primer encarregat de la partida. Buit: un de pantà de velocitat de recol·lecció, el més comú")]
+        public EncarregatSO primerEncarregat;
+
+        public EncarregatSO ElPrimer()
+        {
+            if (primerEncarregat != null) return primerEncarregat;
+            EncarregatSO millor = null;
+            if (encarregats == null) return null;
+            foreach (EncarregatSO e in encarregats)
+                if (e != null && e.lloc == TipusDeLloc.Panta && e.efecte == TipusDEfecte.VelocitatDeTreball &&
+                    (millor == null || e.raresa < millor.raresa))
+                    millor = e;
+            return millor;
+        }
+
         private readonly List<EncarregatSO> _candidats = new List<EncarregatSO>();
 
         // Un de la raresa en qualsevol lloc on n'hi hagi (regals de la botiga).

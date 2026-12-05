@@ -18,6 +18,16 @@ namespace IdleFrogs.Game
     // La cuina i les comandes: ingredients, plats, el control diners ↔
     // ingredients dels pantans, l'inventari, la cua i les comandes de cada
     // territori. Va a Resources/Cuina.
+    // Una comanda fixa de la guia del principi. 'doblers': no surt fins que
+    // en tens tants (la del pa, a prop dels 80M).
+    [System.Serializable]
+    public class ComandaDeLaGuia
+    {
+        public string id;
+        [Min(1)] public int quantitat = 1;
+        [Min(0)] public double doblers;
+    }
+
     [CreateAssetMenu(fileName = "Cuina", menuName = "IdleFrogs/Cuina/Config")]
     public class CuinaConfigSO : ScriptableObject
     {
@@ -34,6 +44,21 @@ namespace IdleFrogs.Game
         [Tooltip("El que fan de diners els pantans amb el control al mig, respecte al joc d'abans. " +
                  "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
         [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
+
+        [Header("La guia del principi (primer territori)")]
+        [Tooltip("Els clients arriben quan el tren és a aquest nivell i tens aquests diners")]
+        [Min(0)] public int nivellDelTrenPerLesComandes = 10;
+        [Min(0)] public double doblersPerLesComandes = 15000;
+        [Tooltip("Les comandes fixes: les primeres de blat i, a la fi, la del pa")]
+        public ComandaDeLaGuia[] comandesDeLaGuia =
+        {
+            new ComandaDeLaGuia { id = "ing_blat", quantitat = 1 },
+            new ComandaDeLaGuia { id = "ing_blat", quantitat = 2 },
+            new ComandaDeLaGuia { id = "ing_blat", quantitat = 2 },
+            new ComandaDeLaGuia { id = "plat_pa", quantitat = 1, doblers = 80e6 },
+        };
+        [Tooltip("Reparar el restaurant (fins llavors no es cuina ni es demanen plats)")]
+        [Min(0)] public double preuDelRestaurant = 100e6;
 
         [Header("Granotes")]
         [Tooltip("Les primeres granotes de cada pantà fan sempre diners (no es poden posar a caçar). " +

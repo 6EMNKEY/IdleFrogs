@@ -51,6 +51,30 @@ namespace IdleFrogs.Game
         // clients, ni cuina, ni comandes. Es mira a cada Tick.
         public bool Desbloquejada => Activa && _desbloquejada;
         private bool _desbloquejada;
+
+        // Ja hi ha clients (al primer territori, amb el tren i els diners de la guia).
+        public bool ComandesObertes => Activa && _dades.comandesObertes;
+
+        // ---------------------------------------------------------------
+        // El restaurant: està espatllat fins que es repara (no es cuina ni es
+        // demanen plats fins llavors)
+        // ---------------------------------------------------------------
+
+        public bool RestaurantReparat => Activa && _dades.restaurantReparat;
+        public double PreuDelRestaurant => Config != null ? Config.preuDelRestaurant : 0;
+        public event Action EnRestaurantReparat;
+
+        // Paga i el repara (qui crida ja ha comprovat que n'hi ha prou: CompraAmbGemes).
+        public bool RepararElRestaurant()
+        {
+            if (!Activa || _dades.restaurantReparat || CurrencyManager.Instancia == null) return false;
+            if (!CurrencyManager.Instancia.GastarDoblers(PreuDelRestaurant)) return false;
+            _dades.restaurantReparat = true;
+            Desar();
+            EnRestaurantReparat?.Invoke();
+            EnCanvi?.Invoke();
+            return true;
+        }
         public int Capacitat => Receptari != null ? ModelDeCuina.Capacitat(Receptari.p, _dades.nivellDelRebost) : 0;
         public int Total => _dades.Total;
         public bool Ple => Total >= Capacitat;
@@ -89,13 +113,47 @@ namespace IdleFrogs.Game
             if (Receptari == null) return false;
             DateTime ara = DateTime.UtcNow;
             bool canvi = ModelDeCuina.AvancarLaCua(_dades, Receptari, ara) > 0;
+            GameManager gm = GameManager.Instancia;
             bool abans = _desbloquejada;
-            _desbloquejada = GameManager.Instancia != null && GameManager.Instancia.HiHaGranotaPerCacar;
+            _desbloquejada = gm != null && gm.HiHaGranotaPerCacar;
             canvi |= abans != _desbloquejada;
-            if (!_desbloquejada) return canvi;
-            int tram = GameManager.Instancia != null ? GameManager.Instancia.TramActual : 0;
-            canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar, tram);
+
+            // Els clients arriben amb el tren al nivell i els diners de la guia
+            // (o, als altres territoris, amb una granota lliure). Un cop, per sempre.
+            if (!_dades.comandesObertes && gm != null && CurrencyManager.Instancia != null &&
+                ((gm.NivellDelTren >= Config.nivellDelTrenPerLesComandes &&
+                  CurrencyManager.Instancia.doblersActuals >= Config.doblersPerLesComandes) ||
+                 (_territori > 0 && _desbloquejada)))
+            {
+                _dades.comandesObertes = true;
+                canvi = true;
+            }
+            if (!_dades.comandesObertes) return canvi;
+
+            int tram = gm != null ? gm.TramActual : 0;
+            canvi |= ModelDeCuina.OmplirComandes(_dades, Receptari, _territori, Comprats, ara, Config.segonsPerNovaComanda, _atzar, tram,
+                                                 Fixes(), FixesDisponibles(), _dades.restaurantReparat);
             return canvi;
+        }
+
+        // Les comandes fixes de la guia: només al primer territori.
+        private List<ModelDeCuina.ComandaFixa> Fixes()
+        {
+            var l = new List<ModelDeCuina.ComandaFixa>();
+            if (_territori != 0 || Config.comandesDeLaGuia == null) return l;
+            foreach (ComandaDeLaGuia c in Config.comandesDeLaGuia)
+                l.Add(new ModelDeCuina.ComandaFixa(c != null ? c.id : string.Empty, c != null ? c.quantitat : 1));
+            return l;
+        }
+
+        private List<bool> FixesDisponibles()
+        {
+            var l = new List<bool>();
+            if (_territori != 0 || Config.comandesDeLaGuia == null) return l;
+            double tinc = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
+            foreach (ComandaDeLaGuia c in Config.comandesDeLaGuia)
+                l.Add(c != null && Receptari != null && (Receptari.EsIngredient(c.id) || Receptari.Plat(c.id) != null) && tinc >= c.doblers);
+            return l;
         }
 
         // ---------------------------------------------------------------
@@ -346,6 +404,9 @@ namespace IdleFrogs.Game
             ModelDeCuina.Servir(_dades, c);
             CurrencyManager.Instancia.AfegirDoblers(diners);
             EnComandaServida?.Invoke(diners, c);
+            // Una de fixa de la guia, ja feta: no torna.
+            if (c.guiada > 0 && !_dades.guiadesFetes.Contains(c.guiada)) _dades.guiadesFetes.Add(c.guiada);
+            c.guiada = 0;
             // Servida, el client següent arriba de seguida (rebutjar-la sí que fa esperar).
             c.activa = false;
             c.linies.Clear();
@@ -366,6 +427,7 @@ namespace IdleFrogs.Game
         private void Buidar(ComandaGuardada c, float segons)
         {
             c.activa = false;
+            c.guiada = 0;   // si era fixa, tornarà a sortir
             c.linies.Clear();
             c.properaUtc = DateTime.UtcNow.AddSeconds(segons).ToBinary();
             Desar();

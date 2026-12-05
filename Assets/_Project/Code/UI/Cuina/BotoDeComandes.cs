@@ -41,7 +41,7 @@ namespace IdleFrogs.UI
             if (_rellotge > 0f) return;
             _rellotge = 0.5f;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            bool obert = g != null && g.Desbloquejada;
+            bool obert = g != null && g.ComandesObertes;
             Mostrar(obert);
             bool avis = obert && g.HiHaComandesPerServir;
             if (textNombre != null) textNombre.text = g != null && g.Activa ? g.ComandesActives.ToString() : string.Empty;

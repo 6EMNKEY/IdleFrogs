@@ -386,6 +386,50 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void LesComandesFixesSurtenEnOrdreITornenSiEsRebutgen()
+        {
+            var fixes = new List<ModelDeCuina.ComandaFixa>
+            {
+                new ModelDeCuina.ComandaFixa("blava", 1), new ModelDeCuina.ComandaFixa("blava", 2), new ModelDeCuina.ComandaFixa("broqueta", 1),
+            };
+            var disponibles = new List<bool> { true, true, false };   // la del pa, encara no
+            var d = new DadesDeCuina();
+            d.comandes.Add(new ComandaGuardada { activa = false, properaUtc = 0 });
+            ModelDeCuina.OmplirComandes(d, _r, 0, 3, Ara, 45, new Random(1), 0, fixes, disponibles);
+            Assert.AreEqual(1, d.comandes[0].guiada);
+            Assert.AreEqual(1, d.comandes[0].linies[0].quantitat);
+
+            // Rebutjada: torna la mateixa.
+            d.comandes[0].activa = false; d.comandes[0].guiada = 0;
+            ModelDeCuina.OmplirComandes(d, _r, 0, 3, Ara, 45, new Random(1), 0, fixes, disponibles);
+            Assert.AreEqual(1, d.comandes[0].guiada);
+
+            // Servida: la següent.
+            d.guiadesFetes.Add(1);
+            d.comandes[0].activa = false; d.comandes[0].guiada = 0;
+            ModelDeCuina.OmplirComandes(d, _r, 0, 3, Ara, 45, new Random(1), 0, fixes, disponibles);
+            Assert.AreEqual(2, d.comandes[0].guiada);
+            Assert.AreEqual(2, d.comandes[0].linies[0].quantitat);
+
+            // Feta la segona i la tercera no disponible: una de normal.
+            d.guiadesFetes.Add(2);
+            d.comandes[0].activa = false; d.comandes[0].guiada = 0;
+            ModelDeCuina.OmplirComandes(d, _r, 0, 3, Ara, 45, new Random(1), 0, fixes, disponibles);
+            Assert.AreEqual(0, d.comandes[0].guiada);
+        }
+
+        [Test]
+        public void SenseRestaurantNoEsDemanenPlats()
+        {
+            var atzar = new Random(11);
+            for (int i = 0; i < 300; i++)
+            {
+                ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 0, 26, int.MaxValue, 0, ambPlats: false);
+                Assert.IsTrue(c.linies.All(l => _r.Plat(l.id) == null));
+            }
+        }
+
+        [Test]
         public void UnLlocBuitSenseEsperaSOmpleAlMoment()
         {
             // Així queda un lloc després de servir la comanda.

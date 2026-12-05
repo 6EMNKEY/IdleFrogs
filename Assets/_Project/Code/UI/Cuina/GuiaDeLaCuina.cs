@@ -37,9 +37,13 @@ namespace IdleFrogs.UI
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
-        private enum Pas { Panta, Control, Mosques, Tancar, Client, Final }
+        private enum Pas { PrimerClient, Ocupades, Panta, Control, Mosques, Tancar, Client, Final }
+        // La del pa: el client que en demana, reparar el restaurant i cuinar-lo.
+        private enum PasDelPa { Client, Restaurant, Cuinar, Final }
 
-        private Pas _pas = Pas.Panta;
+        private Pas _pas = Pas.PrimerClient;
+        private PasDelPa _pasDelPa = PasDelPa.Client;
+        private bool _paServit;
         private Transform _onHaAnatLaCamera;
         private bool _fletxaDelMonMeva;
         private bool _mogut, _servida;
@@ -76,6 +80,7 @@ namespace IdleFrogs.UI
             {
                 GestorDAudio.Sonar(So.Toc);
                 if (_pas == Pas.Mosques) _pas = Pas.Tancar;
+                else if (_pasDelPa == PasDelPa.Client) _pasDelPa = PasDelPa.Restaurant;
             });
 
         }
@@ -99,13 +104,82 @@ namespace IdleFrogs.UI
             }
         }
 
+        // El botó de millora del segon pantà (per arribar al nivell 10).
+        private Transform MilloraDelSegon()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            Panta p = _llista != null && _llista.Quantitat > 1 ? _llista.Obtenir(1) : null;
+            BotoDeMillora b = p != null ? p.GetComponentInChildren<BotoDeMillora>() : null;
+            return b != null ? b.transform : p != null ? p.transform : null;
+        }
+
+        // ---------------------------------------------------------------
+        // La guia del pa: a prop dels 80M un client demana pa; el restaurant
+        // és espatllat i s'ha de reparar per cuinar-lo.
+        // ---------------------------------------------------------------
+
+        private void GuiaDelPa(GameManager gm, GestorDeLaCuina g)
+        {
+            ClientDeComanda client = ClientDelPa(g);
+            if (_paServit) _pasDelPa = PasDelPa.Final;
+            else if (_pasDelPa == PasDelPa.Client && client == null) { Amagar(); return; }   // encara no ha arribat
+            else if (_pasDelPa == PasDelPa.Restaurant && g.RestaurantReparat) _pasDelPa = PasDelPa.Cuinar;
+
+            Tenda tenda = FindFirstObjectByType<Tenda>();
+            switch (_pasDelPa)
+            {
+                case PasDelPa.Client:
+                    Ensenyar(Textos.T("guia.pa.client"), true);
+                    AlMon(client.transform, client.Cap - client.transform.position);
+                    break;
+                case PasDelPa.Restaurant:
+                    Ensenyar(Textos.F("guia.pa.reparar", FormatadorDeNombres.Doblers(g.PreuDelRestaurant) + Icones.Moneda), false);
+                    AlMon(tenda != null ? tenda.transform : null, Vector3.up * 2.5f);
+                    break;
+                case PasDelPa.Cuinar:
+                    bool cuinaOberta = PanellDeCuina.Instancia != null && PanellDeCuina.Instancia.EstaObert;
+                    Ensenyar(Textos.T(cuinaOberta ? "guia.pa.receptes" : "guia.pa.cuinar"), false);
+                    if (cuinaOberta) SenseFletxa();
+                    else AlMon(tenda != null ? tenda.transform : null, Vector3.up * 2.5f);
+                    break;
+                case PasDelPa.Final:
+                    gm.GuiaDelPaFeta = true;
+                    gm.SaveGameData();
+                    Ensenyar(Textos.T("guia.pa.final"), false);
+                    SenseFletxa();
+                    _finalFins = Time.unscaledTime + segonsDelMissatgeFinal;
+                    break;
+            }
+        }
+
+        // El client que porta la comanda fixa del pa (o null si encara no hi és).
+        private static ClientDeComanda ClientDelPa(GestorDeLaCuina g)
+        {
+            if (TaulellDeComandes.Instancia == null) return null;
+            foreach (ComandaGuardada c in g.Comandes)
+            {
+                if (c == null || !c.activa || c.guiada == 0) continue;
+                foreach (LiniaDeComanda l in c.linies)
+                    if (l != null && g.Receptari != null && g.Receptari.Plat(l.id) != null)
+                        return TaulellDeComandes.Instancia.ClientDe(c.numero);
+            }
+            return null;
+        }
+
         // Una granota posada a caçar una mosca (no a diners).
         private void Assignada(int panta, int k)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (g != null && !string.IsNullOrEmpty(ModelDeCuina.Assignacio(g.Control(panta), k))) _mogut = true;
         }
-        private void Servida(double diners, ComandaGuardada c) => _servida = true;
+        private void Servida(double diners, ComandaGuardada c)
+        {
+            _servida = true;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (c != null && c.guiada > 0 && g?.Receptari != null)
+                foreach (LiniaDeComanda l in c.linies)
+                    if (l != null && g.Receptari.Plat(l.id) != null) _paServit = true;
+        }
 
         private PanellDelPanta Panell => PanellDelPanta.Instancia;
         private bool PanellObert => Panell != null && Panell.EstaObert;
@@ -136,11 +210,17 @@ namespace IdleFrogs.UI
                 if (Time.unscaledTime >= _finalFins) { _finalFins = -1f; Amagar(); }
                 return;
             }
-            // Primer la guia inicial; i només una vegada.
-            // Surt quan la cuina s'obre: un pantà amb una granota lliure per caçar.
-            if (gm == null || g == null || !gm.PartidaCarregada || gm.GuiaDeLaCuinaFeta || !gm.GuiaAcabada || !g.Desbloquejada)
+            // Primer la guia inicial; i només una vegada. Surt quan arriben els
+            // clients (el tren al nivell 10 i 15K); després, la del pa.
+            if (gm == null || g == null || !gm.PartidaCarregada || !gm.GuiaAcabada || !g.ComandesObertes)
             {
                 Amagar();
+                return;
+            }
+            if (gm.GuiaDeLaCuinaFeta)
+            {
+                if (gm.GuiaDelPaFeta) { Amagar(); return; }
+                GuiaDelPa(gm, g);
                 return;
             }
 
@@ -157,6 +237,18 @@ namespace IdleFrogs.UI
 
             switch (_pas)
             {
+                case Pas.PrimerClient:
+                {
+                    ClientDeComanda c = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerQueEspera : null;
+                    if (c == null) { Ensenyar(Textos.T("guia.cuina.espera"), false); SenseFletxa(); break; }
+                    Ensenyar(Textos.T("guia.cuina.primer_client"), false);
+                    AlMon(c.transform, c.Cap - c.transform.position);
+                    break;
+                }
+                case Pas.Ocupades:
+                    Ensenyar(Textos.T("guia.cuina.ocupades"), false);
+                    AlMon(MilloraDelSegon());
+                    break;
                 case Pas.Panta:
                     Ensenyar(Textos.T("guia.cuina.panta"), false);
                     AlMon(AiguaDelPanta());
@@ -198,9 +290,19 @@ namespace IdleFrogs.UI
         // mitges, torna a "toca l'aigua" (o, si ja l'has fet servir, al client).
         private void Avancar()
         {
-            if (_servida) { _pas = Pas.Final; return; }
+            if (_servida && _pas >= Pas.Panta) { _pas = Pas.Final; return; }
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            bool lliure = g != null && g.Desbloquejada;
             switch (_pas)
             {
+                case Pas.PrimerClient:
+                    // Ha vist què vol: si no té cap granota lliure, ho ha de saber.
+                    if (VentallObert) _pas = lliure ? Pas.Panta : Pas.Ocupades;
+                    else if (lliure && _servida) _pas = Pas.Panta;
+                    break;
+                case Pas.Ocupades:
+                    if (lliure) _pas = Pas.Panta;
+                    break;
                 case Pas.Panta:
                     if (PanellObert) _pas = Pas.Control;
                     break;

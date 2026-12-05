@@ -98,7 +98,7 @@ namespace IdleFrogs.EditorTools
             {
                 // La primera de debò (art de Krita): el blat, per al pa. Substitueix la blava.
                 ("ing_blat", "Corn fly", "Mosca de maíz", "Mosca de blat", new Color(0.96f, 0.76f, 0.15f), 0, 1, 60),
-                ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
+                ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 3, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
                 ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 12 * 60),
                 ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 25 * 60),
@@ -357,6 +357,12 @@ namespace IdleFrogs.EditorTools
             else informe.Add("TaulellDeComandes: es conserva la teva corba");
             new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
             new GameObject("VisorDeCaces").AddComponent<VisorDeCaces>();
+            // El restaurant, espatllat fins que es repara (gris i amb el preu).
+            if (tenda.GetComponent<RestaurantPerReparar>() == null)
+            {
+                Undo.AddComponent<RestaurantPerReparar>(tenda.gameObject);
+                informe.Add("Restaurant: espatllat fins que es repara");
+            }
             if (AutoRecollir()) informe.Add("HUD: \"Recollir sol\" sota els diners");
         }
 

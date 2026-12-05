@@ -457,6 +457,12 @@ namespace IdleFrogs.Game
         {
             if (Eixam == null) return;
             List<string> ids = Funcionalitats.Comandes && EstaComprat ? MosquesTriades() : new List<string>();
+            // Si no en caça cap però en pot caçar, la primera vola igualment: es veu què hi ha.
+            if (ids.Count == 0 && Funcionalitats.Comandes && EstaComprat && PotCacarIngredients)
+            {
+                List<IngredientSO> permeses = GestorDeLaCuina.Instancia.Permesos(_index);
+                if (permeses.Count > 0) ids.Add(permeses[0].id);
+            }
             string clau = string.Join(",", ids);
             if (clau == _mosquesALEixam) return;
             _mosquesALEixam = clau;

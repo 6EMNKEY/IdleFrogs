@@ -71,6 +71,21 @@ namespace IdleFrogs.UI
 
         private GestorDEncarregats Gestor => GestorDEncarregats.Instancia;
 
+        private Panta SegonPanta =>
+            llistaDePantans != null && llistaDePantans.Quantitat > 1 ? llistaDePantans.Obtenir(1) : null;
+
+        // Algun encarregat ja ha fet servir l'habilitat.
+        private bool HabilitatFeta
+        {
+            get
+            {
+                if (Gestor == null) return false;
+                foreach (EncarregatPosseit e in Gestor.Posseits)
+                    if (e != null && e.fiDeLHabilitat != System.DateTime.MinValue) return true;
+                return false;
+            }
+        }
+
         // El tren ja ha portat mosques a l'estació (o, sense la cuina, s'ha venut al restaurant).
         private bool TrenFet =>
             (estacio != null && (estacio.DoblersEmmagatzemats > 0 || estacio.TotalVenut > 0)) ||
@@ -221,6 +236,31 @@ namespace IdleFrogs.UI
                     enCurs = () => PanellDEncarregatsObert,
                     textEnCurs = () => Textos.T("guia.assignar.espera"),
                     objectiu = () => Fill<SiluetaDEncarregat>(PrimerPanta)
+                },
+                // El primer encarregat és sempre el de velocitat de recol·lecció:
+                // se n'explica l'habilitat i s'activa.
+                new Pas {
+                    text = () => Textos.T("guia.habilitat"),
+                    fet = () => HabilitatFeta,
+                    enCurs = () => PanellDEncarregatsObert,
+                    textEnCurs = () => Textos.T("guia.habilitat.espera"),
+                    objectiu = () => Fill<SiluetaDEncarregat>(PrimerPanta)
+                },
+                new Pas {
+                    text = () => Doblers < CostDeMillorarElPanta
+                        ? Falten(CostDeMillorarElPanta, "guia.per_millorar")
+                        : Textos.T("guia.nivell10"),
+                    fet = () => PrimerPanta != null && PrimerPanta.Nivell >= 10,
+                    enCurs = () => PanellDeMilloraObert && Doblers >= CostDeMillorarElPanta,
+                    textEnCurs = () => Textos.T("guia.nivell.espera"),
+                    objectiu = () => Doblers < CostDeMillorarElPanta ? null : Fill<BotoDeMillora>(PrimerPanta)
+                },
+                new Pas {
+                    text = () => SegonPanta != null && Doblers < SegonPanta.PreuDeCompra
+                        ? Falten(SegonPanta.PreuDeCompra, "guia.per_segon")
+                        : Textos.T("guia.segon"),
+                    fet = () => SegonPanta != null && SegonPanta.EstaComprat,
+                    objectiu = () => Fill<BotoDeCompra>(SegonPanta)
                 },
             };
 

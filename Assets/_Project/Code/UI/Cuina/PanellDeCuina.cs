@@ -79,7 +79,22 @@ namespace IdleFrogs.UI
 
         public void Obrir()
         {
-            if (GestorDeLaCuina.Instancia == null || !GestorDeLaCuina.Instancia.Desbloquejada) return;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null || !g.Activa) return;
+            // Espatllat: tocar-lo ofereix reparar-lo (amb diners, o la resta amb gemes).
+            if (!g.RestaurantReparat)
+            {
+                if (!g.ComandesObertes) return;
+                double preu = g.PreuDelRestaurant;
+                System.Action reparar = () => { if (g.RepararElRestaurant()) GestorDAudio.Sonar(So.Desbloquejar); };
+                string enDiners = FormatadorDeNombres.Doblers(preu) + Icones.Moneda;
+                if (CurrencyManager.Instancia != null && CurrencyManager.Instancia.doblersActuals >= preu)
+                    FinestraDeConfirmacio.Preguntar(Textos.T("restaurant.titol"), Textos.F("restaurant.text", enDiners), reparar,
+                                                    textAcceptar: enDiners);
+                else
+                    CompraAmbGemes.Intentar(preu, Textos.T("restaurant.titol"), enGemes => Textos.F("restaurant.text", enGemes), reparar);
+                return;
+            }
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;

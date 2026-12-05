@@ -223,12 +223,12 @@ namespace IdleFrogs.Game
         // capacitat: el rebost. Una comanda que no hi cap no es podria servir
         // mai: les línies més grans s'escurcen fins que hi cap.
         public static ComandaGuardada Generar(Random atzar, ReceptariDeCuina r, int territori, int comprats,
-                                              int capacitat = int.MaxValue, int tram = 0)
+                                              int capacitat = int.MaxValue, int tram = 0, bool ambPlats = true)
         {
             var ingredients = new List<string>();
             foreach (DefIngredient i in r.ingredients) if (Desbloquejat(i, territori, comprats)) ingredients.Add(i.id);
             var plats = new List<string>();
-            foreach (DefPlat d in r.plats) if (Desbloquejat(d, r, territori, comprats)) plats.Add(d.id);
+            if (ambPlats) foreach (DefPlat d in r.plats) if (Desbloquejat(d, r, territori, comprats)) plats.Add(d.id);
             if (ingredients.Count == 0) return null;
 
             var c = new ComandaGuardada { activa = true };
@@ -512,8 +512,43 @@ namespace IdleFrogs.Game
         // Cada lloc de comanda: si és buit i ja toca, una de nova; si n'hi ha
         // de més (no hauria de passar) o en falten, s'ajusta. Torna si ha canviat res.
         // tram: el del jugador al territori (el del darrer pantà comprat).
+        // ---------------------------------------------------------------
+        // Les comandes fixes de la guia: les primeres (blat x1, x2, x2) i la
+        // del pa. Una de rebutjada torna a sortir; una de servida, no.
+        // ---------------------------------------------------------------
+
+        public class ComandaFixa
+        {
+            public string id;
+            public int quantitat;
+            public ComandaFixa(string id, int quantitat) { this.id = id; this.quantitat = quantitat; }
+        }
+
+        // La següent fixa que toca (índex a 'fixes'), o -1: la primera que ni
+        // s'ha servit ni és ja a un lloc. 'disponibles': les que ja poden sortir.
+        public static int SeguentFixa(DadesDeCuina d, IList<bool> disponibles)
+        {
+            for (int i = 0; i < disponibles.Count; i++)
+            {
+                if (!disponibles[i] || d.guiadesFetes.Contains(i + 1)) continue;
+                bool hiEs = false;
+                foreach (ComandaGuardada c in d.comandes) if (c != null && c.activa && c.guiada == i + 1) hiEs = true;
+                if (!hiEs) return i;
+            }
+            return -1;
+        }
+
+        public static ComandaGuardada Fixa(ReceptariDeCuina r, int index, ComandaFixa f)
+        {
+            var c = new ComandaGuardada { activa = true, guiada = index + 1, rang = Math.Min(2, Math.Max(0, r.rangs.Count - 1)) };
+            c.linies.Add(new LiniaDeComanda { id = f.id, quantitat = f.quantitat });
+            c.segonsDeRecompensa = SegonsDeRecompensa(r, c.linies, c.rang);
+            return c;
+        }
+
         public static bool OmplirComandes(DadesDeCuina d, ReceptariDeCuina r, int territori, int comprats,
-                                          DateTime ara, double segonsPerNova, Random atzar, int tram = 0)
+                                          DateTime ara, double segonsPerNova, Random atzar, int tram = 0,
+                                          IList<ComandaFixa> fixes = null, IList<bool> fixesDisponibles = null, bool ambPlats = true)
         {
             bool canvi = false;
             int volen = Simultanies(r.p, comprats);
@@ -531,13 +566,16 @@ namespace IdleFrogs.Game
             {
                 if (c == null || c.activa) continue;
                 if (c.properaUtc != 0 && DateTime.FromBinary(c.properaUtc) > ara) continue;
-                ComandaGuardada nova = Generar(atzar, r, territori, comprats, Capacitat(r.p, d.nivellDelRebost), tram);
+                int fixa = fixes != null && fixesDisponibles != null ? SeguentFixa(d, fixesDisponibles) : -1;
+                ComandaGuardada nova = fixa >= 0 ? Fixa(r, fixa, fixes[fixa])
+                    : Generar(atzar, r, territori, comprats, Capacitat(r.p, d.nivellDelRebost), tram, ambPlats);
                 if (nova == null) continue;
                 c.activa = true;
                 c.numero = ++d.numeroDeComanda;
                 c.rang = nova.rang;
                 c.linies = nova.linies;
                 c.segonsDeRecompensa = nova.segonsDeRecompensa;
+                c.guiada = nova.guiada;
                 canvi = true;
             }
             return canvi;
