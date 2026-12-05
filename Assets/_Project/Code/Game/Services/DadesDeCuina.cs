@@ -54,6 +54,7 @@ namespace IdleFrogs.Game
         public List<string> cua = new List<string>();
         public long iniciDeLaCuaUtc;
         public long numeroDeComanda;           // l'últim número donat
+        public int nivellDelRebost;            // ampliacions comprades
         public List<ControlDePanta> pantans = new List<ControlDePanta>();
 
         public int Quantitat(string id)

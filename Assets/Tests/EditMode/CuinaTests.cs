@@ -73,9 +73,9 @@ namespace IdleFrogs.Tests.EditMode
                 new LiniaDeComanda { id = "blava", quantitat = 2 },
                 new LiniaDeComanda { id = "broqueta", quantitat = 1 },
             };
-            // 2×40 + (3×40 + 6) = 206 s de feina, ×1.5 de producció.
-            Assert.AreEqual(206 * 1.5 * 0.5, ModelDeCuina.SegonsDeRecompensa(_r, linies, 0), 1e-9);
-            Assert.AreEqual(206 * 1.5 * 3, ModelDeCuina.SegonsDeRecompensa(_r, linies, 1), 1e-9);
+            // 2×40 + (3×40 + 6) × 2 de prima de plat = 332 s de feina, ×1,5 (k).
+            Assert.AreEqual(332 * 1.5 * 0.5, ModelDeCuina.SegonsDeRecompensa(_r, linies, 0), 1e-9);
+            Assert.AreEqual(332 * 1.5 * 3, ModelDeCuina.SegonsDeRecompensa(_r, linies, 1), 1e-9);
         }
 
         [Test]
@@ -96,7 +96,7 @@ namespace IdleFrogs.Tests.EditMode
             {
                 ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 0, 1);
                 Assert.IsNotNull(c);
-                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 5));
+                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 15));
                 Assert.Greater(c.segonsDeRecompensa, 0);
             }
             Assert.IsNull(ModelDeCuina.Generar(atzar, _r, 0, 0));
@@ -125,9 +125,24 @@ namespace IdleFrogs.Tests.EditMode
             Assert.AreEqual(40, r.SegonsDeCaca("sense"), "sense temps propi, el de per defecte");
             Assert.AreEqual(2 * 60 + 7200 + 6, ModelDeCuina.SegonsDeFeina(r, "plat"));
             // Les lentes, poques per línia; les ràpides, fins al màxim.
-            Assert.AreEqual(5, ModelDeCuina.QuantitatMaxima(r, "blava", false));
-            Assert.AreEqual(1, ModelDeCuina.QuantitatMaxima(r, "grill", false));
-            Assert.AreEqual(1, ModelDeCuina.QuantitatMaxima(r, "plat", true));
+            // De les ràpides, moltes (de 4 a 15 de la blava); de les lentes i dels plats, poques.
+            Assert.AreEqual(4, ModelDeCuina.Quantitat(0, r, "blava", false));
+            Assert.AreEqual(15, ModelDeCuina.Quantitat(1, r, "blava", false));
+            Assert.AreEqual(1, ModelDeCuina.Quantitat(0.5, r, "grill", false));
+            Assert.AreEqual(1, ModelDeCuina.Quantitat(1, r, "plat", true));
+        }
+
+        [Test]
+        public void ElRebostCreixAmbCadaAmpliacioIFinsAlMaxim()
+        {
+            var p = new ParametresDeCuina();
+            Assert.AreEqual(50, ModelDeCuina.Capacitat(p, 0));
+            Assert.AreEqual(100, ModelDeCuina.Capacitat(p, 2));
+            Assert.AreEqual(50 + 25 * 20, ModelDeCuina.Capacitat(p, 99));
+            // 10 min d'ingressos, x1,5 cada nivell; al màxim, -1.
+            Assert.AreEqual(10 * 600, ModelDeCuina.PreuDAmpliar(p, 0, 10), 1e-9);
+            Assert.AreEqual(10 * 600 * 1.5, ModelDeCuina.PreuDAmpliar(p, 1, 10), 1e-9);
+            Assert.AreEqual(-1, ModelDeCuina.PreuDAmpliar(p, 20, 10));
         }
 
         [Test]

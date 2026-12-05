@@ -307,6 +307,26 @@ namespace IdleFrogs.Game
             finally { Panta.MesurantSenseControl = false; }
         }
 
+        // Les granotes que treballen al territori on ets (les dels pantans comprats).
+        public int GranotesDelTerritori
+        {
+            get
+            {
+                if (Llista == null) return 0;
+                int n = 0;
+                for (int i = 0; i < Llista.Quantitat; i++)
+                {
+                    Panta p = Llista.Obtenir(i);
+                    if (p != null && p.EstaComprat) n += p.GranotesActives;
+                }
+                return n;
+            }
+        }
+
+        // El que fa una granota per segon a tot diners: la unitat de les
+        // recompenses de les comandes (una mosca costa la feina d'una granota).
+        public double IngresDUnaGranota() => IngresDeReferencia() / System.Math.Max(1, GranotesDelTerritori);
+
         // Els pantans comprats del territori on ets.
         public int PantansComprats
         {

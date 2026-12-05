@@ -41,16 +41,27 @@ namespace IdleFrogs.Game
     public class ParametresDeCuina
     {
         public double segonsPerIngredient = 40;     // si un ingredient no en diu
-        public double segonsMaximsPerLinia = 1800;  // una línia de comanda no demana més feina que això
-        public int capacitat = 300;
+        // La feina d'una línia de comanda (segons d'una granota), a l'atzar entre
+        // aquests dos: de les mosques ràpides se'n demanen moltes; dels plats, poques.
+        public double segonsMinimsPerLinia = 240;
+        public double segonsMaximsPerLinia = 900;
+        public int quantitatMaxima = 15;            // d'un ingredient en una línia
+        public int quantitatMaximaDePlat = 3;
         public int cuaMaxima = 100;
         public int comandesInicials = 1;
         public int pantansPerComandaMes = 4;
         public int comandesMaximes = 6;
         public int liniesMaximes = 3;
-        public int quantitatMaxima = 5;
-        public float probabilitatDePlat = 0.4f;
+        public float probabilitatDePlat = 0.3f;
+        // k: cada segon de feina d'una granota paga tants segons del que fa una granota.
         public double segonsDeProduccioPerSegonDeFeina = 1.5;
+        public double primaDePlat = 2;              // un plat paga més que els seus ingredients
+        // El rebost: comença petit i s'amplia amb diners.
+        public int rebostInicial = 50;
+        public int rebostPerNivell = 25;
+        public int nivellsDelRebost = 20;
+        public double segonsDIngressosPerAmpliar = 600;   // la primera ampliació
+        public double creixementDelPreuDelRebost = 1.5;
     }
 
     public class ReceptariDeCuina
@@ -127,22 +138,42 @@ namespace IdleFrogs.Game
             return s;
         }
 
-        // Quantes en pot demanar una línia: poques de les que tarden (una mosca
-        // de 2 h, una), moltes de les ràpides; mai més de quantitatMaxima.
-        public static int QuantitatMaxima(ReceptariDeCuina r, string id, bool plat)
+        // Quantes en demana una línia: la feina, a l'atzar entre el mínim i el
+        // màxim, partida pel que costa una unitat. Com a Hay Day: de les ràpides
+        // (mosca blava, 1 min) moltes; de les lentes i dels plats, poques.
+        public static int Quantitat(double tirada, ReceptariDeCuina r, string id, bool plat)
         {
-            int maxim = plat ? Math.Max(1, r.p.quantitatMaxima / 2) : r.p.quantitatMaxima;
+            int maxim = plat ? r.p.quantitatMaximaDePlat : r.p.quantitatMaxima;
             double feina = SegonsDeFeina(r, id);
-            if (feina <= 0 || r.p.segonsMaximsPerLinia <= 0) return maxim;
-            return Math.Max(1, Math.Min(maxim, (int)Math.Floor(r.p.segonsMaximsPerLinia / feina)));
+            if (feina <= 0) return 1;
+            double w = r.p.segonsMinimsPerLinia + tirada * Math.Max(0, r.p.segonsMaximsPerLinia - r.p.segonsMinimsPerLinia);
+            return Math.Max(1, Math.Min(Math.Max(1, maxim), (int)Math.Round(w / feina)));
         }
 
+        // El que paga una comanda, en segons del que fa una granota: la feina
+        // (els plats, per la prima) per k i pel rang.
         public static double SegonsDeRecompensa(ReceptariDeCuina r, IList<LiniaDeComanda> linies, int rang)
         {
             double feina = 0;
-            foreach (LiniaDeComanda l in linies) if (l != null) feina += l.quantitat * SegonsDeFeina(r, l.id);
+            foreach (LiniaDeComanda l in linies)
+                if (l != null) feina += l.quantitat * SegonsDeFeina(r, l.id) * (r.Plat(l.id) != null ? r.p.primaDePlat : 1);
             double mult = rang >= 0 && rang < r.rangs.Count ? r.rangs[rang].multiplicador : 1;
             return feina * r.p.segonsDeProduccioPerSegonDeFeina * mult;
+        }
+
+        // ---------------------------------------------------------------
+        // El rebost
+        // ---------------------------------------------------------------
+
+        public static int Capacitat(ParametresDeCuina p, int nivell) =>
+            p.rebostInicial + p.rebostPerNivell * Math.Max(0, Math.Min(nivell, p.nivellsDelRebost));
+
+        // El preu d'ampliar-lo des d'aquest nivell: uns minuts d'ingressos (de
+        // referència), cada nivell més cars. -1 si ja és al màxim.
+        public static double PreuDAmpliar(ParametresDeCuina p, int nivell, double ingressosPerSegon)
+        {
+            if (nivell >= p.nivellsDelRebost) return -1;
+            return Math.Max(1, ingressosPerSegon * p.segonsDIngressosPerAmpliar * Math.Pow(p.creixementDelPreuDelRebost, nivell));
         }
 
         // Quantes comandes alhora segons els pantans comprats del territori.
@@ -173,8 +204,7 @@ namespace IdleFrogs.Game
                 List<string> d = plat ? plats : ingredients;
                 string id = d[atzar.Next(d.Count)];
                 if (!usats.Add(id)) continue;
-                int maxim = QuantitatMaxima(r, id, plat);
-                c.linies.Add(new LiniaDeComanda { id = id, quantitat = 1 + atzar.Next(maxim) });
+                c.linies.Add(new LiniaDeComanda { id = id, quantitat = Quantitat(atzar.NextDouble(), r, id, plat) });
             }
 
             var pesos = new float[r.rangs.Count];

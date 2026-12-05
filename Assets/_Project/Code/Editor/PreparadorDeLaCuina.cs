@@ -80,12 +80,12 @@ namespace IdleFrogs.EditorTools
                 ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 1, 60),
                 ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
-                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 10 * 60),
-                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 20 * 60),
-                ("ing_escarabat", "Beetle", "Escarabajo", "Escarabat", new Color(0.47f, 0.31f, 0.16f), 1, 0, 15 * 60),
-                ("ing_cuc_llum", "Firefly", "Luciérnaga", "Cuc de llum", new Color(0.94f, 0.86f, 0.24f), 1, 4, 30 * 60),
-                ("ing_papallona", "Butterfly", "Mariposa", "Papallona", new Color(0.94f, 0.51f, 0.78f), 1, 8, 60 * 60),
-                ("ing_abella", "Bee", "Abeja", "Abella", new Color(0.96f, 0.63f, 0.16f), 1, 12, 45 * 60),
+                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 12 * 60),
+                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 25 * 60),
+                ("ing_escarabat", "Beetle", "Escarabajo", "Escarabat", new Color(0.47f, 0.31f, 0.16f), 1, 0, 8 * 60),
+                ("ing_cuc_llum", "Firefly", "Luciérnaga", "Cuc de llum", new Color(0.94f, 0.86f, 0.24f), 1, 4, 40 * 60),
+                ("ing_papallona", "Butterfly", "Mariposa", "Papallona", new Color(0.94f, 0.51f, 0.78f), 1, 8, 90 * 60),
+                ("ing_abella", "Bee", "Abeja", "Abella", new Color(0.96f, 0.63f, 0.16f), 1, 12, 30 * 60),
                 ("ing_grill", "Cricket", "Grillo", "Grill", new Color(0.16f, 0.43f, 0.2f), 1, 17, 2 * 3600),
             };
             var ingredients = new Dictionary<string, IngredientSO>();
@@ -103,14 +103,18 @@ namespace IdleFrogs.EditorTools
                 ingredients[x.id] = so;
             }
 
-            (string id, string en, string es, string ca, (string, int)[] recepta)[] plats =
+            // Plats de més ingredients i amb temps de cuina de debò (minuts). La
+            // mosca verda surt a tres plats: és el coll d'ampolla, cal dedicar-hi
+            // més pantans. Més llargs, encallarien les comandes amb un sol fogó
+            // (simulador_cuina.py).
+            (string id, string en, string es, string ca, (string, int)[] recepta, float s)[] plats =
             {
-                ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blava", 2), ("ing_vermella", 1) }),
-                ("plat_amanida", "Mosquito salad", "Ensalada de mosquitos", "Amanida de mosquits", new[] { ("ing_mosquit", 2), ("ing_verda", 2) }),
-                ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 1), ("ing_blava", 1) }),
-                ("plat_taco", "Beetle taco", "Taco de escarabajo", "Taco d'escarabat", new[] { ("ing_escarabat", 2), ("ing_vermella", 1) }),
-                ("plat_pastis", "Firefly pie", "Pastel de luciérnaga", "Pastís de cuc de llum", new[] { ("ing_cuc_llum", 2), ("ing_abella", 1) }),
-                ("plat_hamburguesa", "Cricket burger", "Hamburguesa de grillo", "Hamburguesa de grill", new[] { ("ing_grill", 2), ("ing_papallona", 1), ("ing_verda", 1) }),
+                ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blava", 3), ("ing_vermella", 1) }, 90),
+                ("plat_amanida", "Mosquito salad", "Ensalada de mosquitos", "Amanida de mosquits", new[] { ("ing_mosquit", 2), ("ing_verda", 3) }, 5 * 60),
+                ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 2), ("ing_blava", 2) }, 10 * 60),
+                ("plat_taco", "Beetle taco", "Taco de escarabajo", "Taco d'escarabat", new[] { ("ing_escarabat", 2), ("ing_vermella", 2) }, 6 * 60),
+                ("plat_pastis", "Firefly pie", "Pastel de luciérnaga", "Pastís de cuc de llum", new[] { ("ing_cuc_llum", 3), ("ing_abella", 2) }, 20 * 60),
+                ("plat_hamburguesa", "Cricket burger", "Hamburguesa de grillo", "Hamburguesa de grill", new[] { ("ing_grill", 2), ("ing_papallona", 1), ("ing_verda", 2) }, 40 * 60),
             };
             var llistaDePlats = new List<PlatSO>();
             foreach (var x in plats)
@@ -118,7 +122,7 @@ namespace IdleFrogs.EditorTools
                 PlatSO so = Asset<PlatSO>($"{Dades}/Plats/{x.id}.asset");
                 so.id = x.id;
                 so.nom = new TextTraduit { angles = x.en, castella = x.es, catala = x.ca };
-                so.segonsDeCuina = 6f;
+                so.segonsDeCuina = x.s;
                 so.ingredients = x.recepta.Select(r => new QuantitatDIngredient { ingredient = ingredients[r.Item1], quantitat = r.Item2 }).ToList();
                 so.color = ingredients[x.recepta[0].Item1].color;
                 if (so.icona == null) so.icona = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{x.id}.png");
@@ -129,6 +133,20 @@ namespace IdleFrogs.EditorTools
             CuinaConfigSO config = Asset<CuinaConfigSO>(Config);
             config.ingredients = ings.Select(x => ingredients[x.id]).ToList();
             config.plats = llistaDePlats;
+            // L'equilibri que surt de simulador_cuina.py (5 des 2026).
+            config.controlInicial = 0f;
+            config.capacitatDelInventari = 50;
+            config.rebostPerNivell = 25;
+            config.nivellsDelRebost = 20;
+            config.segonsDIngressosPerAmpliar = 600;
+            config.creixementDelPreuDelRebost = 1.5;
+            config.segonsMinimsPerLinia = 240;
+            config.segonsMaximsPerLinia = 900;
+            config.quantitatMaxima = 15;
+            config.quantitatMaximaDePlat = 3;
+            config.probabilitatDePlat = 0.3f;
+            config.segonsDeProduccioPerSegonDeFeina = 1.5;
+            config.primaDePlat = 2;
             EditorUtility.SetDirty(config);
             informe.Add($"Resources/Cuina: {config.ingredients.Count} ingredients i {config.plats.Count} plats");
         }
@@ -382,7 +400,8 @@ namespace IdleFrogs.EditorTools
 
             // Rebost (a baix).
             Localitzat(Text("Rebost", c, 0.02f, 0.228f, 0.3f, 0.285f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.rebost");
-            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.98f, 0.285f, "0/300", LletraText, Color.black, TextAlignmentOptions.Right);
+            TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.6f, 0.285f, "0/50", LletraText, Color.black, TextAlignmentOptions.Right);
+            BotoDAmpliar(c, 0.62f, 0.226f, 0.98f, 0.287f);
             RectTransform rebost = Llista("RebostLlista", c, 0.02f, 0.02f, 0.98f, 0.225f, new Vector2(140, 170));
             CasellaDeCuina casellaRebost = Casella(rebost, "CasellaRebost", false, true, 38);
 
@@ -480,6 +499,13 @@ namespace IdleFrogs.EditorTools
             v.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Checkmark.psd");
             v.preserveAspect = true;
             v.raycastTarget = false;
+        }
+
+        // "+25 · 1,2K": amplia el rebost.
+        private static void BotoDAmpliar(Transform pare, float x0, float y0, float x1, float y1)
+        {
+            Button b = Boto("BotoAmpliarRebost", pare, x0, y0, x1, y1, BotoBlau, "+25", 36);
+            b.gameObject.AddComponent<BotoDAmpliarElRebost>();
         }
 
         private static Sprite Rodona => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
@@ -703,7 +729,8 @@ namespace IdleFrogs.EditorTools
                 Button tancar = Creu(c, 0.88f, 0.9f, 0.98f, 0.99f);
                 RectTransform llista = Llista("Llista", c, 0.03f, 0.11f, 0.97f, 0.885f, new Vector2(500, 140));
                 CasellaDeCuina casella = CasellaHoritzontal(llista);
-                TMP_Text total = Text("TextTotal", c, 0.4f, 0.015f, 0.96f, 0.1f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+                TMP_Text total = Text("TextTotal", c, 0.55f, 0.015f, 0.96f, 0.1f, "0/50", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+                BotoDAmpliar(c, 0.04f, 0.015f, 0.52f, 0.1f);
                 TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", LletraSeccio, Vora);
                 Localitzat(buit, "inventari.buit");
 

@@ -34,11 +34,20 @@ namespace IdleFrogs.Game
         [Tooltip("El que fan de diners els pantans amb el control al mig, respecte al joc d'abans. " +
                  "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
         [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
-        [Tooltip("On comença el control d'un pantà nou: 0 = tot diners, 1 = tot ingredients")]
-        [Range(0f, 1f)] public float controlInicial = 0.5f;
+        [Tooltip("On comença el control d'un pantà nou: 0 = tot diners, 1 = tot ingredients. " +
+                 "A 0: qui no hi toca no perd res (simulador_cuina.py)")]
+        [Range(0f, 1f)] public float controlInicial = 0f;
 
-        [Header("Inventari (per territori)")]
-        [Min(1)] public int capacitatDelInventari = 300;
+        [Header("Rebost (per territori)")]
+        [Tooltip("Places al principi")]
+        [Min(1)] public int capacitatDelInventari = 50;
+        [Tooltip("Places més per cada ampliació")]
+        [Min(1)] public int rebostPerNivell = 25;
+        [Min(0)] public int nivellsDelRebost = 20;
+        [Tooltip("La primera ampliació costa tants segons d'ingressos (de referència)")]
+        [Min(0)] public double segonsDIngressosPerAmpliar = 600;
+        [Tooltip("Cada ampliació, tantes vegades més cara")]
+        [Min(1)] public double creixementDelPreuDelRebost = 1.5;
 
         [Header("Cuina")]
         [Min(1)] public int cuaMaxima = 100;
@@ -53,14 +62,19 @@ namespace IdleFrogs.Game
         [Tooltip("El que tarda a arribar-ne una de nova després de rebutjar-ne una")]
         [Min(0)] public float segonsDespresDeRebutjar = 120;
         [Range(1, 4)] public int liniesMaximes = 3;
-        [Range(1, 20)] public int quantitatMaxima = 5;
-        [Tooltip("Una línia no demana més feina que això (segons d'una granota): d'una mosca de 2 h, una; " +
-                 "de les d'1 min, fins a quantitatMaxima")]
-        [Min(0)] public double segonsMaximsPerLinia = 1800;
+        [Tooltip("La feina d'una línia (segons d'una granota), a l'atzar entre el mínim i el màxim: " +
+                 "de la mosca blava (1 min) en surten de 4 a 15; d'un plat, 1")]
+        [Min(0)] public double segonsMinimsPerLinia = 240;
+        [Min(0)] public double segonsMaximsPerLinia = 900;
+        [Range(1, 50)] public int quantitatMaxima = 15;
+        [Range(1, 10)] public int quantitatMaximaDePlat = 3;
         [Tooltip("Probabilitat que una línia sigui un plat (si n'hi ha de desbloquejats)")]
-        [Range(0f, 1f)] public float probabilitatDePlat = 0.4f;
-        [Tooltip("Cada segon de feina (el que costa aconseguir el que demana) paga tants segons de producció")]
+        [Range(0f, 1f)] public float probabilitatDePlat = 0.3f;
+        [Tooltip("k: cada segon de feina d'una granota (el que costa el que demana) paga tants segons del " +
+                 "que fa una granota a tot diners. Amb k = 1,5, qui fa bé les comandes va x1,4 (simulador_cuina.py)")]
         [Min(0)] public double segonsDeProduccioPerSegonDeFeina = 1.5;
+        [Tooltip("Un plat paga la seva feina (ingredients i cuina) per això: cuinar ha de sortir a compte")]
+        [Min(1)] public double primaDePlat = 2;
         public RangDeComanda[] rangs =
         {
             new RangDeComanda { nom = "F", color = new Color(0.55f, 0.55f, 0.55f), multiplicador = 0.6, pes = 22 },
@@ -121,7 +135,14 @@ namespace IdleFrogs.Game
                 return new ReceptariDeCuina(ing, pl, r, new ParametresDeCuina
                 {
                     segonsPerIngredient = segonsPerIngredient,
-                    capacitat = capacitatDelInventari,
+                    rebostInicial = capacitatDelInventari,
+                    rebostPerNivell = rebostPerNivell,
+                    nivellsDelRebost = nivellsDelRebost,
+                    segonsDIngressosPerAmpliar = segonsDIngressosPerAmpliar,
+                    creixementDelPreuDelRebost = creixementDelPreuDelRebost,
+                    primaDePlat = primaDePlat,
+                    segonsMinimsPerLinia = segonsMinimsPerLinia,
+                    quantitatMaximaDePlat = quantitatMaximaDePlat,
                     cuaMaxima = cuaMaxima,
                     comandesInicials = comandesInicials,
                     pantansPerComandaMes = pantansPerComandaMes,

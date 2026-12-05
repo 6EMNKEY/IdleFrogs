@@ -56,7 +56,7 @@ namespace IdleFrogs.Game
                 return false;
             }
         }
-        public int Capacitat => Config != null ? Config.capacitatDelInventari : 0;
+        public int Capacitat => Receptari != null ? ModelDeCuina.Capacitat(Receptari.p, _dades.nivellDelRebost) : 0;
         public int Total => _dades.Total;
         public bool Ple => Total >= Capacitat;
         public int Quantitat(string id) => _dades.Quantitat(id);
@@ -267,9 +267,33 @@ namespace IdleFrogs.Game
             }
         }
 
-        // El que paga una comanda ara: segons de producció × la producció de referència.
+        // El que paga una comanda ara: els seus segons × el que fa una granota.
         public double Recompensa(ComandaGuardada c) =>
-            c != null && GameManager.Instancia != null ? c.segonsDeRecompensa * GameManager.Instancia.IngresDeReferencia() : 0;
+            c != null && GameManager.Instancia != null ? c.segonsDeRecompensa * GameManager.Instancia.IngresDUnaGranota() : 0;
+
+        // ---------------------------------------------------------------
+        // El rebost: s'amplia amb diners
+        // ---------------------------------------------------------------
+
+        public int NivellDelRebost => _dades.nivellDelRebost;
+        public int PlacesPerAmpliacio => Receptari != null ? Receptari.p.rebostPerNivell : 0;
+        public bool RebostAlMaxim => Receptari == null || _dades.nivellDelRebost >= Receptari.p.nivellsDelRebost;
+
+        // -1 si ja és al màxim.
+        public double PreuDAmpliarElRebost =>
+            Receptari == null || GameManager.Instancia == null ? -1
+                : ModelDeCuina.PreuDAmpliar(Receptari.p, _dades.nivellDelRebost, GameManager.Instancia.IngresDeReferencia());
+
+        // Paga i amplia (qui crida ja ha comprovat que n'hi ha prou: CompraAmbGemes).
+        public bool AmpliarElRebost()
+        {
+            double preu = PreuDAmpliarElRebost;
+            if (preu < 0 || CurrencyManager.Instancia == null || !CurrencyManager.Instancia.GastarDoblers(preu)) return false;
+            _dades.nivellDelRebost++;
+            Desar();
+            EnCanvi?.Invoke();
+            return true;
+        }
 
         // El que li falta a la comanda i, i què val en diners (els segons de
         // feina al ritme de referència): per pagar-ho amb gemes o un anunci.
@@ -279,7 +303,7 @@ namespace IdleFrogs.Game
         public double ValorDelQueFalta(int i)
         {
             if (i < 0 || i >= _dades.comandes.Count || Receptari == null || GameManager.Instancia == null) return 0;
-            return ModelDeCuina.FeinaQueFalta(Receptari, _dades, _dades.comandes[i]) * GameManager.Instancia.IngresDeReferencia();
+            return ModelDeCuina.FeinaQueFalta(Receptari, _dades, _dades.comandes[i]) * GameManager.Instancia.IngresDUnaGranota();
         }
 
         // Hi posa el que falta (pagat amb gemes o un anunci) i la serveix. Va
