@@ -363,6 +363,7 @@ namespace IdleFrogs.Game
             ["botiga.calendari"] = new[] { "Daily reward", "Recompensa diaria", "Recompensa diària" },
             ["botiga.benvinguda"] = new[] { "Welcome month", "Mes de bienvenida", "Mes de benvinguda" },
             ["botiga.dia"] = new[] { "Day {0}/{1}", "Día {0}/{1}", "Dia {0}/{1}" },
+            ["calendari.dia"] = new[] { "Day {0}", "Día {0}", "Dia {0}" },
             ["botiga.rebut"] = new[] { "You got {0}", "Has recibido {0}", "Has rebut {0}" },
             ["botiga.no_compra"] = new[] { "Purchase not completed", "No se ha completado la compra", "No s'ha completat la compra" },
             ["botiga.info.atzar"]     = new[] { "One of these, at random:", "Uno de estos, al azar:",     "Un d'aquests, a l'atzar:" },

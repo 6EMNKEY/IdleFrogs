@@ -505,6 +505,22 @@ MonoBehaviour:
       paisDelsPunts: 0
       pes: 1
   - recompenses:
+    - tipus: 0
+      quantitat: 20
+      multiplicador: 2
+      minuts: 240
+      minutsMaxims: 0
+      raresa: 3
+      probabilitats:
+      - 70
+      - 25
+      - 4.5
+      - 0.5
+      efectePermanent: 0
+      dies: 30
+      paisDelsPunts: 0
+      pes: 1
+  - recompenses:
     - tipus: 3
       quantitat: 0
       multiplicador: 2

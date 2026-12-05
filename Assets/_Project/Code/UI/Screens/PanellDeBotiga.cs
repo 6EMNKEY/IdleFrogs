@@ -250,7 +250,7 @@ namespace IdleFrogs.UI
             if (EstaOberta) Refrescar();
         }
 
-        private void Refrescar()
+        public void Refrescar()
         {
             foreach (TargetaDeProducte t in _targetes) if (t != null) t.Refrescar();
             if (_calendari != null) _calendari.Refrescar();

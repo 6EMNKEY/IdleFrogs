@@ -97,6 +97,26 @@ namespace IdleFrogs.UI
             GestorDeBotiga g = GestorDeBotiga.Instancia;
             if (_producte == null || g == null) return;
 
+            // El regal: obre el calendari. Diu el dia i el que dona avui; es pot
+            // obrir sempre, també per veure què ve demà.
+            if (_producte.obreElCalendari)
+            {
+                MostrarX2(false);
+                bool pot = g.PotRecollirElCalendari;
+                (int n, int de) = g.NumeroDelCalendari;
+                DiaDelCalendari avui = g.DiaDelCalendari;
+                Posar(nom, de > 0 ? Textos.F("botiga.dia", n, de) : TextosDeBotiga.Nom(_producte));
+                Posar(contingut, avui != null ? TextosDeBotiga.Descripcio(avui.recompenses, " + ") : null);
+                if (botoInfo != null && botoInfo.gameObject.activeSelf) botoInfo.gameObject.SetActive(false);
+                Posar(preu, pot ? Textos.T("botiga.recollir")
+                                : Textos.F("botiga.torna", FormatadorDeNombres.TempsCurt(g.SegonsFinsDisponible(_producte))));
+                if (boto != null) boto.interactable = true;
+                Posar(textLimit, null);
+                Posar(textTemps, null);
+                Etiqueta(_producte.etiqueta.Text);
+                return;
+            }
+
             // Senzill: què dona i prou. Complex: el nom i el botó (i).
             bool complex = _producte.TeInformacio;
             Posar(nom, complex ? TextosDeBotiga.Nom(_producte) : null);
@@ -192,6 +212,13 @@ namespace IdleFrogs.UI
         {
             GestorDeBotiga g = GestorDeBotiga.Instancia;
             if (g == null || _producte == null) return;
+
+            if (_producte.obreElCalendari)
+            {
+                if (PanellDelCalendari.Instancia != null) PanellDelCalendari.Instancia.Obrir((RectTransform)transform);
+                else Debug.LogWarning("TargetaDeProducte: no hi ha cap PanellDelCalendari (munta la cuina a UIGlobal)");
+                return;
+            }
 
             if (EsElPase && g.PaseActiu)
             {

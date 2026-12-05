@@ -51,6 +51,9 @@ namespace IdleFrogs.Game
         public bool doblePrimeraCompra;
         [Tooltip("Només als gratis (el regal): a més de Recollir, un botó per doblar-ho veient un anunci")]
         public bool dobleAmbAnunci;
+        [Tooltip("El regal gratis: tocar-lo obre el calendari (una casella al dia) en lloc de donar res. " +
+                 "Les recompenses, el límit i les hores no compten: mana el calendari")]
+        public bool obreElCalendari;
 
         [Header("Límits")]
         [Tooltip("Quantes vegades es pot comprar en total (0 = sense límit)")]

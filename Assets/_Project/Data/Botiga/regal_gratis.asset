@@ -150,10 +150,11 @@ MonoBehaviour:
     dies: 30
     paisDelsPunts: 0
     pes: 2
-  unaAlAtzar: 1
+  unaAlAtzar: 0
   doblePrimeraCompra: 0
   dobleAmbAnunci: 1
+  obreElCalendari: 1
   limit: 0
   limitAlDia: 0
-  horesEntreUsos: 4
+  horesEntreUsos: 0
   horesDOferta: 0

@@ -47,6 +47,7 @@ namespace IdleFrogs.EditorTools
             TocsAlsPantans(informe);
             IconaDelBotoDHabilitat(informe);
             InventariAUIGlobal(informe);
+            CalendariAUIGlobal(informe);
             Escena(tenda, informe);
 
             AssetDatabase.SaveAssets();
@@ -1157,6 +1158,84 @@ namespace IdleFrogs.EditorTools
                 informe.Add("UIGlobal: inventari amb pestanyes (mosques, menjar, materials, objectes)");
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // ---------------------------------------------------------------
+        // UIGlobal: el calendari (l'obre el regal gratis de la botiga)
+        // ---------------------------------------------------------------
+
+        private static void CalendariAUIGlobal(List<string> informe)
+        {
+            GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
+            try
+            {
+                Transform vell = arrel.transform.Find("CanvasCalendari");
+                if (vell != null) Object.DestroyImmediate(vell.gameObject);
+                // Per sobre de la botiga (40) i per sota de la informació (45).
+                Transform canvas = NouCanvas("CanvasCalendari", 44, arrel.transform);
+                var (ombra, c) = Finestra("PanellDelCalendari", canvas, 0.12f, 0.03f, 0.88f, 0.97f);
+                TMP_Text titol = Text("TextTitol", c, 0.04f, 0.9f, 0.6f, 0.985f, "Daily reward", LletraTitol, Color.black, TextAlignmentOptions.Left);
+                TMP_Text dia = Text("TextDia", c, 0.6f, 0.9f, 0.88f, 0.985f, "Day 1/31", LletraSeccio, Vora, TextAlignmentOptions.Right);
+                Button tancar = CreuA(c, 0.9f, 0.91f, 0.985f, 0.99f);
+
+                // Les 31 caselles, 7 per fila (la mida la calcula el panell en obrir-se).
+                RectTransform graella = Buit("Graella", c, 0.02f, 0.165f, 0.98f, 0.895f);
+                var g = graella.gameObject.AddComponent<GridLayoutGroup>();
+                g.spacing = new Vector2(10, 10);
+                g.padding = new RectOffset(8, 8, 8, 8);
+                g.childAlignment = TextAnchor.UpperCenter;
+                g.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+                g.constraintCount = 7;
+                g.cellSize = new Vector2(150, 150);
+                CasellaDelCalendari casella = CasellaDelCalendari(graella);
+
+                Button recollir = BotoA("BotoRecollir", c, 0.25f, 0.025f, 0.49f, 0.145f, BotoVerd, "Claim", LletraBoto);
+                Button x2 = BotoA("BotoX2Anunci", c, 0.51f, 0.025f, 0.75f, 0.145f, Taronja, "x2 Video", LletraBoto);
+
+                var p = ombra.gameObject.AddComponent<PanellDelCalendari>();
+                Assignar(p, "arrel", ombra.gameObject);
+                Assignar(p, "titol", titol);
+                Assignar(p, "textDia", dia);
+                Assignar(p, "graella", graella);
+                Assignar(p, "plantilla", casella);
+                Assignar(p, "botoRecollir", recollir);
+                Assignar(p, "textRecollir", recollir.GetComponentInChildren<TMP_Text>(true));
+                Assignar(p, "botoX2Anunci", x2);
+                Assignar(p, "textX2Anunci", x2.GetComponentInChildren<TMP_Text>(true));
+                Assignar(p, "botoTancar", tancar);
+                TancarAmbElFons(ombra, p.Tancar);
+                PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
+                informe.Add("UIGlobal: calendari de 31 caselles (l'obre el regal gratis)");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        private static CasellaDelCalendari CasellaDelCalendari(Transform pare)
+        {
+            Image fons = Caixa("CasellaDelCalendari", pare, 0, 0, 1, 1, Pergami);
+            fons.gameObject.AddComponent<Outline>().effectColor = Vora;
+            Button b = fons.gameObject.AddComponent<Button>();
+            ColorBlock colors = b.colors;
+            colors.disabledColor = Color.white;
+            b.colors = colors;
+            TMP_Text dia = Text("TextDia", fons.transform, 0.04f, 0.7f, 0.96f, 0.98f, "Day 1", LletraPetita, Vora);
+            dia.fontStyle = FontStyles.Bold;
+            TMP_Text premi = Text("TextPremi", fons.transform, 0.04f, 0.04f, 0.96f, 0.7f, "", LletraPetita, Color.black);
+            premi.raycastTarget = false;
+            dia.raycastTarget = false;
+            // El check de les recollides, per sobre de tot.
+            Image marca = Caixa("Marca", fons.transform, 0.5f, 0.02f, 0.98f, 0.5f, VerdMarca);
+            marca.sprite = Rodona;
+            marca.preserveAspect = true;
+            marca.raycastTarget = false;
+            Check(marca.transform);
+            var c = fons.gameObject.AddComponent<CasellaDelCalendari>();
+            Assignar(c, "fons", fons);
+            Assignar(c, "boto", b);
+            Assignar(c, "textDia", dia);
+            Assignar(c, "textPremi", premi);
+            Assignar(c, "marca", marca.gameObject);
+            return c;
         }
 
         private static CasellaDeCuina CasellaHoritzontal(Transform pare)

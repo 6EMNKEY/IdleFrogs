@@ -120,6 +120,8 @@ namespace IdleFrogs.Game
 
         public double SegonsFinsDisponible(ProducteDeBotiga p)
         {
+            if (p != null && p.obreElCalendari)
+                return PotRecollirElCalendari ? 0 : Math.Max(0, (DateTime.Today.AddDays(1) - DateTime.Now).TotalSeconds);
             if (p == null || p.horesEntreUsos <= 0) return 0;
             if (!_compres.TryGetValue(p.id, out CompraGuardada c) || c.ultimaUtc == 0) return 0;
             DateTime proper = DateTime.FromBinary(c.ultimaUtc).AddHours(p.horesEntreUsos);
@@ -146,6 +148,7 @@ namespace IdleFrogs.Game
         public EstatDeProducte Estat(ProducteDeBotiga p)
         {
             if (p == null) return EstatDeProducte.Esgotat;
+            if (p.obreElCalendari) return PotRecollirElCalendari ? EstatDeProducte.Disponible : EstatDeProducte.Esperant;
             if (p.EsPermanent && TeElPermanent(p)) return EstatDeProducte.Esgotat;
             if (Restants(p) == 0) return EstatDeProducte.Esgotat;
             if (SegonsDOferta(p) == 0) return EstatDeProducte.Caducat;
@@ -182,7 +185,7 @@ namespace IdleFrogs.Game
         public void Comprar(ProducteDeBotiga p, Action<List<Recompensa>> enAcabar = null)
         {
             var donades = new List<Recompensa>();
-            if (Estat(p) != EstatDeProducte.Disponible)
+            if (Estat(p) != EstatDeProducte.Disponible || p.obreElCalendari)
             {
                 enAcabar?.Invoke(donades);
                 return;
@@ -214,7 +217,7 @@ namespace IdleFrogs.Game
         public void ComprarDoblantAmbAnunci(ProducteDeBotiga p, Action<List<Recompensa>> enAcabar = null)
         {
             var donades = new List<Recompensa>();
-            if (p == null || !p.dobleAmbAnunci || p.pagament != TipusDePagament.Gratis || Estat(p) != EstatDeProducte.Disponible)
+            if (p == null || p.obreElCalendari || !p.dobleAmbAnunci || p.pagament != TipusDePagament.Gratis || Estat(p) != EstatDeProducte.Disponible)
             {
                 enAcabar?.Invoke(donades);
                 return;
@@ -386,6 +389,12 @@ namespace IdleFrogs.Game
         public (int dia, int de) NumeroDelCalendari => cataleg != null
             ? Calendari.Numero(cataleg.mesInicial.Count, cataleg.cicle.Count, _dades.diesDelCalendariRecollits)
             : (0, 0);
+
+        // Quants dies se n'han recollit, i el que dona el dia i (0 = el primer).
+        public int DiesDelCalendariRecollits => _dades.diesDelCalendariRecollits;
+
+        public DiaDelCalendari DiaNDelCalendari(int i) =>
+            cataleg != null ? Calendari.DelDia(cataleg.mesInicial, cataleg.cicle, i) : null;
 
         public bool EsElMesInicial => cataleg != null && _dades.diesDelCalendariRecollits < cataleg.mesInicial.Count;
 
