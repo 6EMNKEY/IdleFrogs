@@ -53,10 +53,9 @@ namespace IdleFrogs.Game
         [Min(1)] public int cuaMaxima = 100;
 
         [Header("Comandes (per territori)")]
-        [Min(1)] public int comandesInicials = 1;
-        [Tooltip("Una comanda simultània més cada tants pantans comprats")]
-        [Min(1)] public int pantansPerComandaMes = 4;
-        [Min(1)] public int comandesMaximes = 6;
+        [Tooltip("Quants clients alhora: a partir de quants pantans comprats arriba cada un (el 1r, el 2n...). " +
+                 "Al primer territori la cuina s'obre amb el segon pantà: amb 2, ja n'hi ha 2. Tants números, tants clients com a màxim")]
+        public int[] pantansPerClient = { 1, 2, 4, 6, 8, 11, 14, 18, 23 };
         [Tooltip("El que tarda a omplir-se un lloc de comanda nou (en desbloquejar-ne més). Després de servir-ne una, la següent arriba de seguida")]
         [Min(0)] public float segonsPerNovaComanda = 45;
         [Tooltip("El que tarda a arribar-ne una de nova després de rebutjar-ne una")]
@@ -157,9 +156,7 @@ namespace IdleFrogs.Game
                     quantitatPerPantaFacil = quantitatPerPantaFacil,
                     quantitatMaximaDificil = quantitatMaximaDificil,
                     cuaMaxima = cuaMaxima,
-                    comandesInicials = comandesInicials,
-                    pantansPerComandaMes = pantansPerComandaMes,
-                    comandesMaximes = comandesMaximes,
+                    pantansPerClient = pantansPerClient,
                     liniesMaximes = liniesMaximes,
                     quantitatMaxima = quantitatMaxima,
                     segonsMaximsPerLinia = segonsMaximsPerLinia,

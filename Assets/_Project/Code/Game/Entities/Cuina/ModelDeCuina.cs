@@ -53,9 +53,9 @@ namespace IdleFrogs.Game
         public double segonsMaximsPerLinia = 900;
         public int quantitatMaximaDePlat = 3;
         public int cuaMaxima = 100;
-        public int comandesInicials = 1;
-        public int pantansPerComandaMes = 4;
-        public int comandesMaximes = 6;
+        // A partir de quants pantans comprats arriba cada client (el 1r, el 2n...):
+        // més al principi i menys al final; 9 al final del territori.
+        public int[] pantansPerClient = { 1, 2, 4, 6, 8, 11, 14, 18, 23 };
         public int liniesMaximes = 3;
         public float probabilitatDePlat = 0.3f;
         // k: cada segon de feina d'una granota paga tants segons del que fa una granota.
@@ -204,8 +204,9 @@ namespace IdleFrogs.Game
         // Quantes comandes alhora segons els pantans comprats del territori.
         public static int Simultanies(ParametresDeCuina p, int comprats)
         {
-            int n = p.comandesInicials + Math.Max(0, comprats) / Math.Max(1, p.pantansPerComandaMes);
-            return Math.Max(1, Math.Min(p.comandesMaximes, n));
+            int n = 0;
+            if (p.pantansPerClient != null) foreach (int x in p.pantansPerClient) if (comprats >= x) n++;
+            return Math.Max(1, n);
         }
 
         // Una comanda nova amb el que es pot aconseguir al territori. Null si

@@ -268,7 +268,8 @@ namespace IdleFrogs.UI
         }
 
 #if UNITY_EDITOR
-        // La corba en groc, l'aparició en vermell i els 6 llocs de la fila en verd.
+        // La corba en groc, l'aparició en vermell i els llocs de la fila en verd
+        // (tants com clients pot haver-hi; si la corba és curta, s'amunteguen a l'aparició).
         private void OnDrawGizmos()
         {
             if (!Application.isPlaying) Mostrejar();
@@ -278,7 +279,9 @@ namespace IdleFrogs.UI
             Gizmos.color = new Color(0.9f, 0.25f, 0.2f);
             Gizmos.DrawWireSphere(_mostres[0], 0.2f);
             Gizmos.color = new Color(0.3f, 0.9f, 0.4f);
-            for (int q = 0; q < 6; q++) Gizmos.DrawWireSphere(PuntALaDistancia(LlocDeLaFila(q)), 0.15f);
+            int clients = CuinaConfigSO.Actual != null && CuinaConfigSO.Actual.pantansPerClient != null
+                ? Mathf.Max(1, CuinaConfigSO.Actual.pantansPerClient.Length) : 9;
+            for (int q = 0; q < clients; q++) Gizmos.DrawWireSphere(PuntALaDistancia(LlocDeLaFila(q)), 0.15f);
         }
 #endif
     }

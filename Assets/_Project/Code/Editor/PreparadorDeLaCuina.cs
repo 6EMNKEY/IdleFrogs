@@ -194,6 +194,7 @@ namespace IdleFrogs.EditorTools
             config.probabilitatDePlat = 0.3f;
             config.segonsDeProduccioPerSegonDeFeina = 1.5;
             config.primaDePlat = 2;
+            config.pantansPerClient = new[] { 1, 2, 4, 6, 8, 11, 14, 18, 23 };
         }
 
         private static void QuatreTerritoris(List<string> informe)

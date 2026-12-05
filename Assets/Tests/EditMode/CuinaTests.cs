@@ -79,13 +79,15 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
-        public void MesPantansMesComandesAlhoraFinsAlMaxim()
+        public void MesPantansMesClientsMesAlPrincipiQueAlFinal()
         {
-            var p = new ParametresDeCuina { comandesInicials = 1, pantansPerComandaMes = 4, comandesMaximes = 6 };
+            var p = new ParametresDeCuina();   // 1, 2, 4, 6, 8, 11, 14, 18, 23
             Assert.AreEqual(1, ModelDeCuina.Simultanies(p, 0));
-            Assert.AreEqual(1, ModelDeCuina.Simultanies(p, 3));
-            Assert.AreEqual(2, ModelDeCuina.Simultanies(p, 4));
-            Assert.AreEqual(6, ModelDeCuina.Simultanies(p, 26));
+            Assert.AreEqual(1, ModelDeCuina.Simultanies(p, 1));
+            Assert.AreEqual(2, ModelDeCuina.Simultanies(p, 2), "amb el segon pantà, ja dos clients");
+            Assert.AreEqual(5, ModelDeCuina.Simultanies(p, 8));
+            Assert.AreEqual(8, ModelDeCuina.Simultanies(p, 22));
+            Assert.AreEqual(9, ModelDeCuina.Simultanies(p, 26));
         }
 
         [Test]
@@ -332,7 +334,7 @@ namespace IdleFrogs.Tests.EditMode
         [Test]
         public void LaPrimeraComandaArribaJaILesAltresEsperen()
         {
-            _r.p.comandesInicials = 2;
+            _r.p.pantansPerClient = new[] { 1, 1 };
             var d = new DadesDeCuina();
             Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1)));
             Assert.AreEqual(2, d.comandes.Count);
