@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
@@ -11,7 +12,7 @@ namespace IdleFrogs.UI
     // una i les altres la segueixen en paral·lel; deixa-les sobre el client i
     // la comanda es serveix (monedes, estrelletes i el client se'n va). Si en
     // falta alguna, tornen a l'arc i surt "Et falta això" (gemes o anunci).
-    // Tocar fora el tanca.
+    // A sota, el que paga i un botó per rebutjar-la. Tocar fora el tanca.
     //
     // Va en un canvas de pantalla (CanvasCuina) i segueix el client si la
     // càmera es mou.
@@ -23,8 +24,10 @@ namespace IdleFrogs.UI
         [SerializeField] private RectTransform arrel;
         [Tooltip("L'element de mostra, apagat")]
         [SerializeField] private ElementDelVentall plantilla;
-        [Tooltip("\"Arrossega-ho al client\"")]
-        [SerializeField] private TMP_Text textPista;
+        [Tooltip("El que paga la comanda: \"1,2K\" amb la moneda")]
+        [SerializeField] private TMP_Text textRecompensa;
+        [Tooltip("Rebutjar la comanda des del client (amb confirmació)")]
+        [SerializeField] private Button botoRebutjar;
         [Tooltip("Radi de l'arc, en píxels del canvas de referència")]
         [SerializeField] private float radi = 260f;
         [Tooltip("Graus entre l'element de cada punta (amb un de sol, al mig)")]
@@ -53,6 +56,7 @@ namespace IdleFrogs.UI
             Instancia = this;
             _canvas = GetComponentInParent<Canvas>();
             if (plantilla != null) plantilla.gameObject.SetActive(false);
+            if (botoRebutjar != null) botoRebutjar.onClick.AddListener(Rebutjar);
             if (arrel != null) arrel.gameObject.SetActive(false);
         }
 
@@ -132,7 +136,8 @@ namespace IdleFrogs.UI
             if (c == null || g == null) { Tancar(); return; }
             for (int i = 0; i < c.linies.Count && i < _elements.Count; i++)
                 _elements[i].Omplir(c.linies[i], g.Quantitat(c.linies[i].id));
-            if (textPista != null) textPista.text = Textos.T("ventall.arrossega");
+            if (textRecompensa != null)
+                textRecompensa.text = $"+{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}";
         }
 
         private void LateUpdate()
@@ -162,6 +167,9 @@ namespace IdleFrogs.UI
         private bool SobreUnElement(Vector2 pantalla)
         {
             Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+            if (botoRebutjar != null && botoRebutjar.gameObject.activeInHierarchy &&
+                RectTransformUtility.RectangleContainsScreenPoint((RectTransform)botoRebutjar.transform, pantalla, ui))
+                return true;
             foreach (ElementDelVentall e in _elements)
                 if (e.gameObject.activeSelf && RectTransformUtility.RectangleContainsScreenPoint((RectTransform)e.transform, pantalla, ui))
                     return true;
@@ -250,6 +258,24 @@ namespace IdleFrogs.UI
             }
             Cobrat(diners, client.Cap);
             Tancar();
+        }
+
+        // Rebutjar des del client: es pregunta, i si diu que sí, el client se'n va
+        // (la següent comanda tarda més a arribar).
+        private void Rebutjar()
+        {
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            ClientDeComanda client = _client;
+            if (g == null || client == null) return;
+            int index = client.Index;
+            long numero = client.Numero;
+            Tancar();
+            FinestraDeConfirmacio.Preguntar(Textos.T("comandes.rebutjar"), Textos.T("comandes.rebutjar_text"), () =>
+            {
+                // Mentre es pensava, la comanda pot haver canviat.
+                if (index < 0 || index >= g.Comandes.Count || g.Comandes[index].numero != numero) return;
+                if (g.Rebutjar(index)) GestorDAudio.Sonar(So.Cancellar);
+            });
         }
 
         // Les monedes surten del cap del client.

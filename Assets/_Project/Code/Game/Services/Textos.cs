@@ -197,7 +197,6 @@ namespace IdleFrogs.Game
             ["comandes.descartar"] = new[] { "Discard", "Descartar", "Descartar" },
             ["comandes.rang"] = new[] { "Rank {0} · x{1}", "Rango {0} · x{1}", "Rang {0} · x{1}" },
             ["comandes.cap"] = new[] { "No order selected", "Ningún pedido seleccionado", "Cap comanda triada" },
-            ["ventall.arrossega"] = new[] { "Drag to the customer", "Arrastra al cliente", "Arrossega-ho al client" },
             ["comandes.rebutjar_text"] = new[] { "Reject this order? The next one will take a while to arrive", "¿Rechazar este pedido? El siguiente tardará un rato en llegar", "Rebutjar aquesta comanda? La següent tardarà una estona a arribar" },
             ["rebost.ampliar"] = new[] { "+{0} · {1}", "+{0} · {1}", "+{0} · {1}" },
             ["rebost.ple_titol"] = new[] { "Pantry full", "Despensa llena", "Rebost ple" },

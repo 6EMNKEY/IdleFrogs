@@ -730,11 +730,20 @@ namespace IdleFrogs.EditorTools
             RectTransform arrel = Buit("Arrel", tot, 0.5f, 0.5f, 0.5f, 0.5f);
             arrel.sizeDelta = Vector2.zero;
 
-            Image fonsPista = Caixa("Pista", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0.55f));
-            fonsPista.rectTransform.sizeDelta = new Vector2(520, 64);
-            fonsPista.rectTransform.anchoredPosition = new Vector2(0, -150);
-            fonsPista.raycastTarget = false;
-            TMP_Text pista = Text("TextPista", fonsPista.transform, 0.03f, 0.05f, 0.97f, 0.95f, "Drag to the customer", 36, Color.white);
+            // A sota de l'arc: el que paga i el botó de rebutjar.
+            Image fonsRecompensa = Caixa("Recompensa", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0.55f));
+            fonsRecompensa.rectTransform.sizeDelta = new Vector2(360, 76);
+            fonsRecompensa.rectTransform.anchoredPosition = new Vector2(-40, -150);
+            fonsRecompensa.raycastTarget = false;
+            TMP_Text recompensa = Text("TextRecompensa", fonsRecompensa.transform, 0.04f, 0.05f, 0.96f, 0.95f, "+0", 46, new Color(1f, 0.85f, 0.3f));
+            recompensa.fontStyle = FontStyles.Bold;
+            Image rebutjar = Caixa("BotoRebutjar", arrel, 0.5f, 0.5f, 0.5f, 0.5f, Vermell);
+            rebutjar.sprite = Rodona;
+            rebutjar.rectTransform.sizeDelta = new Vector2(84, 84);
+            rebutjar.rectTransform.anchoredPosition = new Vector2(200, -150);
+            rebutjar.gameObject.AddComponent<Outline>().effectColor = Color.black;
+            Button botoRebutjar = rebutjar.gameObject.AddComponent<Button>();
+            Text("X", rebutjar.transform, 0, 0, 1, 1, "X", 48, Color.white).fontStyle = FontStyles.Bold;
 
             Image element = Caixa("ElementDelVentall", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0));
             element.rectTransform.sizeDelta = new Vector2(160, 200);
@@ -758,7 +767,8 @@ namespace IdleFrogs.EditorTools
             var v = tot.gameObject.AddComponent<VentallDeComanda>();
             Assignar(v, "arrel", arrel);
             Assignar(v, "plantilla", e);
-            Assignar(v, "textPista", pista);
+            Assignar(v, "textRecompensa", recompensa);
+            Assignar(v, "botoRebutjar", botoRebutjar);
         }
 
         // La guia de la cuina, en un canvas per sobre dels panells de la cuina
