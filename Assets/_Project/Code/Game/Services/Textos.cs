@@ -181,6 +181,7 @@ namespace IdleFrogs.Game
             ["cuina.inventari"] = new[] { "{0}/{1}", "{0}/{1}", "{0}/{1}" },
             ["cuina.per_comandes"] = new[] { "Cook for orders", "Cocinar pedidos", "Cuinar les comandes" },
             ["cuina.bloquejat"] = new[] { "Unlocks later", "Se desbloquea más adelante", "Es desbloqueja més endavant" },
+            ["cuina.ja_es_cuina"] = new[] { "It's already cooking", "Ya se está cocinando", "Ja s'està cuinant" },
             ["cuina.cua_plena"] = new[] { "The queue is full", "La cola está llena", "La cua és plena" },
             ["cuina.falten"] = new[] { "Missing ingredients", "Faltan ingredientes", "Falten ingredients" },
             ["cuina.posats"] = new[] { "{0} dishes queued", "{0} platos en cola", "{0} plats a la cua" },

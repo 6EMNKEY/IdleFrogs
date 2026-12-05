@@ -448,13 +448,13 @@ namespace IdleFrogs.Game
         }
 
         // Treu un plat de la cua i torna els ingredients.
+        // El primer (el que ja es cuina) no es pot treure: només els que esperen.
         public static bool Desencuar(DadesDeCuina d, ReceptariDeCuina r, int index, DateTime ara)
         {
-            if (index < 0 || index >= d.cua.Count) return false;
+            if (index <= 0 || index >= d.cua.Count) return false;
             DefPlat plat = r.Plat(d.cua[index]);
             if (plat != null) foreach ((string id, int q) in plat.ingredients) d.Sumar(id, q);
             d.cua.RemoveAt(index);
-            if (index == 0) d.iniciDeLaCuaUtc = ara.ToBinary();
             return true;
         }
 

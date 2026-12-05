@@ -347,14 +347,8 @@ namespace IdleFrogs.Game
             IngredientSO ing = CuinaConfigSO.Actual != null ? CuinaConfigSO.Actual.Ingredient(id) : null;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (ing == null || g == null || !ModelDeCuina.Permes(ing.Def, g.Territori, _index)) return null;
-            // Quina de les de l'eixam: l'ordre de la primera granota que la caça.
-            var vistes = new List<string>();
-            for (int j = GranotesSempreADiners; j <= k; j++)
-            {
-                string a = ModelDeCuina.Assignacio(Control, j);
-                if (!string.IsNullOrEmpty(a) && !vistes.Contains(a)) vistes.Add(a);
-            }
-            triada = vistes.IndexOf(id);
+            // Quina de les de l'eixam: hi volen totes les que pot caçar, per ordre.
+            triada = MosquesDeLEixam().IndexOf(id);
             return id;
         }
 
@@ -449,20 +443,30 @@ namespace IdleFrogs.Game
             }
         }
 
-        // Les mosques triades volen a l'eixam amb el seu dibuix.
+        // Totes les que aquest pantà pot caçar (les que volen a l'eixam), per ordre.
+        private readonly List<string> _deLEixam = new List<string>();
+        private float _deLEixamDe = -1f;
+
+        public List<string> MosquesDeLEixam()
+        {
+            if (Mathf.Approximately(_deLEixamDe, Time.time)) return _deLEixam;   // un cop per frame
+            _deLEixamDe = Time.time;
+            _deLEixam.Clear();
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (!Funcionalitats.Comandes || g == null || !EstaComprat || !PotCacarIngredients) return _deLEixam;
+            foreach (IngredientSO i in g.Permesos(_index))
+                if (_deLEixam.Count < EixamDeMosques.MaximDEspecials) _deLEixam.Add(i.id);
+            return _deLEixam;
+        }
+
+        // Les mosques que pot caçar volen a l'eixam amb el seu dibuix.
         private float _rellotgeDeMosques;
         private string _mosquesALEixam;
 
         private void ActualitzarMosquesDeLEixam()
         {
             if (Eixam == null) return;
-            List<string> ids = Funcionalitats.Comandes && EstaComprat ? MosquesTriades() : new List<string>();
-            // Si no en caça cap però en pot caçar, la primera vola igualment: es veu què hi ha.
-            if (ids.Count == 0 && Funcionalitats.Comandes && EstaComprat && PotCacarIngredients)
-            {
-                List<IngredientSO> permeses = GestorDeLaCuina.Instancia.Permesos(_index);
-                if (permeses.Count > 0) ids.Add(permeses[0].id);
-            }
+            List<string> ids = new List<string>(MosquesDeLEixam());
             string clau = string.Join(",", ids);
             if (clau == _mosquesALEixam) return;
             _mosquesALEixam = clau;

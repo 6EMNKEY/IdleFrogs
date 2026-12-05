@@ -178,6 +178,8 @@ namespace IdleFrogs.UI
 
         private void Desencuar(int index)
         {
+            // El que ja es cuina no es pot treure.
+            if (index == 0) { GestorDAudio.Sonar(So.Error); Missatge(Textos.T("cuina.ja_es_cuina")); return; }
             if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.Desencuar(index)) GestorDAudio.Sonar(So.Cancellar);
         }
 

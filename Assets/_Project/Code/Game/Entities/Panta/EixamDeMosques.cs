@@ -52,7 +52,7 @@ namespace IdleFrogs.Game
         [Min(0)] [SerializeField] private float segonsFinsQueTorna = 1.5f;
 
         private const float DistanciaDArribada = 0.15f;
-        public const int MaximDEspecials = 6;
+        public const int MaximDEspecials = 12;
 
         // Volant: va a la seva. Reservada: una llengua hi va, però encara vola.
         // Capturada: la mou la llengua. Menjada: amagada fins que torna.

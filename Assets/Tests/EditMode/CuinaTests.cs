@@ -305,17 +305,20 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
-        public void EncuarTreuElsIngredientsIDesencuarElsTorna()
+        public void EncuarTreuElsIngredientsIDesencuarElsTornaMenysElQueEsCuina()
         {
-            DadesDeCuina d = Amb(("blava", 2), ("vermella", 1));
+            DadesDeCuina d = Amb(("blava", 4), ("vermella", 2));
             DefPlat broqueta = _r.Plat("broqueta");
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 100, Ara));
             Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 100, Ara));
             Assert.AreEqual(0, d.Total);
             Assert.IsFalse(ModelDeCuina.Encuar(d, broqueta, 100, Ara), "ja no hi ha ingredients");
-            Assert.IsTrue(ModelDeCuina.Desencuar(d, _r, 0, Ara));
+            // El primer ja es cuina: no es pot treure. El segon, que espera, sí.
+            Assert.IsFalse(ModelDeCuina.Desencuar(d, _r, 0, Ara));
+            Assert.IsTrue(ModelDeCuina.Desencuar(d, _r, 1, Ara));
             Assert.AreEqual(2, d.Quantitat("blava"));
             Assert.AreEqual(1, d.Quantitat("vermella"));
-            Assert.AreEqual(0, d.cua.Count);
+            Assert.AreEqual(1, d.cua.Count);
         }
 
         [Test]
