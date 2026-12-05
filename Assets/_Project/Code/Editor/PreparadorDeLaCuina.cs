@@ -96,6 +96,8 @@ namespace IdleFrogs.EditorTools
             // rares, hores. No sempre puja: una de més endins pot ser més ràpida.
             (string id, string en, string es, string ca, Color c, int t, int p, float s)[] ings =
             {
+                // La primera de debò (art de Krita): el blat, per al pa.
+                ("ing_blat", "Corn fly", "Mosca de maíz", "Mosca de blat", new Color(0.96f, 0.76f, 0.15f), 0, 1, 60),
                 ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 1, 60),
                 ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
@@ -133,6 +135,8 @@ namespace IdleFrogs.EditorTools
             // (simulador_cuina.py).
             (string id, string en, string es, string ca, (string, int)[] recepta, float s)[] plats =
             {
+                // El primer de debò: 3 mosques de blat, 2 min.
+                ("plat_pa", "Bread", "Pan", "Pa", new[] { ("ing_blat", 3) }, 2 * 60),
                 ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blava", 3), ("ing_vermella", 1) }, 90),
                 ("plat_amanida", "Mosquito salad", "Ensalada de mosquitos", "Amanida de mosquits", new[] { ("ing_mosquit", 2), ("ing_verda", 3) }, 5 * 60),
                 ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 2), ("ing_blava", 2) }, 10 * 60),
@@ -161,17 +165,45 @@ namespace IdleFrogs.EditorTools
 
             bool configNova = AssetDatabase.LoadAssetAtPath<CuinaConfigSO>(Config) == null;
             CuinaConfigSO config = Asset<CuinaConfigSO>(Config);
-            // Les llistes, només si són buides (o si es demana): si n'has tret o
-            // afegit, es queden com les tens.
+            // Les llistes: buides (o si es demana), senceres; si no, només s'hi
+            // afegeixen les mosques i els plats nous del generador.
+            List<IngredientSO> totsElsIngredients = ings.Select(x => ingredients[x.id]).ToList();
             if (sobreescriure || config.ingredients == null || config.ingredients.Count == 0)
-                config.ingredients = ings.Select(x => ingredients[x.id]).ToList();
+                config.ingredients = totsElsIngredients;
+            else
+                foreach (IngredientSO nou in AfegirLesQueFalten(config.ingredients, totsElsIngredients))
+                    informe.Add($"Resources/Cuina: ingredient nou, {nou.name}");
             if (sobreescriure || config.plats == null || config.plats.Count == 0)
                 config.plats = llistaDePlats;
+            else
+                foreach (PlatSO nou in AfegirLesQueFalten(config.plats, llistaDePlats))
+                    informe.Add($"Resources/Cuina: plat nou, {nou.name}");
             if (sobreescriure || configNova) ValorsDEquilibri(config);
             EditorUtility.SetDirty(config);
             informe.Add(sobreescriure
                 ? $"Resources/Cuina i els seus {config.ingredients.Count} ingredients i {config.plats.Count} plats: valors del simulador"
                 : $"Resources/Cuina: {config.ingredients.Count} ingredients i {config.plats.Count} plats (els que ja hi eren, sense tocar)");
+        }
+
+        // Les que el generador coneix i la llista encara no té, al lloc que els
+        // toca (just darrere de la que tenen davant). Les que ja hi són, ni
+        // es toquen ni es mouen. Torna les afegides.
+        private static List<T> AfegirLesQueFalten<T>(List<T> llista, List<T> enOrdre) where T : Object
+        {
+            var afegides = new List<T>();
+            for (int i = 0; i < enOrdre.Count; i++)
+            {
+                if (enOrdre[i] == null || llista.Contains(enOrdre[i])) continue;
+                int on = 0;
+                for (int j = i - 1; j >= 0; j--)
+                {
+                    int k = llista.IndexOf(enOrdre[j]);
+                    if (k >= 0) { on = k + 1; break; }
+                }
+                llista.Insert(on, enOrdre[i]);
+                afegides.Add(enOrdre[i]);
+            }
+            return afegides;
         }
 
         // L'equilibri que surt de simulador_cuina.py (5 des 2026).
