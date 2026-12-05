@@ -133,28 +133,4 @@ namespace IdleFrogs.UI
             return new Bombolla { arrel = go, icona = ic };
         }
     }
-
-    // Tocar la barra d'una granota que caça: oferir d'acabar-la.
-    public class TocDeLaBarra : MonoBehaviour, IEsPotTocar
-    {
-        private Panta _panta;
-        private int _k;
-        public void Inicialitzar(Panta panta, int k) { _panta = panta; _k = k; }
-        public void EnTocar() => OfertaDeCaca.Oferir(_panta, _k);
-    }
-
-    // Tocar una bombolla: recollir les del pantà.
-    public class TocDeLaBombolla : MonoBehaviour, IEsPotTocar
-    {
-        private Panta _panta;
-        public void Inicialitzar(Panta panta) => _panta = panta;
-
-        public void EnTocar()
-        {
-            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            if (g == null || _panta == null) return;
-            if (g.Recollir(_panta.Index, transform.position)) GestorDAudio.Sonar(So.Moneda);
-            else GestorDAudio.Sonar(So.Error);
-        }
-    }
 }
