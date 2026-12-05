@@ -7,7 +7,10 @@ namespace IdleFrogs.UI
     // La silueta d'un encarregat en una ranura. Buida ensenya la silueta
     // fosca; amb encarregat assignat ensenya el seu retrat tal com és, i
     // mentre té l'habilitat encesa deixa anar partícules del color de la seva
-    // raresa. Tocar-la obre el panell.
+    // raresa (si no n'hi ha cap de feta, se'n fan unes que pugen des de
+    // darrere seu). Tocar-la obre el panell. Amb l'habilitat a punt, a sobre
+    // hi surt un botonet del color de la raresa: tocar-lo l'activa. Quan
+    // s'acaba, queda el text del temps (el que falta per tornar-la a fer servir).
     //
     // No es veu fins que els encarregats es desbloquegen (primer pantà a
     // nivell 5). No n'apaguem el GameObject, perquè llavors aquest mateix
@@ -46,6 +49,16 @@ namespace IdleFrogs.UI
                  "Buit: es busca entre els fills")]
         [SerializeField] private ParticleSystem particules;
 
+        [Header("Botó per activar l'habilitat")]
+        [Tooltip("La icona del botonet de sobre (buit: una estrella). Fons: un cercle del color de la raresa")]
+        [SerializeField] private Sprite iconaDelBoto;
+        [SerializeField] private float midaDelBoto = 0.6f;
+        [SerializeField] private float separacioDelBoto = 0.3f;
+
+        private GameObject _boto;
+        private SpriteRenderer _fonsDelBoto;
+        private EncarregatPosseit _assignat;
+
         private Collider2D _collider;
         private readonly ColorDelTemps _colorDelTemps = new ColorDelTemps();
 
@@ -55,7 +68,102 @@ namespace IdleFrogs.UI
             if (retrat == null) retrat = GetComponent<SpriteRenderer>();
             _collider = GetComponent<Collider2D>();
             if (particules == null) particules = GetComponentInChildren<ParticleSystem>(true);
+            if (particules == null && retrat != null) particules = FerParticules();
             if (particules != null) particules.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        }
+
+        // Unes partícules que pugen des de darrere de l'encarregat (el color, el de la raresa).
+        private ParticleSystem FerParticules()
+        {
+            var go = new GameObject("ParticulesDHabilitat");
+            go.transform.SetParent(transform, false);
+            go.transform.localPosition = new Vector3(0f, retrat.sprite != null ? retrat.sprite.bounds.center.y : 0f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.4f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.9f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.28f);
+            main.gravityModifier = -0.15f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            main.maxParticles = 60;
+            ParticleSystem.EmissionModule em = ps.emission;
+            em.rateOverTime = 18f;
+            ParticleSystem.ShapeModule forma = ps.shape;
+            forma.shapeType = ParticleSystemShapeType.Circle;
+            forma.radius = retrat.sprite != null ? retrat.sprite.bounds.extents.x * 0.8f : 0.5f;
+            ParticleSystem.ColorOverLifetimeModule col = ps.colorOverLifetime;
+            col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+                      new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.2f), new GradientAlphaKey(0f, 1f) });
+            col.color = g;
+            // Un sprite rodó, amb el material dels sprites (el del retrat).
+            ParticleSystem.TextureSheetAnimationModule fulls = ps.textureSheetAnimation;
+            fulls.enabled = true;
+            fulls.mode = ParticleSystemAnimationMode.Sprites;
+            fulls.AddSprite(FormesDeMostra.Estrella);
+            var r = go.GetComponent<ParticleSystemRenderer>();
+            r.sharedMaterial = retrat.sharedMaterial;
+            r.sortingLayerID = retrat.sortingLayerID;
+            r.sortingOrder = retrat.sortingOrder - 1;   // darrere de l'encarregat
+            return ps;
+        }
+
+        // El botonet de sobre: un cercle del color de la raresa amb la icona.
+        private void FerElBoto()
+        {
+            _boto = new GameObject("BotoDHabilitat");
+            _boto.transform.SetParent(transform, false);
+            _fonsDelBoto = _boto.AddComponent<SpriteRenderer>();
+            _fonsDelBoto.sprite = FormesDeMostra.Cercle;
+            _fonsDelBoto.sortingLayerID = retrat.sortingLayerID;
+            _fonsDelBoto.sortingOrder = retrat.sortingOrder + 5;
+            var ic = new GameObject("Icona").AddComponent<SpriteRenderer>();
+            ic.transform.SetParent(_boto.transform, false);
+            ic.sprite = iconaDelBoto != null ? iconaDelBoto : FormesDeMostra.Estrella;
+            ic.color = iconaDelBoto != null ? Color.white : new Color(1f, 0.95f, 0.6f);
+            ic.sortingLayerID = retrat.sortingLayerID;
+            ic.sortingOrder = retrat.sortingOrder + 6;
+            float midaIcona = ic.sprite.bounds.size.y > 0 ? 0.7f * FormesDeMostra.Cercle.bounds.size.y / ic.sprite.bounds.size.y : 1f;
+            ic.transform.localScale = Vector3.one * midaIcona;
+            var col = _boto.AddComponent<CircleCollider2D>();
+            col.radius = FormesDeMostra.Cercle.bounds.extents.x;
+            _boto.AddComponent<BotoDHabilitatAlMon>().Inicialitzar(this);
+            _boto.SetActive(false);
+        }
+
+        // El botó de sobre: activar-la (amb el seu so).
+        public void ActivarHabilitat()
+        {
+            if (_assignat == null || GestorDEncarregats.Instancia == null) return;
+            if (GestorDEncarregats.Instancia.ActivarHabilitat(_assignat)) GestorDAudio.Sonar(So.Potenciador);
+            Refrescar();
+        }
+
+        private void PosarElBoto(EncarregatPosseit e)
+        {
+            bool llesta = e != null && e.definicio != null && e.Estat == EstatDHabilitat.Llesta;
+            if (!llesta) { if (_boto != null && _boto.activeSelf) _boto.SetActive(false); return; }
+            if (_boto == null) FerElBoto();
+            _fonsDelBoto.color = ColorsDeRaresa.Per(e.definicio.raresa);
+            float dalt = retrat.sprite != null ? retrat.sprite.bounds.max.y : 1f;
+            Vector3 escala = transform.lossyScale;
+            float mida = midaDelBoto / Mathf.Max(0.01f, FormesDeMostra.Cercle.bounds.size.y);
+            _boto.transform.localScale = new Vector3(mida / Mathf.Max(0.01f, escala.x), mida / Mathf.Max(0.01f, escala.y), 1f);
+            _boto.transform.localPosition = new Vector3(0f, dalt + separacioDelBoto / Mathf.Max(0.01f, escala.y), 0f);
+            if (!_boto.activeSelf) _boto.SetActive(true);
+        }
+
+        // Que bategui una mica, perquè es vegi que es pot tocar.
+        private void Update()
+        {
+            if (_boto == null || !_boto.activeSelf) return;
+            float b = 1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.07f;
+            _boto.transform.GetChild(0).localScale = Vector3.one * b *
+                (FormesDeMostra.Cercle.bounds.size.y * 0.7f / Mathf.Max(0.01f, _boto.transform.GetChild(0).GetComponent<SpriteRenderer>().sprite.bounds.size.y));
         }
 
         private void Start()
@@ -118,6 +226,8 @@ namespace IdleFrogs.UI
                 if (indicadorDHabilitat != null) indicadorDHabilitat.SetActive(false);
                 Particules(false, Color.white);
                 PintarTemps(null);
+                _assignat = null;
+                PosarElBoto(null);
                 return;
             }
 
@@ -132,6 +242,8 @@ namespace IdleFrogs.UI
                 if (indicadorDHabilitat != null) indicadorDHabilitat.SetActive(false);
                 Particules(false, Color.white);
                 PintarTemps(null);
+                _assignat = null;
+                PosarElBoto(null);
                 return;
             }
 
@@ -149,6 +261,8 @@ namespace IdleFrogs.UI
             if (indicadorDHabilitat != null) indicadorDHabilitat.SetActive(assignat.HabilitatActiva);
             Particules(assignat.HabilitatActiva, ColorsDeRaresa.Per(assignat.definicio.raresa));
             PintarTemps(assignat);
+            _assignat = assignat;
+            PosarElBoto(assignat);
         }
 
         // Es crida cada segon amb la resta: així el compte enrere avança.
@@ -181,5 +295,13 @@ namespace IdleFrogs.UI
                 particules.Stop(true, ParticleSystemStopBehavior.StopEmitting);
             }
         }
+    }
+
+    // El botonet de sobre l'encarregat: tocar-lo activa l'habilitat.
+    public class BotoDHabilitatAlMon : MonoBehaviour, IEsPotTocar
+    {
+        private SiluetaDEncarregat _silueta;
+        public void Inicialitzar(SiluetaDEncarregat silueta) => _silueta = silueta;
+        public void EnTocar() { if (_silueta != null) _silueta.ActivarHabilitat(); }
     }
 }

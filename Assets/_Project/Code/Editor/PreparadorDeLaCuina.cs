@@ -45,6 +45,7 @@ namespace IdleFrogs.EditorTools
             AfegirASistemes<GestorDeLaCuina>();
             QuatreTerritoris(informe);
             TocsAlsPantans(informe);
+            IconaDelBotoDHabilitat(informe);
             InventariAUIGlobal(informe);
             Escena(tenda, informe);
 
@@ -237,6 +238,45 @@ namespace IdleFrogs.EditorTools
             primer.territoris = 4;
             EditorUtility.SetDirty(primer);
             informe.Add($"{primer.NomVisible}: 4 territoris");
+        }
+
+        // El botonet d'activar l'habilitat dels encarregats: l'espurna, als
+        // prefabs i a l'escena (si no en tenen cap de posada).
+        private static void IconaDelBotoDHabilitat(List<string> informe)
+        {
+            Sprite espurna = ArtDePanell("icons/espurna.png");
+            if (espurna == null) return;
+            int n = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs" }))
+            {
+                string ruta = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ruta);
+                if (prefab == null || prefab.GetComponentInChildren<SiluetaDEncarregat>(true) == null) continue;
+                GameObject contingut = PrefabUtility.LoadPrefabContents(ruta);
+                try
+                {
+                    bool canvi = false;
+                    foreach (SiluetaDEncarregat s in contingut.GetComponentsInChildren<SiluetaDEncarregat>(true))
+                    {
+                        var so = new SerializedObject(s);
+                        if (so.FindProperty("iconaDelBoto").objectReferenceValue != null) continue;
+                        so.FindProperty("iconaDelBoto").objectReferenceValue = espurna;
+                        so.ApplyModifiedPropertiesWithoutUndo();
+                        canvi = true; n++;
+                    }
+                    if (canvi) PrefabUtility.SaveAsPrefabAsset(contingut, ruta);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(contingut); }
+            }
+            foreach (SiluetaDEncarregat s in Object.FindObjectsByType<SiluetaDEncarregat>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                var so = new SerializedObject(s);
+                if (so.FindProperty("iconaDelBoto").objectReferenceValue != null) continue;
+                so.FindProperty("iconaDelBoto").objectReferenceValue = espurna;
+                so.ApplyModifiedProperties();
+                n++;
+            }
+            if (n > 0) informe.Add($"Encarregats: botó d'habilitat amb l'espurna ({n})");
         }
 
         // L'aigua de cada pantà, tocable (sota les granotes i els botons).
