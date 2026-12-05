@@ -25,5 +25,5 @@ MonoBehaviour:
   - ingredient: {fileID: 11400000, guid: 779f3213d4ddb66308bf92336d3b5adb, type: 2}
     quantitat: 1
   - ingredient: {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
-    quantitat: 1
-  segonsDeCuina: 6
+    quantitat: 2
+  segonsDeCuina: 2400

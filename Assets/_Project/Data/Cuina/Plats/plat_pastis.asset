@@ -21,7 +21,7 @@ MonoBehaviour:
   color: {r: 0.94, g: 0.86, b: 0.24, a: 1}
   ingredients:
   - ingredient: {fileID: 11400000, guid: 0a8e2312447413899b8c5976b27e84ad, type: 2}
-    quantitat: 2
+    quantitat: 3
   - ingredient: {fileID: 11400000, guid: 16f4f6f87e5e83fdd8be274f056cbe20, type: 2}
-    quantitat: 1
-  segonsDeCuina: 6
+    quantitat: 2
+  segonsDeCuina: 1200

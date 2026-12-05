@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.CuinaConfigSO
   activa: 1
   ingredients:
+  - {fileID: 11400000, guid: ac25f1cd41ce9fd00b215439e585c5e4, type: 2}
   - {fileID: 11400000, guid: 772a25134261a0343942e701bd7228fb, type: 2}
   - {fileID: 11400000, guid: f377411c915b919ffa2c6c014581b934, type: 2}
   - {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
@@ -25,6 +26,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16f4f6f87e5e83fdd8be274f056cbe20, type: 2}
   - {fileID: 11400000, guid: f2b027d311ac3de43bf9d8ed7c3da47c, type: 2}
   plats:
+  - {fileID: 11400000, guid: d05d482737d023cbd86e3926bdfbff4e, type: 2}
   - {fileID: 11400000, guid: 4c4752e107169c6a2a583b064272e51b, type: 2}
   - {fileID: 11400000, guid: b2a61c8710ba305acad952454ff7a536, type: 2}
   - {fileID: 11400000, guid: 0f0f4e5c725aff8549bc4900b798e7bb, type: 2}
@@ -33,19 +35,27 @@ MonoBehaviour:
   - {fileID: 11400000, guid: be33c486d8814ac62a2b0c86fb535b20, type: 2}
   segonsPerIngredient: 40
   factorDeDinersAlMig: 0.4
-  controlInicial: 0.5
-  capacitatDelInventari: 300
+  granotesSempreADiners: 1
+  capacitatDelInventari: 100
+  rebostPerNivell: 25
+  nivellsDelRebost: 0
+  segonsDIngressosPerAmpliar: 600
+  creixementDelPreuDelRebost: 1.5
   cuaMaxima: 100
-  comandesInicials: 1
-  pantansPerComandaMes: 4
-  comandesMaximes: 6
+  pantansPerClient: 01000000020000000400000006000000080000000b0000000e0000001200000017000000
   segonsPerNovaComanda: 45
   segonsDespresDeRebutjar: 120
   liniesMaximes: 3
-  quantitatMaxima: 5
-  segonsMaximsPerLinia: 1800
-  probabilitatDePlat: 0.4
+  segonsMaximsDeFacil: 300
+  quantitatPerPantaFacilPerTram: 020000000300000004000000
+  quantitatMaxima: 15
+  quantitatMaximaDificil: 5
+  segonsMinimsPerLinia: 240
+  segonsMaximsPerLinia: 900
+  quantitatMaximaDePlat: 3
+  probabilitatDePlat: 0.3
   segonsDeProduccioPerSegonDeFeina: 1.5
+  primaDePlat: 2
   rangs:
   - nom: F
     color: {r: 0.55, g: 0.55, b: 0.55, a: 1}
@@ -75,4 +85,5 @@ MonoBehaviour:
     color: {r: 0.9, g: 0.15, b: 0.2, a: 1}
     multiplicador: 3.5
     pes: 2
+  ingredientsFora: 0
   fraccioOffline: 0.5

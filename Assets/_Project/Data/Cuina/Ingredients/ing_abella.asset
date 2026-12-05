@@ -21,4 +21,4 @@ MonoBehaviour:
   color: {r: 0.96, g: 0.63, b: 0.16, a: 1}
   territori: 1
   pantaMinim: 12
-  segonsDeCaca: 2700
+  segonsDeCaca: 1800

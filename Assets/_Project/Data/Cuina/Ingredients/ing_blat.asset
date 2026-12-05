@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
+  m_Name: ing_blat
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
+  id: ing_blat
+  nom:
+    angles: Corn fly
+    castella: "Mosca de ma\xEDz"
+    catala: Mosca de blat
+  icona: {fileID: -3679447055639440206, guid: 7ac89004f2ce716c28fe27b556b36a76, type: 3}
+  color: {r: 0.96, g: 0.76, b: 0.15, a: 1}
+  territori: 0
+  pantaMinim: 1
+  segonsDeCaca: 60
