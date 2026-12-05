@@ -1,4 +1,4 @@
-using System.Text;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -7,16 +7,20 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // Un plat al catàleg de la cuina: què porta (el que tens / el que cal) i
-    // el temps. Tocar-lo el posa a la cua; també es pot arrossegar a la cua.
+    // Un plat al catàleg de la cuina: què porta (la icona de cada cosa amb
+    // "tens/cal" a baix a la dreta) i el temps. Tocar-lo el posa a la cua; també es pot arrossegar a la cua.
     // Arrossegar amunt i avall fa córrer el catàleg (el ScrollRect).
     public class TargetaDeRecepta : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private Button boto;
         [SerializeField] private Image icona;
         [SerializeField] private TMP_Text textNom;
-        [Tooltip("Els ingredients: \"Mosca blava 2/3\" (en vermell si no n'hi ha prou)")]
-        [SerializeField] private TMP_Text textIngredients;
+        [Tooltip("On van les icones dels ingredients")]
+        [SerializeField] private RectTransform ingredients;
+        [Tooltip("Una icona amb el seu número (\"2/3\") a baix a la dreta, apagada")]
+        [SerializeField] private Image plantillaDIngredient;
+        [SerializeField] private Color colorSiNHiHa = new Color(0.18f, 0.49f, 0.2f);
+        [SerializeField] private Color colorSiFalta = new Color(0.78f, 0.16f, 0.16f);
         [SerializeField] private TMP_Text textTemps;
         [Tooltip("\"Es desbloqueja més endavant\"")]
         [SerializeField] private TMP_Text textBloqueig;
@@ -26,6 +30,7 @@ namespace IdleFrogs.UI
         [SerializeField] private Color colorBloquejat = new Color(0.5f, 0.5f, 0.5f);
 
         public PlatSO Plat { get; private set; }
+        private readonly List<Image> _ingredients = new List<Image>();
         private PanellDeCuina _panell;
         private ScrollRect _scroll;
         private bool _arrossegant, _delScroll;
@@ -34,6 +39,7 @@ namespace IdleFrogs.UI
         {
             if (boto != null) boto.onClick.AddListener(() => { if (_panell != null && !_arrossegant) _panell.Encuar(Plat); });
             _scroll = GetComponentInParent<ScrollRect>();
+            if (plantillaDIngredient != null) plantillaDIngredient.gameObject.SetActive(false);
         }
 
         public void Omplir(PlatSO plat, PanellDeCuina panell)
@@ -49,19 +55,26 @@ namespace IdleFrogs.UI
             if (textTemps != null) textTemps.text = FormatadorDeNombres.TempsCurt(plat.segonsDeCuina);
             if (textBloqueig != null) textBloqueig.text = obert ? string.Empty : Textos.T("cuina.bloquejat");
             if (fons != null) fons.color = !obert ? colorBloquejat : pot ? colorNormal : colorSensePerFer;
-            if (textIngredients != null)
+            // Bloquejat, només l'avís (les icones, a sota, quedarien tapades).
+            if (ingredients != null) ingredients.gameObject.SetActive(obert);
+            if (ingredients == null || plantillaDIngredient == null || !obert) return;
+            int n = 0;
+            foreach (QuantitatDIngredient q in plat.ingredients)
             {
-                var sb = new StringBuilder();
-                foreach (QuantitatDIngredient q in plat.ingredients)
+                if (q?.ingredient == null) continue;
+                if (_ingredients.Count <= n) _ingredients.Add(Instantiate(plantillaDIngredient, ingredients));
+                Image img = _ingredients[n++];
+                img.gameObject.SetActive(true);
+                IconesDeCuina.Posar(img, q.ingredient.id);
+                int tinc = g != null ? g.Quantitat(q.ingredient.id) : 0;
+                TMP_Text t = img.GetComponentInChildren<TMP_Text>(true);
+                if (t != null)
                 {
-                    if (q?.ingredient == null) continue;
-                    int tinc = g != null ? g.Quantitat(q.ingredient.id) : 0;
-                    if (sb.Length > 0) sb.Append("   ");
-                    string color = tinc >= q.quantitat ? "#2E7D32" : "#C62828";
-                    sb.Append($"{q.ingredient.NomVisible} <color={color}>{tinc}/{q.quantitat}</color>");
+                    t.text = $"{Mathf.Min(tinc, q.quantitat)}/{q.quantitat}";
+                    t.color = tinc >= q.quantitat ? colorSiNHiHa : colorSiFalta;
                 }
-                textIngredients.text = sb.ToString();
             }
+            for (int i = n; i < _ingredients.Count; i++) _ingredients[i].gameObject.SetActive(false);
         }
 
         // Arrossegar: de costat és portar-lo a la cua; amunt i avall, el scroll.
