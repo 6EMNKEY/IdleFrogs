@@ -240,12 +240,24 @@ namespace IdleFrogs.EditorTools
             informe.Add($"{primer.NomVisible}: 4 territoris");
         }
 
-        // El botonet d'activar l'habilitat dels encarregats: l'espurna, als
-        // prefabs i a l'escena (si no en tenen cap de posada).
+        // El botonet d'activar l'habilitat dels encarregats: un fill de cada
+        // silueta (es pot moure i editar al prefab): un cercle que es pinta del
+        // color de la raresa, amb l'espurna. Als prefabs i a l'escena (tren).
         private static void IconaDelBotoDHabilitat(List<string> informe)
         {
+            string rutaDelFons = ArtUI + "icons/BotoHabilitat.png";
+            var imp = AssetImporter.GetAtPath(rutaDelFons) as TextureImporter;
+            if (imp != null && (imp.textureType != TextureImporterType.Sprite || imp.spriteImportMode != SpriteImportMode.Single))
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.alphaIsTransparency = true;
+                imp.SaveAndReimport();
+            }
+            Sprite fons = AssetDatabase.LoadAssetAtPath<Sprite>(rutaDelFons);
             Sprite espurna = ArtDePanell("icons/espurna.png");
-            if (espurna == null) return;
+            if (fons == null) return;
+
             int n = 0;
             foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs" }))
             {
@@ -256,27 +268,60 @@ namespace IdleFrogs.EditorTools
                 try
                 {
                     bool canvi = false;
-                    foreach (SiluetaDEncarregat s in contingut.GetComponentsInChildren<SiluetaDEncarregat>(true))
-                    {
-                        var so = new SerializedObject(s);
-                        if (so.FindProperty("iconaDelBoto").objectReferenceValue != null) continue;
-                        so.FindProperty("iconaDelBoto").objectReferenceValue = espurna;
-                        so.ApplyModifiedPropertiesWithoutUndo();
-                        canvi = true; n++;
-                    }
+                    foreach (SiluetaDEncarregat sil in contingut.GetComponentsInChildren<SiluetaDEncarregat>(true))
+                        if (FerBotoDHabilitat(sil, fons, espurna)) { canvi = true; n++; }
                     if (canvi) PrefabUtility.SaveAsPrefabAsset(contingut, ruta);
                 }
                 finally { PrefabUtility.UnloadPrefabContents(contingut); }
             }
-            foreach (SiluetaDEncarregat s in Object.FindObjectsByType<SiluetaDEncarregat>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            // Les de l'escena que no són d'un prefab (el tren, l'estació).
+            foreach (SiluetaDEncarregat sil in Object.FindObjectsByType<SiluetaDEncarregat>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                var so = new SerializedObject(s);
-                if (so.FindProperty("iconaDelBoto").objectReferenceValue != null) continue;
-                so.FindProperty("iconaDelBoto").objectReferenceValue = espurna;
-                so.ApplyModifiedProperties();
-                n++;
+                if (PrefabUtility.IsPartOfPrefabInstance(sil)) continue;
+                if (FerBotoDHabilitat(sil, fons, espurna)) n++;
             }
-            if (n > 0) informe.Add($"Encarregats: botó d'habilitat amb l'espurna ({n})");
+            if (n > 0) informe.Add($"Encarregats: botó d'habilitat editable (BotoDHabilitat, fill de la silueta) a {n} llocs");
+        }
+
+        private static bool FerBotoDHabilitat(SiluetaDEncarregat sil, Sprite fons, Sprite icona)
+        {
+            var so = new SerializedObject(sil);
+            if (so.FindProperty("botoDHabilitat").objectReferenceValue != null) return false;
+            SpriteRenderer retrat = sil.GetComponent<SpriteRenderer>();
+
+            var go = new GameObject("BotoDHabilitat");
+            go.transform.SetParent(sil.transform, false);
+            var f = go.AddComponent<SpriteRenderer>();
+            f.sprite = fons;
+            if (retrat != null) { f.sortingLayerID = retrat.sortingLayerID; f.sortingOrder = retrat.sortingOrder + 5; }
+            if (icona != null)
+            {
+                var ic = new GameObject("Icona").AddComponent<SpriteRenderer>();
+                ic.transform.SetParent(go.transform, false);
+                ic.sprite = icona;
+                ic.sortingLayerID = f.sortingLayerID;
+                ic.sortingOrder = f.sortingOrder + 1;
+                float m = icona.bounds.size.y > 0 ? 0.7f * fons.bounds.size.y / icona.bounds.size.y : 1f;
+                ic.transform.localScale = Vector3.one * m;
+            }
+            var col = go.AddComponent<CircleCollider2D>();
+            col.radius = fons.bounds.extents.x;
+            go.AddComponent<BotoDHabilitatAlMon>();
+
+            // 0,6 unitats del món, una mica per sobre del dibuix.
+            float dalt = retrat != null && retrat.sprite != null ? retrat.sprite.bounds.max.y : 1f;
+            Vector3 e = sil.transform.lossyScale;
+            float mida = 0.6f / Mathf.Max(0.01f, fons.bounds.size.y);
+            go.transform.localScale = new Vector3(mida / Mathf.Max(0.01f, e.x), mida / Mathf.Max(0.01f, e.y), 1f);
+            go.transform.localPosition = new Vector3(0f, dalt + 0.3f / Mathf.Max(0.01f, e.y), 0f);
+            go.SetActive(false);
+
+            so.FindProperty("botoDHabilitat").objectReferenceValue = go;
+            so.FindProperty("fonsDelBotoDHabilitat").objectReferenceValue = f;
+            if (icona != null) so.FindProperty("iconaDelBoto").objectReferenceValue = icona;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            if (!PrefabUtility.IsPartOfPrefabAsset(sil)) Undo.RegisterCreatedObjectUndo(go, "Botó d'habilitat");
+            return true;
         }
 
         // L'aigua de cada pantà, tocable (sota les granotes i els botons).

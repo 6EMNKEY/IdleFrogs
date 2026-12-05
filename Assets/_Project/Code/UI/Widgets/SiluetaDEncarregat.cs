@@ -50,13 +50,19 @@ namespace IdleFrogs.UI
         [SerializeField] private ParticleSystem particules;
 
         [Header("Botó per activar l'habilitat")]
-        [Tooltip("La icona del botonet de sobre (buit: una estrella). Fons: un cercle del color de la raresa")]
+        [Tooltip("El botonet de sobre (un fill: es mou i s'edita al prefab). Ha de tenir un collider i " +
+                 "BotoDHabilitatAlMon. Buit: se'n fa un en jugar, amb la icona i les mides d'aquí sota")]
+        [SerializeField] private GameObject botoDHabilitat;
+        [Tooltip("Opcional: el dibuix del botó que es pinta del color de la raresa")]
+        [SerializeField] private SpriteRenderer fonsDelBotoDHabilitat;
+        [Tooltip("Només si el botó es fa en jugar: la icona (buit: una estrella)")]
         [SerializeField] private Sprite iconaDelBoto;
         [SerializeField] private float midaDelBoto = 0.6f;
         [SerializeField] private float separacioDelBoto = 0.3f;
 
         private GameObject _boto;
         private SpriteRenderer _fonsDelBoto;
+        private Vector3 _escalaDelBoto = Vector3.one;
         private EncarregatPosseit _assignat;
 
         private Collider2D _collider;
@@ -70,6 +76,16 @@ namespace IdleFrogs.UI
             if (particules == null) particules = GetComponentInChildren<ParticleSystem>(true);
             if (particules == null && retrat != null) particules = FerParticules();
             if (particules != null) particules.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            // El botó del prefab, si n'hi ha.
+            if (botoDHabilitat != null)
+            {
+                _boto = botoDHabilitat;
+                _fonsDelBoto = fonsDelBotoDHabilitat;
+                _escalaDelBoto = _boto.transform.localScale;
+                if (_boto.GetComponent<BotoDHabilitatAlMon>() == null) _boto.AddComponent<BotoDHabilitatAlMon>();
+                _boto.GetComponent<BotoDHabilitatAlMon>().Inicialitzar(this);
+                _boto.SetActive(false);
+            }
         }
 
         // Unes partícules que pugen des de darrere de l'encarregat (el color, el de la raresa).
@@ -132,6 +148,12 @@ namespace IdleFrogs.UI
             var col = _boto.AddComponent<CircleCollider2D>();
             col.radius = FormesDeMostra.Cercle.bounds.extents.x;
             _boto.AddComponent<BotoDHabilitatAlMon>().Inicialitzar(this);
+            float dalt = retrat.sprite != null ? retrat.sprite.bounds.max.y : 1f;
+            Vector3 escala = transform.lossyScale;
+            float mida = midaDelBoto / Mathf.Max(0.01f, FormesDeMostra.Cercle.bounds.size.y);
+            _boto.transform.localScale = new Vector3(mida / Mathf.Max(0.01f, escala.x), mida / Mathf.Max(0.01f, escala.y), 1f);
+            _boto.transform.localPosition = new Vector3(0f, dalt + separacioDelBoto / Mathf.Max(0.01f, escala.y), 0f);
+            _escalaDelBoto = _boto.transform.localScale;
             _boto.SetActive(false);
         }
 
@@ -148,12 +170,7 @@ namespace IdleFrogs.UI
             bool llesta = e != null && e.definicio != null && e.Estat == EstatDHabilitat.Llesta;
             if (!llesta) { if (_boto != null && _boto.activeSelf) _boto.SetActive(false); return; }
             if (_boto == null) FerElBoto();
-            _fonsDelBoto.color = ColorsDeRaresa.Per(e.definicio.raresa);
-            float dalt = retrat.sprite != null ? retrat.sprite.bounds.max.y : 1f;
-            Vector3 escala = transform.lossyScale;
-            float mida = midaDelBoto / Mathf.Max(0.01f, FormesDeMostra.Cercle.bounds.size.y);
-            _boto.transform.localScale = new Vector3(mida / Mathf.Max(0.01f, escala.x), mida / Mathf.Max(0.01f, escala.y), 1f);
-            _boto.transform.localPosition = new Vector3(0f, dalt + separacioDelBoto / Mathf.Max(0.01f, escala.y), 0f);
+            if (_fonsDelBoto != null) _fonsDelBoto.color = ColorsDeRaresa.Per(e.definicio.raresa);
             if (!_boto.activeSelf) _boto.SetActive(true);
         }
 
@@ -162,8 +179,7 @@ namespace IdleFrogs.UI
         {
             if (_boto == null || !_boto.activeSelf) return;
             float b = 1f + Mathf.Sin(Time.unscaledTime * 5f) * 0.07f;
-            _boto.transform.GetChild(0).localScale = Vector3.one * b *
-                (FormesDeMostra.Cercle.bounds.size.y * 0.7f / Mathf.Max(0.01f, _boto.transform.GetChild(0).GetComponent<SpriteRenderer>().sprite.bounds.size.y));
+            _boto.transform.localScale = _escalaDelBoto * b;
         }
 
         private void Start()
@@ -302,6 +318,11 @@ namespace IdleFrogs.UI
     {
         private SiluetaDEncarregat _silueta;
         public void Inicialitzar(SiluetaDEncarregat silueta) => _silueta = silueta;
-        public void EnTocar() { if (_silueta != null) _silueta.ActivarHabilitat(); }
+
+        public void EnTocar()
+        {
+            if (_silueta == null) _silueta = GetComponentInParent<SiluetaDEncarregat>();
+            if (_silueta != null) _silueta.ActivarHabilitat();
+        }
     }
 }
