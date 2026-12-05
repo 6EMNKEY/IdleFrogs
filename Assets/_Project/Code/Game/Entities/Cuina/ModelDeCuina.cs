@@ -41,11 +41,16 @@ namespace IdleFrogs.Game
     public class ParametresDeCuina
     {
         public double segonsPerIngredient = 40;     // si un ingredient no en diu
-        // La feina d'una línia de comanda (segons d'una granota), a l'atzar entre
-        // aquests dos: de les mosques ràpides se'n demanen moltes; dels plats, poques.
+        // Quantes en demana una línia, segons quants pantans comprats poden
+        // caçar aquella mosca: de les fàcils (ràpides), fins a 4 per pantà; de
+        // les difícils, fins a 5 en total (i no més que pantans).
+        public double segonsMaximsDeFacil = 300;
+        public int quantitatPerPantaFacil = 4;
+        public int quantitatMaxima = 40;            // d'una fàcil, com a màxim
+        public int quantitatMaximaDificil = 5;
+        // Dels plats, per feina (segons d'una granota) entre aquests dos, fins a 3.
         public double segonsMinimsPerLinia = 240;
         public double segonsMaximsPerLinia = 900;
-        public int quantitatMaxima = 15;            // d'un ingredient en una línia
         public int quantitatMaximaDePlat = 3;
         public int cuaMaxima = 100;
         public int comandesInicials = 1;
@@ -138,16 +143,36 @@ namespace IdleFrogs.Game
             return s;
         }
 
-        // Quantes en demana una línia: la feina, a l'atzar entre el mínim i el
-        // màxim, partida pel que costa una unitat. Com a Hay Day: de les ràpides
-        // (mosca blava, 1 min) moltes; de les lentes i dels plats, poques.
-        public static int Quantitat(double tirada, ReceptariDeCuina r, string id, bool plat)
+        // Quants pantans comprats del territori poden caçar aquest ingredient.
+        public static int PantansQueEnFan(DefIngredient i, int territori, int comprats)
         {
-            int maxim = plat ? r.p.quantitatMaximaDePlat : r.p.quantitatMaxima;
-            double feina = SegonsDeFeina(r, id);
-            if (feina <= 0) return 1;
-            double w = r.p.segonsMinimsPerLinia + tirada * Math.Max(0, r.p.segonsMaximsPerLinia - r.p.segonsMinimsPerLinia);
-            return Math.Max(1, Math.Min(Math.Max(1, maxim), (int)Math.Round(w / feina)));
+            int n = 0;
+            for (int p = 0; p < comprats; p++) if (Permes(i, territori, p)) n++;
+            return n;
+        }
+
+        // Quantes en demana una línia (tirada de 0 a 1). Com a Hay Day, de les
+        // fàcils moltes i de les difícils i dels plats poques; i al principi,
+        // amb un sol pantà que en fa, poques de totes:
+        //   · fàcil (es caça en segonsMaximsDeFacil o menys): d'1 a 4 per pantà que en fa;
+        //   · difícil: d'1 a 5, i no més que pantans que en fan;
+        //   · plat: per feina, d'1 a 3.
+        public static int Quantitat(double tirada, ReceptariDeCuina r, string id, bool plat, int pantansQueEnFan)
+        {
+            tirada = Math.Max(0, Math.Min(0.999999, tirada));
+            if (plat)
+            {
+                double feina = SegonsDeFeina(r, id);
+                if (feina <= 0) return 1;
+                double w = r.p.segonsMinimsPerLinia + tirada * Math.Max(0, r.p.segonsMaximsPerLinia - r.p.segonsMinimsPerLinia);
+                return Math.Max(1, Math.Min(Math.Max(1, r.p.quantitatMaximaDePlat), (int)Math.Round(w / feina)));
+            }
+            int n = Math.Max(1, pantansQueEnFan);
+            bool facil = r.SegonsDeCaca(id) <= r.p.segonsMaximsDeFacil;
+            int maxim = facil
+                ? Math.Min(r.p.quantitatMaxima, r.p.quantitatPerPantaFacil * n)
+                : Math.Min(r.p.quantitatMaximaDificil, n);
+            return 1 + (int)Math.Floor(tirada * Math.Max(1, maxim));
         }
 
         // El que paga una comanda, en segons del que fa una granota: la feina
@@ -185,7 +210,10 @@ namespace IdleFrogs.Game
 
         // Una comanda nova amb el que es pot aconseguir al territori. Null si
         // encara no hi ha res desbloquejat.
-        public static ComandaGuardada Generar(Random atzar, ReceptariDeCuina r, int territori, int comprats)
+        // capacitat: el rebost. Una comanda que no hi cap no es podria servir
+        // mai: les línies més grans s'escurcen fins que hi cap.
+        public static ComandaGuardada Generar(Random atzar, ReceptariDeCuina r, int territori, int comprats,
+                                              int capacitat = int.MaxValue)
         {
             var ingredients = new List<string>();
             foreach (DefIngredient i in r.ingredients) if (Desbloquejat(i, territori, comprats)) ingredients.Add(i.id);
@@ -204,12 +232,23 @@ namespace IdleFrogs.Game
                 List<string> d = plat ? plats : ingredients;
                 string id = d[atzar.Next(d.Count)];
                 if (!usats.Add(id)) continue;
-                c.linies.Add(new LiniaDeComanda { id = id, quantitat = Quantitat(atzar.NextDouble(), r, id, plat) });
+                int fan = 0;
+                if (!plat) foreach (DefIngredient i in r.ingredients) if (i.id == id) { fan = PantansQueEnFan(i, territori, comprats); break; }
+                c.linies.Add(new LiniaDeComanda { id = id, quantitat = Quantitat(atzar.NextDouble(), r, id, plat, fan) });
             }
 
             var pesos = new float[r.rangs.Count];
             for (int i = 0; i < pesos.Length; i++) pesos[i] = r.rangs[i].pes;
             c.rang = pesos.Length > 0 ? ModelDeLArena.TriarPerPes(pesos, atzar.NextDouble()) : 0;
+            int total = 0;
+            foreach (LiniaDeComanda l in c.linies) total += l.quantitat;
+            while (total > Math.Max(c.linies.Count, capacitat))
+            {
+                LiniaDeComanda gran = c.linies[0];
+                foreach (LiniaDeComanda l in c.linies) if (l.quantitat > gran.quantitat) gran = l;
+                gran.quantitat--;
+                total--;
+            }
             c.segonsDeRecompensa = SegonsDeRecompensa(r, c.linies, c.rang);
             return c;
         }
@@ -441,7 +480,7 @@ namespace IdleFrogs.Game
             {
                 if (c == null || c.activa) continue;
                 if (c.properaUtc != 0 && DateTime.FromBinary(c.properaUtc) > ara) continue;
-                ComandaGuardada nova = Generar(atzar, r, territori, comprats);
+                ComandaGuardada nova = Generar(atzar, r, territori, comprats, Capacitat(r.p, d.nivellDelRebost));
                 if (nova == null) continue;
                 c.activa = true;
                 c.numero = ++d.numeroDeComanda;

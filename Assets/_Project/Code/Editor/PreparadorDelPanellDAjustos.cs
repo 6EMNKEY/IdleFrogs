@@ -43,11 +43,14 @@ namespace IdleFrogs.EditorTools
                 escalat.matchWidthOrHeight = IgualadorDeCanvas.Match;
                 canvasGo.AddComponent<GraphicRaycaster>();
 
-                // Fons fosc (tocar-lo tanca) i la caixa.
+                // Fons fosc (tocar-lo tanca) i la caixa. El botó, en un germà de
+                // darrere de la caixa: a l'ombra, que és el pare de tot, rebria els
+                // clics de dins (deixar anar una barra) i tancaria el panell.
                 Image ombra = Caixa("PanellAjustos", canvasGo.transform, 0, 0, 1, 1, Ombra);
-                Button fons = ombra.gameObject.AddComponent<Button>();
-                fons.transition = Selectable.Transition.None;
                 ombra.gameObject.AddComponent<SensePulsacio>();
+                Image fora = Caixa("TocarFora", ombra.transform, 0, 0, 1, 1, new Color(0, 0, 0, 0));
+                Button fons = fora.gameObject.AddComponent<Button>();
+                fons.transition = Selectable.Transition.None;
                 Image caixa = Caixa("Caixa", ombra.transform, 0.3f, 0.08f, 0.7f, 0.92f, Panell);
                 caixa.gameObject.AddComponent<Outline>().effectColor = Vora;
                 Transform c2 = caixa.transform;

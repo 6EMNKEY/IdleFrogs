@@ -298,11 +298,12 @@ namespace IdleFrogs.UI
             Transform objectiu = esperant ? null : pas.objectiu();
             if (objectiu == null)
             {
-                if (fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
+                AmagarFletxa();
                 return;
             }
 
             if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
+            _fletxaMeva = true;
             float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceig;
             fletxa.position = objectiu.position + desplacamentDeLaFletxa + new Vector3(0f, bot, 0f);
         }
@@ -311,13 +312,22 @@ namespace IdleFrogs.UI
         {
             if (arrel != null) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.final");
-            if (fletxa != null) fletxa.gameObject.SetActive(false);
+            AmagarFletxa();
             _finalFins = Time.unscaledTime + segonsDelMissatgeFinal;
         }
 
         private void Amagar()
         {
             if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
+            AmagarFletxa();
+        }
+
+        // Només si l'havia posat ella: acabada aquesta guia, la fa servir la de la cuina.
+        private bool _fletxaMeva;
+        private void AmagarFletxa()
+        {
+            if (!_fletxaMeva) return;
+            _fletxaMeva = false;
             if (fletxa != null && fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
         }
     }

@@ -30,10 +30,15 @@ namespace IdleFrogs.UI
         [Tooltip("Com més alt, abans s'atura en deixar anar. 0 = sense inèrcia.")]
         [SerializeField] private float frenada = 5f;
 
+        [Header("Anar a un lloc (la guia)")]
+        [Tooltip("Com més alt, més de pressa hi arriba")]
+        [SerializeField] private float rapidesaDAnar = 3f;
+
         private Camera _camera;
         private float _xInicial;
         private float _velocitat;      // unitats/segon, només X
         private bool _arrossegant;
+        private float? _anarA;         // X on va sola (CentrarEn); el dit ho cancel·la
 
         private void Awake()
         {
@@ -51,6 +56,16 @@ namespace IdleFrogs.UI
 
         public void Aturar() => _velocitat = 0f;
 
+        // Porta la càmera (suau) fins que el punt queda al mig, si no ja es veu
+        // prou bé. La guia la fa servir per ensenyar el que s'ha de tocar.
+        public void CentrarEn(Vector3 punt)
+        {
+            float mitjaAmplada = _camera.orthographicSize * _camera.aspect;
+            if (Mathf.Abs(punt.x - transform.position.x) < mitjaAmplada * 0.5f) return;
+            _anarA = punt.x;
+            _velocitat = 0f;
+        }
+
         // Aquesta càmera no fa zoom.
         public bool HaFetZoom => false;
 
@@ -58,6 +73,7 @@ namespace IdleFrogs.UI
         {
             _arrossegant = true;
             _velocitat = 0f;
+            _anarA = null;
         }
 
         // deltaPantalla en píxels. El dit va cap a la dreta → el món també,
@@ -82,7 +98,16 @@ namespace IdleFrogs.UI
 
         private void LateUpdate()
         {
-            if (!_arrossegant && Mathf.Abs(_velocitat) > 0.01f)
+            if (_anarA.HasValue && !_arrossegant)
+            {
+                float x = transform.position.x;
+                float nova = Mathf.Lerp(x, _anarA.Value, 1f - Mathf.Exp(-rapidesaDAnar * Time.unscaledDeltaTime));
+                MoureX(nova - x);
+                // Arribat (o encallat a la vora del món): prou.
+                if (Mathf.Abs(transform.position.x - _anarA.Value) < 0.05f || Mathf.Approximately(transform.position.x, x))
+                    _anarA = null;
+            }
+            else if (!_arrossegant && Mathf.Abs(_velocitat) > 0.01f)
             {
                 float dt = Time.unscaledDeltaTime;
                 MoureX(_velocitat * dt);

@@ -40,7 +40,7 @@ namespace IdleFrogs.EditorTools
             }
             var informe = new List<string>();
 
-            CrearElsDades(informe);
+            CrearElsDades(informe, false);
             AfegirASistemes<GestorDeLaCuina>();
             QuatreTerritoris(informe);
             TocsAlsPantans(informe);
@@ -58,7 +58,26 @@ namespace IdleFrogs.EditorTools
         // Ingredients, plats i config
         // ---------------------------------------------------------------
 
-        private static void CrearElsDades(List<string> informe)
+        // Els valors de simulador_cuina.py, a sobre dels que hi hagi (ingredients,
+        // plats i equilibri de Resources/Cuina). Només si ho demanes: muntar la
+        // cuina no toca mai els assets que ja existeixen.
+        [MenuItem("IdleFrogs/Cuina/Tornar als valors del simulador (sobreescriu)")]
+        public static void ValorsDelSimulador()
+        {
+            if (!EditorUtility.DisplayDialog("Cuina",
+                    "Això sobreescriu els temps de les mosques, les receptes dels plats i l'equilibri de " +
+                    "Resources/Cuina (k, prima, rebost, comandes) amb els del simulador. Els canvis que hi hagis fet a mà es perden.",
+                    "Sobreescriure", "Cancel·lar"))
+                return;
+            var informe = new List<string>();
+            CrearElsDades(informe, true);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("Cuina", string.Join("\n", informe), "D'acord");
+        }
+
+        // sobreescriure = false: només s'omplen els assets nous (els que ja hi
+        // són, amb els teus valors, no es toquen; la icona, només si no en tenen).
+        private static void CrearElsDades(List<string> informe, bool sobreescriure)
         {
             foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Art }))
             {
@@ -91,13 +110,18 @@ namespace IdleFrogs.EditorTools
             var ingredients = new Dictionary<string, IngredientSO>();
             foreach (var x in ings)
             {
-                IngredientSO so = Asset<IngredientSO>($"{Dades}/Ingredients/{x.id}.asset");
-                so.id = x.id;
-                so.nom = new TextTraduit { angles = x.en, castella = x.es, catala = x.ca };
-                so.color = x.c;
-                so.territori = x.t;
-                so.pantaMinim = x.p;
-                so.segonsDeCaca = x.s;
+                string ruta = $"{Dades}/Ingredients/{x.id}.asset";
+                bool omplir = sobreescriure || AssetDatabase.LoadAssetAtPath<IngredientSO>(ruta) == null;
+                IngredientSO so = Asset<IngredientSO>(ruta);
+                if (omplir)
+                {
+                    so.id = x.id;
+                    so.nom = new TextTraduit { angles = x.en, castella = x.es, catala = x.ca };
+                    so.color = x.c;
+                    so.territori = x.t;
+                    so.pantaMinim = x.p;
+                    so.segonsDeCaca = x.s;
+                }
                 if (so.icona == null) so.icona = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{x.id}.png");
                 EditorUtility.SetDirty(so);
                 ingredients[x.id] = so;
@@ -119,21 +143,40 @@ namespace IdleFrogs.EditorTools
             var llistaDePlats = new List<PlatSO>();
             foreach (var x in plats)
             {
-                PlatSO so = Asset<PlatSO>($"{Dades}/Plats/{x.id}.asset");
-                so.id = x.id;
-                so.nom = new TextTraduit { angles = x.en, castella = x.es, catala = x.ca };
-                so.segonsDeCuina = x.s;
-                so.ingredients = x.recepta.Select(r => new QuantitatDIngredient { ingredient = ingredients[r.Item1], quantitat = r.Item2 }).ToList();
-                so.color = ingredients[x.recepta[0].Item1].color;
+                string ruta = $"{Dades}/Plats/{x.id}.asset";
+                bool omplir = sobreescriure || AssetDatabase.LoadAssetAtPath<PlatSO>(ruta) == null;
+                PlatSO so = Asset<PlatSO>(ruta);
+                if (omplir)
+                {
+                    so.id = x.id;
+                    so.nom = new TextTraduit { angles = x.en, castella = x.es, catala = x.ca };
+                    so.segonsDeCuina = x.s;
+                    so.ingredients = x.recepta.Select(r => new QuantitatDIngredient { ingredient = ingredients[r.Item1], quantitat = r.Item2 }).ToList();
+                    so.color = ingredients[x.recepta[0].Item1].color;
+                }
                 if (so.icona == null) so.icona = AssetDatabase.LoadAssetAtPath<Sprite>($"{Art}/{x.id}.png");
                 EditorUtility.SetDirty(so);
                 llistaDePlats.Add(so);
             }
 
+            bool configNova = AssetDatabase.LoadAssetAtPath<CuinaConfigSO>(Config) == null;
             CuinaConfigSO config = Asset<CuinaConfigSO>(Config);
-            config.ingredients = ings.Select(x => ingredients[x.id]).ToList();
-            config.plats = llistaDePlats;
-            // L'equilibri que surt de simulador_cuina.py (5 des 2026).
+            // Les llistes, només si són buides (o si es demana): si n'has tret o
+            // afegit, es queden com les tens.
+            if (sobreescriure || config.ingredients == null || config.ingredients.Count == 0)
+                config.ingredients = ings.Select(x => ingredients[x.id]).ToList();
+            if (sobreescriure || config.plats == null || config.plats.Count == 0)
+                config.plats = llistaDePlats;
+            if (sobreescriure || configNova) ValorsDEquilibri(config);
+            EditorUtility.SetDirty(config);
+            informe.Add(sobreescriure
+                ? $"Resources/Cuina i els seus {config.ingredients.Count} ingredients i {config.plats.Count} plats: valors del simulador"
+                : $"Resources/Cuina: {config.ingredients.Count} ingredients i {config.plats.Count} plats (els que ja hi eren, sense tocar)");
+        }
+
+        // L'equilibri que surt de simulador_cuina.py (5 des 2026).
+        private static void ValorsDEquilibri(CuinaConfigSO config)
+        {
             config.controlInicial = 0f;
             config.capacitatDelInventari = 50;
             config.rebostPerNivell = 25;
@@ -142,13 +185,14 @@ namespace IdleFrogs.EditorTools
             config.creixementDelPreuDelRebost = 1.5;
             config.segonsMinimsPerLinia = 240;
             config.segonsMaximsPerLinia = 900;
-            config.quantitatMaxima = 15;
+            config.segonsMaximsDeFacil = 300;
+            config.quantitatPerPantaFacil = 4;
+            config.quantitatMaxima = 40;
+            config.quantitatMaximaDificil = 5;
             config.quantitatMaximaDePlat = 3;
             config.probabilitatDePlat = 0.3f;
             config.segonsDeProduccioPerSegonDeFeina = 1.5;
             config.primaDePlat = 2;
-            EditorUtility.SetDirty(config);
-            informe.Add($"Resources/Cuina: {config.ingredients.Count} ingredients i {config.plats.Count} plats");
         }
 
         private static void QuatreTerritoris(List<string> informe)
@@ -304,9 +348,14 @@ namespace IdleFrogs.EditorTools
             return (ombra, caixa.transform);
         }
 
+        // Tocar fora de la caixa tanca. El botó va en un germà de darrere de la
+        // caixa, no a l'ombra: si fos el pare de tot, Unity li enviaria els clics
+        // de dins del panell (deixar anar el control, tocar un buit) i el tancaria.
         private static void TancarAmbElFons(Image ombra, UnityEngine.Events.UnityAction tancar)
         {
-            Button b = ombra.gameObject.AddComponent<Button>();
+            Image fora = Caixa("TocarFora", ombra.transform, 0, 0, 1, 1, new Color(0, 0, 0, 0));
+            fora.transform.SetAsFirstSibling();
+            Button b = fora.gameObject.AddComponent<Button>();
             b.transition = Selectable.Transition.None;
             UnityEditor.Events.UnityEventTools.AddPersistentListener(b.onClick, tancar);
         }
@@ -683,6 +732,18 @@ namespace IdleFrogs.EditorTools
             Assignar(g, "text", text);
             Assignar(g, "botoSeguent", seguent);
             Assignar(g, "fletxa", fletxa.rectTransform);
+
+            // Al món, la fletxa de la guia inicial (i el seu desplaçament i balanceig).
+            var inicial = Object.FindFirstObjectByType<GuiaInicial>(FindObjectsInactive.Include);
+            if (inicial != null)
+            {
+                var deLaInicial = new SerializedObject(inicial);
+                var nostra = new SerializedObject(g);
+                nostra.FindProperty("fletxaDelMon").objectReferenceValue = deLaInicial.FindProperty("fletxa").objectReferenceValue;
+                nostra.FindProperty("desplacamentAlMon").vector3Value = deLaInicial.FindProperty("desplacamentDeLaFletxa").vector3Value;
+                nostra.FindProperty("balanceigAlMon").floatValue = deLaInicial.FindProperty("balanceig").floatValue;
+                nostra.ApplyModifiedPropertiesWithoutUndo();
+            }
         }
 
         // La fila dels clients: 5 punts en corba des d'on apareixien els

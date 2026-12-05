@@ -5,15 +5,16 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // La guia de la cuina: surt quan es desbloqueja (al primer territori, en
-    // comprar el segon pantà) i un cop acabada la guia inicial. Ensenya el
-    // panell del pantà (tocar l'aigua, el control, les mosques, tancar) i el
-    // primer client (tocar-lo i arrossegar-li el que demana). Es fa una sola
-    // vegada (GameManager.GuiaDeLaCuinaFeta).
+    // La guia de la cuina: surt un cop acabada la guia inicial. Primer, compra
+    // un pantà nou (al primer territori la cuina s'obre amb el segon); després
+    // ensenya el panell del pantà (tocar l'aigua, el control, les mosques,
+    // tancar) i el primer client (tocar-lo i arrossegar-li el que demana). Es
+    // fa una sola vegada (GameManager.GuiaDeLaCuinaFeta).
     //
     // Com la guia inicial, cada pas mira l'estat del joc: si tanques el panell
-    // a mitges, torna a assenyalar el pantà. Va en un canvas per sobre dels
-    // panells de la cuina.
+    // a mitges, torna a assenyalar el pantà. Al món fa servir la fletxa de la
+    // guia inicial i hi porta la càmera; dins dels panells, una fletxa de UI
+    // amb el mateix dibuix. Va en un canvas per sobre dels panells de la cuina.
     public class GuiaDeLaCuina : MonoBehaviour
     {
         [Header("Bombolla")]
@@ -22,8 +23,13 @@ namespace IdleFrogs.UI
         [Tooltip("Per als passos que només expliquen: continuar")]
         [SerializeField] private Button botoSeguent;
 
-        [Header("Fletxa")]
-        [Tooltip("Una fletxa que apunta avall; es posa damunt del que s'ha de tocar")]
+        [Header("Fletxa al món (la de la guia inicial)")]
+        [SerializeField] private Transform fletxaDelMon;
+        [SerializeField] private Vector3 desplacamentAlMon = new Vector3(0f, 1.1f, 0f);
+        [SerializeField] private float balanceigAlMon = 0.15f;
+
+        [Header("Fletxa als panells")]
+        [Tooltip("Apunta avall; es posa damunt de la peça del panell. Agafa el dibuix de la del món")]
         [SerializeField] private RectTransform fletxa;
         [SerializeField] private float separacio = 40f;
         [SerializeField] private float balanceig = 14f;
@@ -31,9 +37,11 @@ namespace IdleFrogs.UI
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
-        private enum Pas { Panta, Control, Mosques, Tancar, Client, Final }
+        private enum Pas { Comprar, Panta, Control, Mosques, Tancar, Client, Final }
 
-        private Pas _pas = Pas.Panta;
+        private Pas _pas = Pas.Comprar;
+        private Transform _onHaAnatLaCamera;
+        private bool _fletxaDelMonMeva;
         private bool _mogut, _servida;
         private float _finalFins = -1f;
         private LlistaDePantans _llista;
@@ -52,6 +60,16 @@ namespace IdleFrogs.UI
             if (fletxa != null)
             {
                 foreach (Graphic g in fletxa.GetComponentsInChildren<Graphic>(true)) g.raycastTarget = false;
+                // El mateix dibuix que la del món.
+                SpriteRenderer delMon = fletxaDelMon != null ? fletxaDelMon.GetComponentInChildren<SpriteRenderer>(true) : null;
+                Image img = fletxa.GetComponent<Image>();
+                if (delMon != null && delMon.sprite != null && img != null)
+                {
+                    img.sprite = delMon.sprite;
+                    img.color = delMon.color;
+                    img.preserveAspect = true;
+                    if (delMon.flipY) fletxa.localScale = new Vector3(1f, -1f, 1f);
+                }
                 fletxa.gameObject.SetActive(false);
             }
             if (botoSeguent != null) botoSeguent.onClick.AddListener(() =>
@@ -80,6 +98,19 @@ namespace IdleFrogs.UI
         private bool PanellObert => Panell != null && Panell.EstaObert;
         private bool VentallObert => VentallDeComanda.Instancia != null && VentallDeComanda.Instancia.EstaObert;
 
+        // El primer pantà a la venda (el següent que es pot comprar).
+        private Panta PantaEnVenda()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return null;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p != null && p.Estat == EstatDePanta.EnVenda) return p;
+            }
+            return null;
+        }
+
         // El pantà que s'ensenya: el primer que pot caçar ingredients.
         private Transform AiguaDelPanta()
         {
@@ -95,7 +126,7 @@ namespace IdleFrogs.UI
             return null;
         }
 
-        private void Update()
+        private void LateUpdate()
         {
             GameManager gm = GameManager.Instancia;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
@@ -106,13 +137,14 @@ namespace IdleFrogs.UI
                 return;
             }
             // Primer la guia inicial; i només una vegada.
-            if (gm == null || g == null || !gm.PartidaCarregada || gm.GuiaDeLaCuinaFeta || !gm.GuiaAcabada || !g.Desbloquejada)
+            if (gm == null || g == null || !gm.PartidaCarregada || gm.GuiaDeLaCuinaFeta || !gm.GuiaAcabada || !g.Activa)
             {
                 Amagar();
                 return;
             }
 
             Avancar();
+            if (_pas != Pas.Comprar && !g.Desbloquejada) _pas = Pas.Comprar;
             if (_pas == Pas.Final)
             {
                 gm.GuiaDeLaCuinaFeta = true;
@@ -125,6 +157,16 @@ namespace IdleFrogs.UI
 
             switch (_pas)
             {
+                case Pas.Comprar:
+                    Panta nou = PantaEnVenda();
+                    double preu = nou != null ? nou.PreuDeCompra : 0;
+                    double tinc = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
+                    Ensenyar(nou != null && tinc < preu
+                        ? Textos.F("guia.estalvia", FormatadorDeNombres.Doblers(preu) + Icones.Moneda, Textos.T("guia.cuina.per_comprar"))
+                        : Textos.T("guia.cuina.comprar"), false);
+                    BotoDeCompra cartell = nou != null ? nou.GetComponentInChildren<BotoDeCompra>() : null;
+                    AlMon(cartell != null ? cartell.transform : null);
+                    break;
                 case Pas.Panta:
                     Ensenyar(Textos.T("guia.cuina.panta"), false);
                     AlMon(AiguaDelPanta());
@@ -169,6 +211,9 @@ namespace IdleFrogs.UI
             if (_servida) { _pas = Pas.Final; return; }
             switch (_pas)
             {
+                case Pas.Comprar:
+                    if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.Desbloquejada) _pas = Pas.Panta;
+                    break;
                 case Pas.Panta:
                     if (PanellObert) _pas = Pas.Control;
                     break;
@@ -205,11 +250,22 @@ namespace IdleFrogs.UI
         private void SenseFletxa()
         {
             if (fletxa != null && fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
+            SenseFletxaAlMon();
+        }
+
+        // La del món és de la guia inicial: només s'amaga si la teníem nosaltres.
+        private void SenseFletxaAlMon()
+        {
+            if (!_fletxaDelMonMeva) return;
+            _fletxaDelMonMeva = false;
+            if (fletxaDelMon != null && fletxaDelMon.gameObject.activeSelf) fletxaDelMon.gameObject.SetActive(false);
         }
 
         // Damunt d'una peça d'un panell (el mig de la vora de dalt).
         private void AlPanell(RectTransform objectiu)
         {
+            SenseFletxaAlMon();
+            _onHaAnatLaCamera = null;
             if (objectiu == null || fletxa == null) { SenseFletxa(); return; }
             var cantonades = new Vector3[4];
             objectiu.GetWorldCorners(cantonades);
@@ -219,12 +275,34 @@ namespace IdleFrogs.UI
             Posar(dalt);
         }
 
-        // Damunt d'una cosa del món ('amunt': on és la part de dalt respecte al pivot).
+        // Damunt d'una cosa del món, amb la fletxa de la guia inicial ('amunt':
+        // on és la part de dalt respecte al pivot). La primera vegada que
+        // s'assenyala una cosa, la càmera hi va.
         private void AlMon(Transform objectiu, Vector3 amunt = default)
         {
+            if (fletxa != null && fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
+            if (objectiu == null) { SenseFletxaAlMon(); return; }
+
+            if (objectiu != _onHaAnatLaCamera)
+            {
+                _onHaAnatLaCamera = objectiu;
+                ControladorDeCamera cam = Camera.main != null ? Camera.main.GetComponent<ControladorDeCamera>() : null;
+                if (cam != null) cam.CentrarEn(objectiu.position);
+            }
+
+            if (fletxaDelMon == null) { PosarFletxaDeUI(objectiu.position + amunt); return; }
+            if (!fletxaDelMon.gameObject.activeSelf) fletxaDelMon.gameObject.SetActive(true);
+            _fletxaDelMonMeva = true;
+            float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceigAlMon;
+            fletxaDelMon.position = objectiu.position + amunt + desplacamentAlMon + new Vector3(0f, bot, 0f);
+        }
+
+        // Sense la fletxa del món (no n'hi ha a l'escena): la de UI, damunt del punt.
+        private void PosarFletxaDeUI(Vector3 mon)
+        {
             Camera cam = Camera.main;
-            if (objectiu == null || fletxa == null || cam == null) { SenseFletxa(); return; }
-            Posar(cam.WorldToScreenPoint(objectiu.position + amunt));
+            if (cam == null || fletxa == null) return;
+            Posar(cam.WorldToScreenPoint(mon));
         }
 
         private void Posar(Vector2 pantalla)

@@ -62,11 +62,18 @@ namespace IdleFrogs.Game
         [Tooltip("El que tarda a arribar-ne una de nova després de rebutjar-ne una")]
         [Min(0)] public float segonsDespresDeRebutjar = 120;
         [Range(1, 4)] public int liniesMaximes = 3;
-        [Tooltip("La feina d'una línia (segons d'una granota), a l'atzar entre el mínim i el màxim: " +
-                 "de la mosca blava (1 min) en surten de 4 a 15; d'un plat, 1")]
+        [Tooltip("Una mosca és fàcil si es caça en aquests segons o menys (al mig). " +
+                 "De les fàcils se'n demanen moltes; de les difícils, poques")]
+        [Min(1)] public double segonsMaximsDeFacil = 300;
+        [Tooltip("D'una fàcil, una línia en demana d'1 a això per cada pantà comprat que la pot caçar")]
+        [Min(1)] public int quantitatPerPantaFacil = 4;
+        [Tooltip("D'una fàcil, mai més d'això en una línia")]
+        [Range(1, 100)] public int quantitatMaxima = 40;
+        [Tooltip("D'una difícil, d'1 a això, i no més que pantans que la poden caçar")]
+        [Range(1, 20)] public int quantitatMaximaDificil = 5;
+        [Tooltip("Dels plats, la feina d'una línia (segons d'una granota) a l'atzar entre el mínim i el màxim, fins a quantitatMaximaDePlat")]
         [Min(0)] public double segonsMinimsPerLinia = 240;
         [Min(0)] public double segonsMaximsPerLinia = 900;
-        [Range(1, 50)] public int quantitatMaxima = 15;
         [Range(1, 10)] public int quantitatMaximaDePlat = 3;
         [Tooltip("Probabilitat que una línia sigui un plat (si n'hi ha de desbloquejats)")]
         [Range(0f, 1f)] public float probabilitatDePlat = 0.3f;
@@ -143,6 +150,9 @@ namespace IdleFrogs.Game
                     primaDePlat = primaDePlat,
                     segonsMinimsPerLinia = segonsMinimsPerLinia,
                     quantitatMaximaDePlat = quantitatMaximaDePlat,
+                    segonsMaximsDeFacil = segonsMaximsDeFacil,
+                    quantitatPerPantaFacil = quantitatPerPantaFacil,
+                    quantitatMaximaDificil = quantitatMaximaDificil,
                     cuaMaxima = cuaMaxima,
                     comandesInicials = comandesInicials,
                     pantansPerComandaMes = pantansPerComandaMes,

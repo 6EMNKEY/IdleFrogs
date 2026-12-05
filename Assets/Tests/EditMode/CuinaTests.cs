@@ -96,7 +96,8 @@ namespace IdleFrogs.Tests.EditMode
             {
                 ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 0, 1);
                 Assert.IsNotNull(c);
-                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 15));
+                // Un sol pantà que la caça: d'1 a 4.
+                Assert.IsTrue(c.linies.All(l => l.id == "blava" && l.quantitat >= 1 && l.quantitat <= 4));
                 Assert.Greater(c.segonsDeRecompensa, 0);
             }
             Assert.IsNull(ModelDeCuina.Generar(atzar, _r, 0, 0));
@@ -125,11 +126,35 @@ namespace IdleFrogs.Tests.EditMode
             Assert.AreEqual(40, r.SegonsDeCaca("sense"), "sense temps propi, el de per defecte");
             Assert.AreEqual(2 * 60 + 7200 + 6, ModelDeCuina.SegonsDeFeina(r, "plat"));
             // Les lentes, poques per línia; les ràpides, fins al màxim.
-            // De les ràpides, moltes (de 4 a 15 de la blava); de les lentes i dels plats, poques.
-            Assert.AreEqual(4, ModelDeCuina.Quantitat(0, r, "blava", false));
-            Assert.AreEqual(15, ModelDeCuina.Quantitat(1, r, "blava", false));
-            Assert.AreEqual(1, ModelDeCuina.Quantitat(0.5, r, "grill", false));
-            Assert.AreEqual(1, ModelDeCuina.Quantitat(1, r, "plat", true));
+            // Fàcil: d'1 a 4 per pantà que en fa. Difícil: d'1 a 5, no més que pantans. Plat: d'1 a 3.
+            Assert.AreEqual(1, ModelDeCuina.Quantitat(0, r, "blava", false, 1));
+            Assert.AreEqual(4, ModelDeCuina.Quantitat(1, r, "blava", false, 1));
+            Assert.AreEqual(12, ModelDeCuina.Quantitat(1, r, "blava", false, 3));
+            Assert.AreEqual(1, ModelDeCuina.Quantitat(1, r, "grill", false, 1));
+            Assert.AreEqual(3, ModelDeCuina.Quantitat(1, r, "grill", false, 3));
+            Assert.AreEqual(5, ModelDeCuina.Quantitat(1, r, "grill", false, 9));
+            Assert.AreEqual(1, ModelDeCuina.Quantitat(1, r, "plat", true, 0));
+        }
+
+        [Test]
+        public void UnaComandaSempreCapAlRebost()
+        {
+            var atzar = new Random(5);
+            for (int i = 0; i < 300; i++)
+            {
+                ComandaGuardada c = ModelDeCuina.Generar(atzar, _r, 1, 26, 6);
+                Assert.LessOrEqual(c.linies.Sum(l => l.quantitat), 6);
+                Assert.IsTrue(c.linies.All(l => l.quantitat >= 1));
+            }
+        }
+
+        [Test]
+        public void ElsPantansQueEnFanCompten()
+        {
+            // La vermella, des del tercer pantà: amb 5 comprats, 3 la fan.
+            Assert.AreEqual(3, ModelDeCuina.PantansQueEnFan(_r.ingredients[1], 0, 5));
+            Assert.AreEqual(0, ModelDeCuina.PantansQueEnFan(_r.ingredients[2], 0, 26), "l'escarabat no és d'aquest territori");
+            Assert.AreEqual(4, ModelDeCuina.PantansQueEnFan(_r.ingredients[2], 1, 4));
         }
 
         [Test]
