@@ -45,7 +45,7 @@ namespace IdleFrogs.Game
 
         [Header("Mosques ingredient")]
         [Tooltip("La mida d'una mosca ingredient respecte a la normal (es veu el dibuix sencer)")]
-        [Min(0.1f)] [SerializeField] private float midaDeLesEspecials = 1.4f;
+        [Min(0.1f)] [SerializeField] private float midaDeLesEspecials = 0.7f;
 
         [Header("Quan una granota se'n menja una")]
         [Tooltip("Segons fins que en torna a entrar una per la vora de la zona")]

@@ -238,7 +238,7 @@ MonoBehaviour:
   amplitudDelBrunzit: 0.04
   frequenciaDelBrunzit: 8
   ordreBase: 50
-  midaDeLesEspecials: 1.4
+  midaDeLesEspecials: 0.7
   segonsFinsQueTorna: 1.5
 --- !u!1 &1641264304698430895
 GameObject:
