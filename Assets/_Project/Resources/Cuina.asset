@@ -15,7 +15,6 @@ MonoBehaviour:
   activa: 1
   ingredients:
   - {fileID: 11400000, guid: ac25f1cd41ce9fd00b215439e585c5e4, type: 2}
-  - {fileID: 11400000, guid: 772a25134261a0343942e701bd7228fb, type: 2}
   - {fileID: 11400000, guid: f377411c915b919ffa2c6c014581b934, type: 2}
   - {fileID: 11400000, guid: b3c0737ca79343b18a93fcf98e56e058, type: 2}
   - {fileID: 11400000, guid: 9a44f37536f293e7ead371b818088d8a, type: 2}

@@ -352,6 +352,27 @@ namespace IdleFrogs.Game
             return true;
         }
 
+        // Treu el que ja no existeix al joc (un ingredient o plat que s'ha tret o
+        // substituït): del rebost, de la cua, de les granotes i les comandes
+        // que en demanen (aquest lloc torna a esperar-ne una de nova).
+        public static void Netejar(DadesDeCuina d, ReceptariDeCuina r)
+        {
+            bool Existeix(string id) => !string.IsNullOrEmpty(id) && (r.EsIngredient(id) || r.Plat(id) != null);
+            d.inventari.RemoveAll(q => q == null || !Existeix(q.id));
+            d.cua.RemoveAll(id => !Existeix(id));
+            foreach (ControlDePanta c in d.pantans)
+                if (c?.granotes != null)
+                    for (int k = 0; k < c.granotes.Count; k++)
+                        if (!string.IsNullOrEmpty(c.granotes[k]) && !r.EsIngredient(c.granotes[k])) c.granotes[k] = string.Empty;
+            foreach (ComandaGuardada c in d.comandes)
+            {
+                if (c == null || !c.activa || c.linies.TrueForAll(l => l != null && Existeix(l.id))) continue;
+                c.activa = false;
+                c.linies.Clear();
+                c.properaUtc = 0;
+            }
+        }
+
         // El que falta per poder-la servir: (què, quants).
         public static List<(string id, int falta)> QueFalta(DadesDeCuina d, ComandaGuardada c)
         {

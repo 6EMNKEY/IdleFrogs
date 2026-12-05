@@ -20,7 +20,7 @@ MonoBehaviour:
   icona: {fileID: 3589530289393159910, guid: 777a16aa9075005d9a51ce5066483cac, type: 3}
   color: {r: 0.24, g: 0.47, b: 0.9, a: 1}
   ingredients:
-  - ingredient: {fileID: 11400000, guid: 772a25134261a0343942e701bd7228fb, type: 2}
+  - ingredient: {fileID: 11400000, guid: ac25f1cd41ce9fd00b215439e585c5e4, type: 2}
     quantitat: 3
   - ingredient: {fileID: 11400000, guid: f377411c915b919ffa2c6c014581b934, type: 2}
     quantitat: 1

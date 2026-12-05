@@ -108,6 +108,7 @@ namespace IdleFrogs.Game
         {
             _dades = dades ?? new DadesDeCuina();
             _dades.Reparar();
+            if (Receptari != null) ModelDeCuina.Netejar(_dades, Receptari);
             _territori = territori;
             _carregada = true;
 

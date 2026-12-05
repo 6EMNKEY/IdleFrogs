@@ -249,6 +249,30 @@ namespace IdleFrogs.Tests.EditMode
         }
 
         [Test]
+        public void ElQueJaNoExisteixSurtDeLaPartida()
+        {
+            DadesDeCuina d = Amb(("blava", 2), ("antiga", 5));
+            d.cua.Add("antiga");
+            d.cua.Add("broqueta");
+            var c = new ControlDePanta();
+            ModelDeCuina.Assignar(c, 1, "antiga");
+            ModelDeCuina.Assignar(c, 2, "blava");
+            d.pantans.Add(c);
+            d.comandes.Add(new ComandaGuardada { activa = true, numero = 1, linies = { new LiniaDeComanda { id = "antiga", quantitat = 1 } } });
+            d.comandes.Add(new ComandaGuardada { activa = true, numero = 2, linies = { new LiniaDeComanda { id = "blava", quantitat = 1 } } });
+
+            ModelDeCuina.Netejar(d, _r);
+
+            Assert.AreEqual(0, d.Quantitat("antiga"));
+            Assert.AreEqual(2, d.Quantitat("blava"));
+            CollectionAssert.AreEqual(new[] { "broqueta" }, d.cua);
+            Assert.AreEqual("", ModelDeCuina.Assignacio(c, 1));
+            Assert.AreEqual("blava", ModelDeCuina.Assignacio(c, 2));
+            Assert.IsFalse(d.comandes[0].activa, "la que demanava una cosa que ja no hi és, fora");
+            Assert.IsTrue(d.comandes[1].activa);
+        }
+
+        [Test]
         public void ServirTreuElsIngredients()
         {
             DadesDeCuina d = Amb(("blava", 5));

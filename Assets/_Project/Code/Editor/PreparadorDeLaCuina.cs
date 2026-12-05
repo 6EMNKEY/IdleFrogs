@@ -96,9 +96,8 @@ namespace IdleFrogs.EditorTools
             // rares, hores. No sempre puja: una de més endins pot ser més ràpida.
             (string id, string en, string es, string ca, Color c, int t, int p, float s)[] ings =
             {
-                // La primera de debò (art de Krita): el blat, per al pa.
+                // La primera de debò (art de Krita): el blat, per al pa. Substitueix la blava.
                 ("ing_blat", "Corn fly", "Mosca de maíz", "Mosca de blat", new Color(0.96f, 0.76f, 0.15f), 0, 1, 60),
-                ("ing_blava", "Blue fly", "Mosca azul", "Mosca blava", new Color(0.24f, 0.47f, 0.9f), 0, 1, 60),
                 ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 2, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
                 ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 12 * 60),
@@ -137,9 +136,9 @@ namespace IdleFrogs.EditorTools
             {
                 // El primer de debò: 3 mosques de blat, 2 min.
                 ("plat_pa", "Bread", "Pan", "Pa", new[] { ("ing_blat", 3) }, 2 * 60),
-                ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blava", 3), ("ing_vermella", 1) }, 90),
+                ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blat", 3), ("ing_vermella", 1) }, 90),
                 ("plat_amanida", "Mosquito salad", "Ensalada de mosquitos", "Amanida de mosquits", new[] { ("ing_mosquit", 2), ("ing_verda", 3) }, 5 * 60),
-                ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 2), ("ing_blava", 2) }, 10 * 60),
+                ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 2), ("ing_blat", 2) }, 10 * 60),
                 ("plat_taco", "Beetle taco", "Taco de escarabajo", "Taco d'escarabat", new[] { ("ing_escarabat", 2), ("ing_vermella", 2) }, 6 * 60),
                 ("plat_pastis", "Firefly pie", "Pastel de luciérnaga", "Pastís de cuc de llum", new[] { ("ing_cuc_llum", 3), ("ing_abella", 2) }, 20 * 60),
                 ("plat_hamburguesa", "Cricket burger", "Hamburguesa de grillo", "Hamburguesa de grill", new[] { ("ing_grill", 2), ("ing_papallona", 1), ("ing_verda", 2) }, 40 * 60),
