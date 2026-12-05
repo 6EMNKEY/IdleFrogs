@@ -40,6 +40,7 @@ namespace IdleFrogs.EditorTools
             }
             var informe = new List<string>();
 
+            PrepararLArt();
             CrearElsDades(informe, false);
             AfegirASistemes<GestorDeLaCuina>();
             QuatreTerritoris(informe);
@@ -317,7 +318,12 @@ namespace IdleFrogs.EditorTools
                 r.anchoredPosition = ref_.anchoredPosition - new Vector2(ref_.sizeDelta.x * 1.15f, 0);
                 img.gameObject.AddComponent<Button>();
                 Localitzat(Text("Text", r, -0.1f, -0.4f, 1.1f, 0, "Orders", 32, Color.black), "comandes.titol");
-                TMP_Text nombre = Text("Nombre", r, 0.1f, 0.1f, 0.9f, 0.9f, "0", 40, Color.white);
+                // El dibuix del porta-papers; quantes n'hi ha, a la cantonada.
+                IconaDeBoto(img, "icons/missions.png");
+                TMP_Text nombre = Text("Nombre", r, 0.62f, 0.62f, 1.08f, 1.08f, "0", 40, Color.white);
+                nombre.fontStyle = FontStyles.Bold;
+                nombre.outlineWidth = 0.25f;
+                nombre.outlineColor = Color.black;
                 var b = img.gameObject.AddComponent<BotoDeComandes>();
                 Assignar(b, "textNombre", nombre);
                 Undo.RegisterCreatedObjectUndo(img.gameObject, "Botó de comandes");
@@ -333,6 +339,8 @@ namespace IdleFrogs.EditorTools
                 ri.anchoredPosition = r.anchoredPosition - new Vector2(ref_.sizeDelta.x * 1.15f, 0);
                 inv.gameObject.AddComponent<Button>();
                 inv.gameObject.AddComponent<BotoDInventari>();
+                IconaDeBoto(inv, "icons/Inventari.png");
+                Assignar(inv.gameObject.AddComponent<AparicioAlHUD>(), "quan", (int)GameManager.BotoDelHUD.Comandes);
                 Localitzat(Text("Text", ri, -0.1f, -0.4f, 1.1f, 0, "Inventory", 32, Color.black), "inventari.objectes");
                 Undo.RegisterCreatedObjectUndo(inv.gameObject, "Botó d'inventari");
                 informe.Add("HUD: botó d'inventari");
@@ -346,6 +354,16 @@ namespace IdleFrogs.EditorTools
                 var box = Undo.AddComponent<BoxCollider2D>(edifici.gameObject);
                 if (edifici.sprite != null) { box.size = edifici.sprite.bounds.size; box.offset = edifici.sprite.bounds.center; }
                 informe.Add($"{edifici.name}: collider (tocar-lo obre la cuina)");
+            }
+
+            // La botiga i el mapa, amagats fins que són rellevants.
+            foreach (BotoDePanellGlobal b in Object.FindObjectsByType<BotoDePanellGlobal>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                GameManager.BotoDelHUD? quan = b.Accio == AccioDeBoto.Botiga ? GameManager.BotoDelHUD.Botiga
+                                             : b.Accio == AccioDeBoto.Mapa ? GameManager.BotoDelHUD.Mapa : (GameManager.BotoDelHUD?)null;
+                if (quan == null || b.GetComponent<AparicioAlHUD>() != null) continue;
+                Assignar(Undo.AddComponent<AparicioAlHUD>(b.gameObject), "quan", (int)quan.Value);
+                informe.Add($"HUD: {b.name}, amagat fins que és rellevant");
             }
 
             // La fila dels clients, en corba fins al restaurant.
@@ -453,7 +471,7 @@ namespace IdleFrogs.EditorTools
         {
             var (ombra, c) = Finestra("PanellDelPanta", canvas, 0.1f, 0.05f, 0.9f, 0.95f);
             TMP_Text titol = Text("TextTitol", c, 0.03f, 0.9f, 0.85f, 0.985f, "Pantà", LletraTitol, Color.black, TextAlignmentOptions.Left);
-            Button tancar = Creu(c, 0.93f, 0.915f, 0.99f, 0.995f);
+            Button tancar = CreuA(c, 0.93f, 0.915f, 0.99f, 0.995f);
 
             RectTransform files = Llista("Files", c, 0.02f, 0.1f, 0.7f, 0.89f);
             FilaDeMosca fila = FilaDeMosca(files);
@@ -494,6 +512,7 @@ namespace IdleFrogs.EditorTools
             Image fons = Fila("FilaDeMosca", pare, 150);
             Image icona = Caixa("Icona", fons.transform, 0.01f, 0.08f, 0.15f, 0.92f, new Color(1f, 0.8f, 0.2f));
             icona.sprite = Rodona;
+            IconaDeBoto(icona, "icons/moneda.png");   // la de diners: la moneda del joc
             icona.preserveAspect = true;
             icona.raycastTarget = false;
             TMP_Text nom = Text("TextNom", fons.transform, 0.17f, 0.5f, 0.5f, 0.95f, "Diners", 40, Color.black, TextAlignmentOptions.Left);
@@ -560,7 +579,7 @@ namespace IdleFrogs.EditorTools
         {
             var (ombra, c) = Finestra("PanellDeCuina", canvas, 0.03f, 0.04f, 0.97f, 0.96f);
             Localitzat(Text("TextTitol", c, 0.02f, 0.915f, 0.35f, 0.99f, "Kitchen", LletraTitol, Color.black, TextAlignmentOptions.Left), "cuina.titol");
-            Button tancar = Creu(c, 0.935f, 0.92f, 0.99f, 0.995f);
+            Button tancar = CreuA(c, 0.935f, 0.92f, 0.99f, 0.995f);
             TMP_Text missatge = Text("TextMissatge", c, 0.35f, 0.92f, 0.92f, 0.99f, "", LletraText, Vermell);
 
             // Catàleg (esquerra).
@@ -575,7 +594,7 @@ namespace IdleFrogs.EditorTools
             Localitzat(Text("Pista", cua.parent.parent, 0.05f, 0.35f, 0.95f, 0.65f, "", LletraText, new Color(0, 0, 0, 0.35f)), "cuina.arrossega")
                 .transform.SetAsFirstSibling();
             CasellaDeCuina casellaCua = Casella(cua, "CasellaCua", true, false, 34);
-            Button perComandes = Boto("BotoPerALesComandes", c, 0.52f, 0.3f, 0.98f, 0.405f, BotoVerd, "Cook for orders", LletraBoto, "cuina.per_comandes");
+            Button perComandes = BotoA("BotoPerALesComandes", c, 0.52f, 0.3f, 0.98f, 0.405f, BotoVerd, "Cook for orders", LletraBoto, "cuina.per_comandes");
 
             // Rebost (a baix).
             Localitzat(Text("Rebost", c, 0.02f, 0.228f, 0.3f, 0.285f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.rebost");
@@ -694,13 +713,89 @@ namespace IdleFrogs.EditorTools
             v.raycastTarget = false;
         }
 
+        // ---------------------------------------------------------------
+        // L'art que ja hi ha (Art/Panels): botons i icones en lloc dels quadrats
+        // ---------------------------------------------------------------
+
+        private const string ArtUI = "Assets/_Project/Art/Panels/";
+
+        private static Sprite ArtDePanell(string ruta) => AssetDatabase.LoadAssetAtPath<Sprite>(ArtUI + ruta);
+
+        // Les vores perquè es puguin estirar sense deformar (9 trossos).
+        private static void Vores(string ruta, int vora)
+        {
+            var imp = AssetImporter.GetAtPath(ArtUI + ruta) as TextureImporter;
+            if (imp == null) return;
+            var b = new Vector4(vora, vora, vora, vora);
+            bool canvi = false;
+            if (imp.spriteImportMode == SpriteImportMode.Multiple)
+            {
+#pragma warning disable 0618
+                SpriteMetaData[] fulls = imp.spritesheet;
+                for (int i = 0; i < fulls.Length; i++)
+                    if (fulls[i].border != b) { fulls[i].border = b; canvi = true; }
+                if (canvi) imp.spritesheet = fulls;
+#pragma warning restore 0618
+            }
+            else if (imp.spriteBorder != b) { imp.spriteBorder = b; canvi = true; }
+            if (canvi) imp.SaveAndReimport();
+        }
+
+        private static void PrepararLArt()
+        {
+            Vores("Buttons/Boto Millora.png", 28);
+            Vores("Buttons/BigButtonRed.png", 28);
+            Vores("Buttons/BotoTaronja.png", 34);
+        }
+
+        // Un botó amb el dibuix del seu color (verd, vermell, taronja); els altres, com eren.
+        private static Button BotoA(string nom, Transform pare, float x0, float y0, float x1, float y1,
+                                    Color color, string text, float mida = 40, string clau = null)
+        {
+            Button b = EinesDEscenes.Boto(nom, pare, x0, y0, x1, y1, color, text, mida, clau);
+            string ruta = color == BotoVerd ? "Buttons/Boto Millora.png"
+                        : color == Vermell ? "Buttons/BigButtonRed.png"
+                        : color == Taronja ? "Buttons/BotoTaronja.png" : null;
+            Sprite s = ruta != null ? ArtDePanell(ruta) : null;
+            if (s != null)
+            {
+                b.image.sprite = s;
+                b.image.color = Color.white;
+                b.image.type = s.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            }
+            return b;
+        }
+
+        // La creu de tancar: el dibuix del botó vermell amb la X (el text, fora).
+        private static Button CreuA(Transform pare, float x0, float y0, float x1, float y1)
+        {
+            Button b = EinesDEscenes.Creu(pare, x0, y0, x1, y1);
+            Sprite s = ArtDePanell("Buttons/BotoTancar.png");
+            if (s == null) return b;
+            b.image.sprite = s;
+            b.image.color = Color.white;
+            b.image.preserveAspect = true;
+            foreach (TMP_Text t in b.GetComponentsInChildren<TMP_Text>(true)) t.gameObject.SetActive(false);
+            return b;
+        }
+
+        // Un botó del HUD amb una icona (la icona fa de botó; el text, a sota).
+        private static void IconaDeBoto(Image img, string ruta)
+        {
+            Sprite s = ArtDePanell(ruta);
+            if (s == null) return;
+            img.sprite = s;
+            img.color = Color.white;
+            img.preserveAspect = true;
+        }
+
         private static Sprite Rodona => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
         private static void PanellDeComandes(Transform canvas)
         {
             var (ombra, c) = Finestra("PanellDeComandes", canvas, 0.07f, 0.04f, 0.93f, 0.96f);
             Localitzat(Text("TextTitol", c, 0.3f, 0.915f, 0.7f, 0.99f, "Orders", LletraTitol, Color.black), "comandes.titol");
-            Button tancar = Creu(c, 0.935f, 0.92f, 0.99f, 0.995f);
+            Button tancar = CreuA(c, 0.935f, 0.92f, 0.99f, 0.995f);
 
             // Les notes, clavades al suro: 3 x 2.
             RectTransform notes = Llista("Notes", c, 0.02f, 0.12f, 0.6f, 0.905f, new Vector2(280, 330));
@@ -733,12 +828,12 @@ namespace IdleFrogs.EditorTools
             g.childAlignment = TextAnchor.MiddleCenter;
             CasellaDeCuina linia = Casella(linies, "Linia", false, true, 40);
 
-            Button descartar = Boto("BotoDescartar", d, 0.04f, 0.03f, 0.42f, 0.15f, Vermell, "Discard", LletraBoto, "comandes.descartar");
-            Button enviar = Boto("BotoEnviar", d, 0.46f, 0.03f, 0.96f, 0.15f, BotoVerd, "Send", LletraBoto, "comandes.enviar");
+            Button descartar = BotoA("BotoDescartar", d, 0.04f, 0.03f, 0.42f, 0.15f, Vermell, "Discard", LletraBoto, "comandes.descartar");
+            Button enviar = BotoA("BotoEnviar", d, 0.46f, 0.03f, 0.96f, 0.15f, BotoVerd, "Send", LletraBoto, "comandes.enviar");
             TMP_Text buit = Text("TextBuit", d, 0.06f, 0.4f, 0.94f, 0.6f, "", LletraSeccio, Vora);
 
             // A baix: la cuina i el rebost.
-            Button cuina = Boto("BotoCuina", c, 0.02f, 0.02f, 0.3f, 0.105f, Taronja, "Kitchen", LletraBoto, "comandes.cuina");
+            Button cuina = BotoA("BotoCuina", c, 0.02f, 0.02f, 0.3f, 0.105f, Taronja, "Kitchen", LletraBoto, "comandes.cuina");
             Localitzat(Text("Rebost", c, 0.5f, 0.02f, 0.78f, 0.105f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Right), "cuina.rebost");
             TMP_Text inventari = Text("TextInventari", c, 0.79f, 0.02f, 0.98f, 0.105f, "0/300", LletraSeccio, Color.black, TextAlignmentOptions.Right);
 
@@ -823,11 +918,13 @@ namespace IdleFrogs.EditorTools
             recompensa.fontStyle = FontStyles.Bold;
             Image rebutjar = Caixa("BotoRebutjar", arrel, 0.5f, 0.5f, 0.5f, 0.5f, Vermell);
             rebutjar.sprite = Rodona;
+            Sprite creu = ArtDePanell("Buttons/BotoTancar.png");
+            if (creu != null) { rebutjar.sprite = creu; rebutjar.color = Color.white; rebutjar.preserveAspect = true; }
             rebutjar.rectTransform.sizeDelta = new Vector2(84, 84);
             rebutjar.rectTransform.anchoredPosition = new Vector2(200, -150);
             rebutjar.gameObject.AddComponent<Outline>().effectColor = Color.black;
             Button botoRebutjar = rebutjar.gameObject.AddComponent<Button>();
-            Text("X", rebutjar.transform, 0, 0, 1, 1, "X", 48, Color.white).fontStyle = FontStyles.Bold;
+            if (creu == null) Text("X", rebutjar.transform, 0, 0, 1, 1, "X", 48, Color.white).fontStyle = FontStyles.Bold;
 
             Image element = Caixa("ElementDelVentall", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0));
             element.rectTransform.sizeDelta = new Vector2(160, 200);
@@ -866,7 +963,7 @@ namespace IdleFrogs.EditorTools
             Image bombolla = Caixa("Bombolla", canvas, 0.01f, 0.3f, 0.215f, 0.7f, Pergami);
             bombolla.gameObject.AddComponent<Outline>().effectColor = Vora;
             TMP_Text text = Text("Text", bombolla.transform, 0.06f, 0.24f, 0.94f, 0.96f, "", 40, Color.black);
-            Button seguent = Boto("BotoSeguent", bombolla.transform, 0.15f, 0.04f, 0.85f, 0.2f, BotoVerd, "OK", LletraBoto, "ui.acceptar");
+            Button seguent = BotoA("BotoSeguent", bombolla.transform, 0.15f, 0.04f, 0.85f, 0.2f, BotoVerd, "OK", LletraBoto, "ui.acceptar");
 
             Image fletxa = Caixa("Fletxa", canvas, 0.5f, 0.5f, 0.5f, 0.5f, Taronja);
             fletxa.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/DropdownArrow.psd");
@@ -934,7 +1031,7 @@ namespace IdleFrogs.EditorTools
                 Transform canvas = NouCanvas("CanvasInventari", 43, arrel.transform);
                 var (ombra, c) = Finestra("PanellDInventari", canvas, 0.17f, 0.05f, 0.83f, 0.95f);
                 TMP_Text titol = Text("TextTitol", c, 0.04f, 0.905f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
-                Button tancar = Creu(c, 0.89f, 0.91f, 0.98f, 0.99f);
+                Button tancar = CreuA(c, 0.89f, 0.91f, 0.98f, 0.99f);
 
                 // Les pestanyes, en l'ordre de PanellDInventari.Pestanya.
                 (string nom, string clau)[] noms =

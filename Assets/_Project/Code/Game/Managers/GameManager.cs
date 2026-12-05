@@ -74,6 +74,12 @@ namespace IdleFrogs.Game
         public bool AutoRecollir { get; set; }
         public bool GuiaDelPaFeta { get; set; }
 
+        // Els botons del HUD surten quan són rellevants i ja no s'amaguen.
+        public enum BotoDelHUD { Botiga = 1, Mapa = 2, Comandes = 4 }
+        public int BotonsDelHUD { get; set; }
+        public bool EsVeu(BotoDelHUD b) => (BotonsDelHUD & (int)b) != 0;
+        public void Ensenyar(BotoDelHUD b) => BotonsDelHUD |= (int)b;
+
         // El segon pantà no es ven fins que s'acaba la guia: ara ja es pot.
         public void AvisarQueLaGuiaSHaAcabat()
         {
@@ -348,6 +354,10 @@ namespace IdleFrogs.Game
             }
         }
 
+        // La segona barrera del territori ja és oberta (el mapa es fa rellevant).
+        public bool SegonaBarreraOberta =>
+            Llista != null && Llista.QuantitatDeBarreres > 1 && Llista.ObtenirBarrera(1) != null && Llista.ObtenirBarrera(1).EstaOberta;
+
         // El tram on és el jugador al territori: el del darrer pantà comprat.
         public int TramActual
         {
@@ -528,6 +538,7 @@ namespace IdleFrogs.Game
             GuiaDeLaCuinaFeta = _dades.guiaDeLaCuinaFeta;
             AutoRecollir = _dades.autoRecollir;
             GuiaDelPaFeta = _dades.guiaDelPaFeta;
+            BotonsDelHUD = _dades.botonsDelHUD;
             if (GestorDeBotiga.Instancia != null)
             {
                 double fora = _dades.marcaDeTempsUtc != 0
@@ -631,6 +642,7 @@ namespace IdleFrogs.Game
             GuiaDeLaCuinaFeta = false;
             AutoRecollir = false;
             GuiaDelPaFeta = false;
+            BotonsDelHUD = 0;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
             if (GestorDeLArena.Instancia != null) GestorDeLArena.Instancia.Carregar(null);
@@ -666,6 +678,7 @@ namespace IdleFrogs.Game
             _dades.guiaDeLaCuinaFeta = GuiaDeLaCuinaFeta;
             _dades.autoRecollir = AutoRecollir;
             _dades.guiaDelPaFeta = GuiaDelPaFeta;
+            _dades.botonsDelHUD = BotonsDelHUD;
             _dades.zonaActual = zona;
             if (GestorDeBotiga.Instancia != null) _dades.botiga = GestorDeBotiga.Instancia.Guardar();
             if (GestorDeRecerca.Instancia != null) _dades.recerca = GestorDeRecerca.Instancia.Guardar();

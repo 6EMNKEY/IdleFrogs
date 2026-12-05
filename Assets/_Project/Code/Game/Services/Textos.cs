@@ -326,6 +326,8 @@ namespace IdleFrogs.Game
             ["guia.nivell10"]         = new[] { "Take the swamp to level 10: a new frog will arrive.", "Lleva el pantano al nivel 10: llegará una rana nueva.", "Porta el pantà al nivell 10: hi arribarà una granota nova." },
             ["guia.segon"]            = new[] { "Buy the second swamp: there are corn flies there!", "Compra el segundo pantano: ¡hay moscas de maíz!", "Compra el segon pantà: hi ha mosques de blat!" },
             ["guia.per_segon"]        = new[] { "buy the second swamp", "comprar el segundo pantano", "comprar el segon pantà" },
+            ["guia.botiga"]           = new[] { "The shop is open! Go in and collect your daily reward.", "¡La tienda ya está abierta! Entra y recoge tu recompensa diaria.", "La botiga ja és oberta! Entra-hi i recull la teva recompensa diària." },
+            ["guia.botiga.espera"]    = new[] { "Collect today's reward in the calendar.", "Recoge la recompensa de hoy en el calendario.", "Recull la recompensa d'avui al calendari." },
             ["guia.final"]            = new[] { "It runs by itself now! Managers keep earning while you're away.", "¡Ya va solo! Los encargados siguen ganando aunque no estés.", "Ja va sol! Els encarregats guanyen fins i tot quan no hi ets." },
 
             // ---- Configuració ----

@@ -13,6 +13,7 @@ namespace IdleFrogs.UI
     public class BotoDePanellGlobal : MonoBehaviour
     {
         [SerializeField] private AccioDeBoto accio;
+        public AccioDeBoto Accio => accio;
 
         [Header("Punt vermell (botiga i mapa)")]
         [Tooltip("Mapa: avisa quan un territori ha guanyat almenys aquesta fracció del que té el seu país " +

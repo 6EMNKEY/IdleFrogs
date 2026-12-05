@@ -58,6 +58,7 @@ namespace IdleFrogs.UI
         }
 
         private Pas[] _passos;
+        private Vector3 _escalaDeLaFletxa = Vector3.one;
         private float _finalFins = -1f;
         private int _pasSaltat = -1;    // el pas que el jugador ha amagat amb "Saltar"
         private readonly List<ControladorGranota> _granotes = new List<ControladorGranota>();
@@ -70,6 +71,19 @@ namespace IdleFrogs.UI
             llistaDePantans != null && llistaDePantans.Quantitat > 0 ? llistaDePantans.Obtenir(0) : null;
 
         private GestorDEncarregats Gestor => GestorDEncarregats.Instancia;
+
+        // El botó de la botiga del HUD (la fletxa hi va, des de sota).
+        private Transform _botoDeLaBotiga;
+        private Transform BotoDeLaBotiga
+        {
+            get
+            {
+                if (_botoDeLaBotiga != null) return _botoDeLaBotiga;
+                foreach (BotoDePanellGlobal b in FindObjectsByType<BotoDePanellGlobal>(FindObjectsSortMode.None))
+                    if (b.Accio == AccioDeBoto.Botiga) return _botoDeLaBotiga = b.transform;
+                return null;
+            }
+        }
 
         private Panta SegonPanta =>
             llistaDePantans != null && llistaDePantans.Quantitat > 1 ? llistaDePantans.Obtenir(1) : null;
@@ -168,7 +182,7 @@ namespace IdleFrogs.UI
                 foreach (Graphic g in arrel.GetComponentsInChildren<Graphic>(true))
                     if (botoSaltar == null || !g.transform.IsChildOf(botoSaltar.transform)) g.raycastTarget = false;
             }
-            if (fletxa != null) fletxa.gameObject.SetActive(false);
+            if (fletxa != null) { _escalaDeLaFletxa = fletxa.localScale; fletxa.gameObject.SetActive(false); }
             if (botoSaltar != null) botoSaltar.onClick.AddListener(Saltar);
 
             _passos = new[]
@@ -245,6 +259,14 @@ namespace IdleFrogs.UI
                     enCurs = () => PanellDEncarregatsObert,
                     textEnCurs = () => Textos.T("guia.habilitat.espera"),
                     objectiu = () => Fill<SiluetaDEncarregat>(PrimerPanta)
+                },
+                // La botiga surt ara (AparicioAlHUD): una visita a recollir la recompensa diària.
+                new Pas {
+                    text = () => Textos.T("guia.botiga"),
+                    fet = () => GestorDeBotiga.Instancia == null || !GestorDeBotiga.Instancia.PotRecollirElCalendari,
+                    enCurs = () => PanellDeBotiga.Instancia != null && PanellDeBotiga.Instancia.EstaOberta,
+                    textEnCurs = () => Textos.T("guia.botiga.espera"),
+                    objectiu = () => BotoDeLaBotiga
                 },
                 new Pas {
                     text = () => Doblers < CostDeMillorarElPanta
@@ -351,6 +373,19 @@ namespace IdleFrogs.UI
             if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
             _fletxaMeva = true;
             float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceig;
+            // Un botó de la UI (a dalt de la pantalla): la fletxa, a sota i apuntant amunt.
+            if (objectiu is RectTransform rt && Camera.main != null)
+            {
+                Camera cam = Camera.main;
+                var cantonades = new Vector3[4];
+                rt.GetWorldCorners(cantonades);
+                Vector3 sota = (cantonades[0] + cantonades[3]) / 2f;   // al canvas de pantalla, en píxels
+                Vector3 mon = cam.ScreenToWorldPoint(new Vector3(sota.x, sota.y, -cam.transform.position.z));
+                fletxa.position = mon - desplacamentDeLaFletxa * 0.8f - new Vector3(0f, bot, 0f);
+                fletxa.localScale = new Vector3(_escalaDeLaFletxa.x, -Mathf.Abs(_escalaDeLaFletxa.y), _escalaDeLaFletxa.z);
+                return;
+            }
+            fletxa.localScale = _escalaDeLaFletxa;
             fletxa.position = objectiu.position + desplacamentDeLaFletxa + new Vector3(0f, bot, 0f);
         }
 

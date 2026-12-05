@@ -124,6 +124,8 @@ namespace IdleFrogs.Game
         // Les mosques caçades van soles al rebost (sense bombolla), si hi caben.
         public bool autoRecollir;
         public bool guiaDelPaFeta;
+        // Els botons del HUD que ja s'han ensenyat (bits de GameManager.BotoDelHUD): no tornen a amagar-se.
+        public int botonsDelHUD;
 
         // La botiga: compres, calendari, pase, multiplicadors i permanents.
         // Les partides d'abans no en tenen i comencen de zero.
