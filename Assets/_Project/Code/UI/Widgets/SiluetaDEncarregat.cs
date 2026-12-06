@@ -53,7 +53,7 @@ namespace IdleFrogs.UI
         [Tooltip("El botonet de sobre (un fill: es mou i s'edita al prefab). Ha de tenir un collider i " +
                  "BotoDHabilitatAlMon. Buit: se'n fa un en jugar, amb la icona i les mides d'aquí sota")]
         [SerializeField] private GameObject botoDHabilitat;
-        [Tooltip("Opcional: el dibuix del botó que es pinta del color de la raresa")]
+        [Tooltip("Opcional: el dibuix del botó (es deixa blanc, sense tenyir)")]
         [SerializeField] private SpriteRenderer fonsDelBotoDHabilitat;
         [Tooltip("Només si el botó es fa en jugar: la icona (buit: una estrella)")]
         [SerializeField] private Sprite iconaDelBoto;
@@ -173,9 +173,8 @@ namespace IdleFrogs.UI
             bool llesta = e != null && e.definicio != null && e.Estat == EstatDHabilitat.Llesta;
             if (!llesta) { if (_boto != null && _boto.activeSelf) _boto.SetActive(false); return; }
             if (_boto == null) FerElBoto();
-            // Del color de la raresa; els comuns, sense tenyir (el seu gris els feia apagats).
-            if (_fonsDelBoto != null)
-                _fonsDelBoto.color = e.definicio.raresa == Raresa.Comu ? Color.white : ColorsDeRaresa.Per(e.definicio.raresa);
+            // Sense tenyir: el dibuix tal com és (la raresa ja la diuen les partícules).
+            if (_fonsDelBoto != null) _fonsDelBoto.color = Color.white;
             if (!_boto.activeSelf) _boto.SetActive(true);
         }
 
