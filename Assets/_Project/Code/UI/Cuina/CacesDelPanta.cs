@@ -58,8 +58,11 @@ namespace IdleFrogs.UI
                 ControlDePanta c = g.Control(_panta.Index);
                 ids.Add(ModelDeCuina.Pendent(c, k));
             }
+            // La del prefab (Panta → Bombolla De Caca), si n'hi ha: la primera és
+            // ella mateixa; les altres, còpies a la seva dreta.
+            if (Plantilla() != null) { DelPrefab(ids); return; }
             while (_bombolles.Count < ids.Count) _bombolles.Add(NovaBombolla());
-            // A la dreta de la cistella, una al costat de l'altra cap a la dreta.
+            // Sense la del prefab, les fetes per codi: a la dreta de la cistella, una al costat de l'altra cap a la dreta.
             Bounds? cistella = _panta.LimitsDeLaCapsa;
             Vector3 centre = cistella.HasValue ? cistella.Value.center : _panta.PosicioCapsa;
             float vora = cistella.HasValue ? cistella.Value.max.x : _panta.PosicioCapsa.x + 0.5f;
@@ -88,6 +91,50 @@ namespace IdleFrogs.UI
         private static float AmpladaDelCos => (FormesDeMostra.BombollaDeLaDreta.bounds.size.x - FormesDeMostra.PuntaDeLaBombollaDeLaDreta) * Escala;
         private static float PuntaDeLaBombolla => FormesDeMostra.PuntaDeLaBombollaDeLaDreta * Escala;
         private static float MidaDeLaIcona => FormesDeMostra.BombollaDeLaDreta.bounds.size.y * 0.8f;
+
+        private BombollaDeCaca _plantilla;
+        private Vector3 _llocDeLaPlantilla;
+        private bool _plantillaMirada;
+        private readonly List<BombollaDeCaca> _delPrefab = new List<BombollaDeCaca>();
+
+        private BombollaDeCaca Plantilla()
+        {
+            if (_plantillaMirada) return _plantilla;
+            _plantillaMirada = true;
+            GameObject go = _panta.BombollaDeCaca;
+            _plantilla = go != null ? go.GetComponent<BombollaDeCaca>() : null;
+            if (_plantilla == null) return null;
+            _llocDeLaPlantilla = _plantilla.transform.localPosition;
+            _delPrefab.Add(_plantilla);
+            TocDeLaBombolla toc = _plantilla.GetComponent<TocDeLaBombolla>();
+            if (toc != null) toc.Inicialitzar(_panta);
+            _plantilla.gameObject.SetActive(false);
+            return _plantilla;
+        }
+
+        private void DelPrefab(List<string> ids)
+        {
+            Transform pare = _plantilla.transform.parent;
+            while (_delPrefab.Count < ids.Count)
+            {
+                BombollaDeCaca b = Instantiate(_plantilla, pare);
+                b.name = $"{_plantilla.name} {_delPrefab.Count + 1}";
+                TocDeLaBombolla toc = b.GetComponent<TocDeLaBombolla>();
+                if (toc != null) toc.Inicialitzar(_panta);
+                _delPrefab.Add(b);
+            }
+            Vector3 base_ = pare != null ? pare.TransformPoint(_llocDeLaPlantilla) : _llocDeLaPlantilla;
+            for (int i = 0; i < _delPrefab.Count; i++)
+            {
+                bool hi = i < ids.Count;
+                BombollaDeCaca b = _delPrefab[i];
+                if (b.gameObject.activeSelf != hi) b.gameObject.SetActive(hi);
+                if (!hi) continue;
+                float bot = Mathf.Sin(Time.time * 3f + i) * b.Bot;
+                b.transform.position = base_ + new Vector3(i * _plantilla.Pas, bot, 0f);
+                b.PosarIcona(ids[i]);
+            }
+        }
 
         // La part de dalt de la granota.
         private static Vector3 Damunt(ControladorGranota g)

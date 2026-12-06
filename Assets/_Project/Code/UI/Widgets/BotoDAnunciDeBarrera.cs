@@ -4,7 +4,7 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // "Anunci −30 min" d'una barrera: només surt mentre compta i queden
+    // "Anunci −15 min" d'una barrera: només surt mentre compta i queden
     // anuncis (Anuncis Maxims de la Barrera). Tocar-lo mostra l'anunci i, si
     // s'ha vist, treu el temps.
     //

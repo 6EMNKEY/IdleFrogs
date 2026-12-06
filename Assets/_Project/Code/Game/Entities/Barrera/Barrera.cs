@@ -21,7 +21,9 @@ namespace IdleFrogs.Game
 
         [Header("Anuncis")]
         [Tooltip("Minuts que treu cada anunci")]
-        [Min(1)] [SerializeField] private float minutsPerAnunci = 30f;
+        [Min(1)] [SerializeField] private float minutsPerAnunci = 15f;
+        [Tooltip("Acabar-la ara amb gemes: el que costa cada hora que falta (arrodonit amunt)")]
+        [Min(0)] [SerializeField] private float gemesPerHora = 60f;
         [Tooltip("Quants anuncis es poden veure en aquesta barrera")]
         [Min(0)] [SerializeField] private int anuncisMaxims = 3;
 
@@ -142,6 +144,19 @@ namespace IdleFrogs.Game
             if (!EsPotReduirAmbAnunci) return false;
             _anuncisFets++;
             ReduirTemps(SegonsPerAnunci);
+            return true;
+        }
+
+        // Acabar-la ara amb gemes: segons el temps que falta, com a mínim 1.
+        public bool EsPotAcabarAmbGemes => iniciada && !oberta && gemesPerHora > 0;
+        public int GemesPerAcabar =>
+            !EsPotAcabarAmbGemes ? 0 : Math.Max(1, (int)Math.Ceiling(SegonsRestants / 3600.0 * gemesPerHora));
+
+        public bool AcabarAmbGemes()
+        {
+            if (!EsPotAcabarAmbGemes || CurrencyManager.Instancia == null) return false;
+            if (!CurrencyManager.Instancia.GastarGemes(GemesPerAcabar)) return false;
+            ObrirAlInstant();
             return true;
         }
 

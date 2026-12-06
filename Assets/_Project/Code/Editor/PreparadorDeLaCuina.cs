@@ -45,6 +45,8 @@ namespace IdleFrogs.EditorTools
             AfegirASistemes<GestorDeLaCuina>();
             QuatreTerritoris(informe);
             TocsAlsPantans(informe);
+            BombollaAlsPantans(informe);
+            BotonsDeLaBarrera(informe);
             IconaDelBotoDHabilitat(informe);
             InventariAUIGlobal(informe);
             CalendariAUIGlobal(informe);
@@ -324,6 +326,178 @@ namespace IdleFrogs.EditorTools
             if (icona != null) so.FindProperty("iconaDelBoto").objectReferenceValue = icona;
             so.ApplyModifiedPropertiesWithoutUndo();
             if (!PrefabUtility.IsPartOfPrefabAsset(sil)) Undo.RegisterCreatedObjectUndo(go, "Botó d'habilitat");
+            return true;
+        }
+
+        // ---------------------------------------------------------------
+        // La barrera: acabar-la amb gemes o treure-li 15 min amb un vídeo
+        // ---------------------------------------------------------------
+
+        private const string PrefabDeLaBarrera = "Assets/_Project/Prefabs/Game/Barrera/Barrera.prefab";
+
+        [MenuItem("IdleFrogs/Barreres/Botons d'acabar (gemes i vídeo)")]
+        public static void BotonsDeLaBarreraDelMenu()
+        {
+            var informe = new List<string>();
+            PrepararLArt();
+            BotonsDeLaBarrera(informe);
+            AssetDatabase.SaveAssets();
+            EditorUtility.DisplayDialog("Barrera", informe.Count > 0 ? string.Join("\n", informe) : "Ja hi eren.", "D'acord");
+        }
+
+        // Dos botons sota el compte enrere, dins de la roca (marxen amb ella):
+        // a l'esquerra el de gemes, a la dreta el del vídeo. Només es veuen
+        // mentre compta; es poden moure i canviar al prefab.
+        private static void BotonsDeLaBarrera(List<string> informe)
+        {
+            GameObject arrel = PrefabUtility.LoadPrefabContents(PrefabDeLaBarrera);
+            try
+            {
+                Barrera barrera = arrel.GetComponent<Barrera>();
+                BotoDeBarrera boto = arrel.GetComponentInChildren<BotoDeBarrera>(true);
+                if (barrera == null || boto == null) return;
+                var sb = new SerializedObject(barrera);
+                sb.FindProperty("minutsPerAnunci").floatValue = 15f;
+                sb.ApplyModifiedPropertiesWithoutUndo();
+
+                bool canvi = false;
+                Transform pare = boto.transform.parent != null ? boto.transform.parent : arrel.transform;
+                TMP_Text model = boto.GetComponentInChildren<TMP_Text>(true);
+                Vector3 centre = boto.transform.position;
+                if (arrel.GetComponentInChildren<BotoDeGemesDeBarrera>(true) == null)
+                {
+                    BotoDeBarreraAlMon<BotoDeGemesDeBarrera>("BotoGemesBarrera", pare, centre + new Vector3(-0.95f, -0.9f, 0f),
+                        ArtDePanell("Buttons/BotoTaronja.png"), Taronja, "60", model);
+                    canvi = true;
+                }
+                if (arrel.GetComponentInChildren<BotoDAnunciDeBarrera>(true) == null)
+                {
+                    BotoDeBarreraAlMon<BotoDAnunciDeBarrera>("BotoVideoBarrera", pare, centre + new Vector3(0.95f, -0.9f, 0f),
+                        ArtDePanell("Buttons/Boto Millora.png"), BotoVerd, "Video -15m", model);
+                    canvi = true;
+                }
+                PrefabUtility.SaveAsPrefabAsset(arrel, PrefabDeLaBarrera);
+                if (canvi) informe.Add("Barrera: botons d'acabar amb gemes i de vídeo (-15 min) sota el compte enrere");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // Un botó al món: el dibuix (estirat a 1,6 x 0,6), el text a sobre i el collider.
+        private static void BotoDeBarreraAlMon<T>(string nom, Transform pare, Vector3 lloc, Sprite dibuix, Color color,
+                                                  string text, TMP_Text model) where T : Component
+        {
+            var mida = new Vector2(1.6f, 0.6f);
+            var go = new GameObject(nom);
+            go.transform.SetParent(pare, false);
+            go.transform.position = lloc;
+            Vector3 e = pare.lossyScale;
+            go.transform.localScale = new Vector3(1f / Mathf.Max(0.01f, e.x), 1f / Mathf.Max(0.01f, e.y), 1f);
+
+            var fons = new GameObject("Fons").AddComponent<SpriteRenderer>();
+            fons.transform.SetParent(go.transform, false);
+            fons.sprite = dibuix != null ? dibuix : Rodona;
+            fons.color = dibuix != null ? Color.white : color;
+            fons.sortingOrder = 5;
+            Vector2 s = fons.sprite.bounds.size;
+            fons.transform.localScale = new Vector3(mida.x / Mathf.Max(0.01f, s.x), mida.y / Mathf.Max(0.01f, s.y), 1f);
+
+            var t = new GameObject("Text").AddComponent<TextMeshPro>();
+            t.transform.SetParent(go.transform, false);
+            t.rectTransform.sizeDelta = new Vector2(mida.x * 0.9f, mida.y * 0.8f);
+            if (model != null) { t.font = model.font; t.fontSharedMaterial = model.fontSharedMaterial; }
+            t.text = text;
+            t.enableAutoSizing = true;
+            t.fontSizeMin = 0.5f;
+            t.fontSizeMax = 7f;
+            t.fontStyle = FontStyles.Bold;
+            t.color = Color.white;
+            t.alignment = TextAlignmentOptions.Center;
+            t.sortingOrder = 6;
+
+            go.AddComponent<BoxCollider2D>().size = mida;
+            go.AddComponent<T>();
+        }
+
+        // La bombolla de la cistella, dins del prefab del pantà (editable): a
+        // la dreta de la cistella, dins de Contingut (només es veu comprat).
+        private static void BombollaAlsPantans(List<string> informe)
+        {
+            const string ruta_ = "Assets/_Project/Art/Cuina/BombollaDeCaca.png";
+            var imp = AssetImporter.GetAtPath(ruta_) as TextureImporter;
+            if (imp != null && (imp.textureType != TextureImporterType.Sprite || imp.spriteImportMode != SpriteImportMode.Single))
+            {
+                imp.textureType = TextureImporterType.Sprite;
+                imp.spriteImportMode = SpriteImportMode.Single;
+                imp.alphaIsTransparency = true;
+                imp.SaveAndReimport();
+            }
+            Sprite dibuix = AssetDatabase.LoadAssetAtPath<Sprite>(ruta_);
+            if (dibuix == null) return;
+
+            foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/_Project/Prefabs" }))
+            {
+                string ruta = AssetDatabase.GUIDToAssetPath(guid);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ruta);
+                if (prefab == null || prefab.GetComponentInChildren<Panta>(true) == null) continue;
+                GameObject contingut = PrefabUtility.LoadPrefabContents(ruta);
+                try
+                {
+                    int n = 0;
+                    foreach (Panta p in contingut.GetComponentsInChildren<Panta>(true))
+                        if (FerBombollaDeCaca(p, dibuix)) n++;
+                    if (n > 0)
+                    {
+                        PrefabUtility.SaveAsPrefabAsset(contingut, ruta);
+                        informe.Add($"{System.IO.Path.GetFileNameWithoutExtension(ruta)}: la bombolla de caça (BombollaDeCaca), editable");
+                    }
+                }
+                finally { PrefabUtility.UnloadPrefabContents(contingut); }
+            }
+        }
+
+        private static bool FerBombollaDeCaca(Panta p, Sprite dibuix)
+        {
+            var so = new SerializedObject(p);
+            if (so.FindProperty("bombollaDeCaca").objectReferenceValue != null) return false;
+            var cont = so.FindProperty("contingut").objectReferenceValue as GameObject;
+            var cistella = so.FindProperty("renderitzadorDeCapsa").objectReferenceValue as SpriteRenderer;
+            Transform pare = cont != null ? cont.transform : p.transform;
+
+            var go = new GameObject("BombollaDeCaca");
+            go.transform.SetParent(pare, false);
+            var fons = go.AddComponent<SpriteRenderer>();
+            fons.sprite = dibuix;
+            fons.sortingOrder = 72;
+            var ic = new GameObject("Icona").AddComponent<SpriteRenderer>();
+            ic.transform.SetParent(go.transform, false);
+            ic.sortingOrder = 73;
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = dibuix.bounds.size;
+            col.offset = dibuix.bounds.center;
+            go.AddComponent<TocDeLaBombolla>();
+            var b = go.AddComponent<BombollaDeCaca>();
+            var sb = new SerializedObject(b);
+            sb.FindProperty("fons").objectReferenceValue = fons;
+            sb.FindProperty("icona").objectReferenceValue = ic;
+            sb.ApplyModifiedPropertiesWithoutUndo();
+
+            // 1,15 unitats d'alt, amb la punta tocant la vora dreta de la cistella.
+            float escala = 1.15f / Mathf.Max(0.01f, dibuix.bounds.size.y);
+            Vector3 e = pare.lossyScale;
+            go.transform.localScale = new Vector3(escala / Mathf.Max(0.01f, e.x), escala / Mathf.Max(0.01f, e.y), 1f);
+            // (Amb el transform i no amb renderer.bounds: amb Contingut apagat, els bounds són zero.)
+            Vector3 lloc = p.transform.position;
+            if (cistella != null && cistella.sprite != null)
+            {
+                Bounds sb_ = cistella.sprite.bounds;
+                Vector3 dreta = cistella.transform.TransformPoint(new Vector3(sb_.max.x, sb_.center.y, 0f));
+                lloc = new Vector3(dreta.x + 0.05f - dibuix.bounds.min.x * escala, dreta.y, cistella.transform.position.z);
+            }
+            go.transform.position = lloc;
+            go.SetActive(false);
+
+            so.FindProperty("bombollaDeCaca").objectReferenceValue = go;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return true;
         }
 

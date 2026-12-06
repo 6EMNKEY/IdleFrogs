@@ -44,12 +44,18 @@ namespace IdleFrogs.Game
         [Header("Doblers a la capsa")]
         [SerializeField] private double doblersALaCapsa;
 
+        [Header("Cuina")]
+        [Tooltip("La bombolla d'una mosca caçada que espera a la cistella (amb BombollaDeCaca). " +
+                 "Mou-la i canvia-la aquí; si n'hi ha més d'una, les altres en surten copiades a la dreta")]
+        [SerializeField] private GameObject bombollaDeCaca;
+
         // Li'l dona LlistaDePantans: el prefab és idèntic per a tots,
         // la diferència entre el pantà 1 i el 7 és la seva posició a la llista.
         private int _index;
         private EstatDePanta _estat = EstatDePanta.Bloquejat;
 
         public double DoblersALaCapsa => doblersALaCapsa;
+        public GameObject BombollaDeCaca => bombollaDeCaca;
         public Vector3 PosicioCapsa => capsaMosques.position;
         // On es veu la cistella (el dibuix); null si no en té.
         public Bounds? LimitsDeLaCapsa => renderitzadorDeCapsa != null && renderitzadorDeCapsa.sprite != null && renderitzadorDeCapsa.enabled
