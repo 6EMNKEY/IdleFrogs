@@ -319,11 +319,28 @@ namespace IdleFrogs.UI
             t.fontSizeMax = 40;
             t.fontStyle = FontStyles.Bold;
             t.color = Color.white;
-            t.outlineWidth = 0.25f;
-            t.outlineColor = Color.black;
+            // La vora negra, amb un material propi: la cel·la es crea amb la
+            // finestra amagada i el text encara no té material (outlineWidth peta).
+            Material vora = MaterialAmbVora();
+            if (vora != null) t.fontSharedMaterial = vora;
             t.alignment = TextAlignmentOptions.BottomRight;
             t.raycastTarget = false;
             return (img, t);
+        }
+
+        private Material _materialAmbVora;
+
+        private Material MaterialAmbVora()
+        {
+            if (_materialAmbVora != null) return _materialAmbVora;
+            Material base_ = textExplicacio != null ? textExplicacio.fontSharedMaterial : null;
+            if (base_ == null && textExplicacio != null && textExplicacio.font != null) base_ = textExplicacio.font.material;
+            if (base_ == null) return null;
+            _materialAmbVora = new Material(base_) { name = base_.name + " (vora)" };
+            _materialAmbVora.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            _materialAmbVora.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.25f);
+            _materialAmbVora.SetColor(ShaderUtilities.ID_OutlineColor, Color.black);
+            return _materialAmbVora;
         }
 
         private void Tancar()
