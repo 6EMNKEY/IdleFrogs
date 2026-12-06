@@ -280,8 +280,9 @@ namespace IdleFrogs.UI
                 if (cal) _fitxes[i].Omplir(_dades[i], _dades[i] == _seleccionat, Seleccionar, Vendre);
             }
 
-            // Les fitxes noves es creen al final: la casella de comprar hi torna.
-            if (casellaDeContractar != null) casellaDeContractar.SetAsLastSibling();
+            // La casella de comprar, sempre la primera: les fitxes noves s'afegeixen
+            // al darrere i ella no es mou de lloc.
+            if (casellaDeContractar != null) casellaDeContractar.SetAsFirstSibling();
         }
 
         // Tocar la que ja està triada la desmarca.
