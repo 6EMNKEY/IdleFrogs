@@ -14,13 +14,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.TrenConfigSO
   ritmeDeCarregaBase: 150
   ritmeDeDescarregaBase: 150
-  creixementDeRitme: 1.12
+  creixementDeRitme: 1.3
   velocitatBase: 3
   velocitatMaxima: 40
   nivellDeVelocitatMaxima: 800
   suavitatInicial: 2.2
   capacitatBase: 600
-  creixementDeCapacitat: 1.12
+  creixementDeCapacitat: 1.3
   fites:
   - nivell: 5
     multiplicador: 2
@@ -43,6 +43,6 @@ MonoBehaviour:
   - nivell: 800
     multiplicador: 2
     gemes: 50
-  costBase: 625
-  creixementDeCost: 1.12
+  costBase: 1000
+  creixementDeCost: 1.2
   nivellMaxim: 1500

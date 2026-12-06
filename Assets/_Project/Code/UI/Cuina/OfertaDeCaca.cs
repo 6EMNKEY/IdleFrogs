@@ -31,7 +31,7 @@ namespace IdleFrogs.UI
 
             var icones = new List<IconaDeConfirmacio>
             {
-                new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), FormatadorDeNombres.Temps(falten)),
+                new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), FormatadorDeNombres.Temps(falten), id),
             };
             int gemes = g.GemesDeTemps(falten);
             FinestraDeConfirmacio.Preguntar(

@@ -26,7 +26,9 @@ namespace IdleFrogs.UI
         public Sprite sprite;
         public Color color;
         public string text;
-        public IconaDeConfirmacio(Sprite sprite, Color color, string text) { this.sprite = sprite; this.color = color; this.text = text; }
+        public string id;   // opcional: una cosa de la cuina (mantenir-la premuda diu què és)
+        public IconaDeConfirmacio(Sprite sprite, Color color, string text, string id = null)
+        { this.sprite = sprite; this.color = color; this.text = text; this.id = id; }
     }
 
     // El que canvia mentre la finestra és oberta (el temps que falta i el
@@ -281,10 +283,12 @@ namespace IdleFrogs.UI
                 _celles[i].icona.sprite = icones[i].sprite;
                 _celles[i].icona.color = icones[i].sprite != null ? Color.white : icones[i].color;
                 _celles[i].text.text = icones[i].text ?? string.Empty;
+                _celles[i].icona.raycastTarget = !string.IsNullOrEmpty(icones[i].id);
+                InfoDObjecte.Posar(_celles[i].icona.gameObject, icones[i].id);
             }
         }
 
-        // Una icona amb el seu text a sota ("x2").
+        // Una icona amb el seu text a la cantonada de baix a la dreta ("x2").
         private (Image, TMP_Text) NovaCella()
         {
             var cel = new GameObject("Icona", typeof(RectTransform));
@@ -295,7 +299,7 @@ namespace IdleFrogs.UI
             var ic = new GameObject("Dibuix", typeof(RectTransform));
             var irt = (RectTransform)ic.transform;
             irt.SetParent(rt, false);
-            irt.anchorMin = new Vector2(0f, 0.28f);
+            irt.anchorMin = Vector2.zero;
             irt.anchorMax = Vector2.one;
             irt.offsetMin = irt.offsetMax = Vector2.zero;
             var img = ic.AddComponent<Image>();
@@ -305,8 +309,8 @@ namespace IdleFrogs.UI
             var tx = new GameObject("Text", typeof(RectTransform));
             var trt = (RectTransform)tx.transform;
             trt.SetParent(rt, false);
-            trt.anchorMin = Vector2.zero;
-            trt.anchorMax = new Vector2(1f, 0.28f);
+            trt.anchorMin = new Vector2(0.2f, -0.08f);
+            trt.anchorMax = new Vector2(1.15f, 0.34f);
             trt.offsetMin = trt.offsetMax = Vector2.zero;
             var t = tx.AddComponent<TextMeshProUGUI>();
             t.font = textExplicacio.font;
@@ -314,8 +318,10 @@ namespace IdleFrogs.UI
             t.fontSizeMin = 16;
             t.fontSizeMax = 40;
             t.fontStyle = FontStyles.Bold;
-            t.color = textExplicacio.color;
-            t.alignment = TextAlignmentOptions.Center;
+            t.color = Color.white;
+            t.outlineWidth = 0.25f;
+            t.outlineColor = Color.black;
+            t.alignment = TextAlignmentOptions.BottomRight;
             t.raycastTarget = false;
             return (img, t);
         }

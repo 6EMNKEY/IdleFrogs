@@ -10,15 +10,15 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8308c822d1526e07dbc57cc6e7c42359, type: 3}
-  m_Name: ing_vermella
+  m_Name: ing_ou
   m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.IngredientSO
-  id: ing_vermella
+  id: ing_ou
   nom:
-    angles: Red fly
-    castella: Mosca roja
-    catala: Mosca vermella
+    angles: Egg fly
+    castella: Mosca de huevo
+    catala: Mosca d'ou
   icona: {fileID: -3769512520855277724, guid: 8079b0f53c6ae846a8761fbdd11d9986, type: 3}
-  color: {r: 0.86, g: 0.24, b: 0.2, a: 1}
+  color: {r: 0.93, g: 0.66, b: 0.36, a: 1}
   territori: 0
   pantaMinim: 3
   segonsDeCaca: 180

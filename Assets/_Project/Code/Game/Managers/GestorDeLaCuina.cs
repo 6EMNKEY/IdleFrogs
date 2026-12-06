@@ -166,6 +166,7 @@ namespace IdleFrogs.Game
         {
             _dades = dades ?? new DadesDeCuina();
             _dades.Reparar();
+            ModelDeCuina.Reanomenar(_dades, ModelDeCuina.NomsNous);
             if (Receptari != null) ModelDeCuina.Netejar(_dades, Receptari);
             _territori = territori;
             _carregada = true;

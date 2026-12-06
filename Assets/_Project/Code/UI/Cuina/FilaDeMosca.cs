@@ -48,6 +48,8 @@ namespace IdleFrogs.UI
             Permes = permes;
             bool diners = Id.Length == 0;
             if (!diners) IconesDeCuina.Posar(icona, Id);
+            // Mantenir premuda la mosca diu què és (la de diners, res).
+            if (icona != null) { icona.raycastTarget = !diners; InfoDObjecte.Posar(icona.gameObject, diners ? null : Id); }
             if (icona != null && !permes) icona.color = new Color(icona.color.r, icona.color.g, icona.color.b, 0.35f);
             if (textNom != null) textNom.text = nom;
             if (textTemps != null) textTemps.text = temps;

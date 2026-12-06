@@ -6,7 +6,7 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // Una cosa d'una comanda al ventall: el plat amb la icona i el globus
+    // Una cosa d'una comanda al ventall: la icona i, a la cantonada,
     // "tens/cal". Arrossegar-ne una les porta totes (el ventall fa que les
     // altres la segueixin); qui les mou és el VentallDeComanda.
     public class ElementDelVentall : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
@@ -42,6 +42,7 @@ namespace IdleFrogs.UI
         public void Omplir(LiniaDeComanda l, int tinc)
         {
             IconesDeCuina.Posar(icona, l.id);
+            InfoDObjecte.Posar(gameObject, l.id);
             NHiHa = tinc >= l.quantitat;
             if (textQuantitat != null)
             {

@@ -22,7 +22,7 @@ namespace IdleFrogs.UI
 
             var icones = new List<IconaDeConfirmacio>();
             foreach ((string id, int n) in falta)
-                icones.Add(new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), $"x{n}"));
+                icones.Add(new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), $"x{n}", id));
 
             double valor = g.ValorDelQueFalta(index);
             GestorDeBotiga botiga = GestorDeBotiga.Instancia;

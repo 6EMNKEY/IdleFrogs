@@ -51,6 +51,7 @@ namespace IdleFrogs.UI
             bool pot = obert && g.TeElsIngredients(plat);
 
             IconesDeCuina.Posar(icona, plat.id);
+            InfoDObjecte.Posar(gameObject, plat.id);
             if (textNom != null) textNom.text = plat.NomVisible;
             if (textTemps != null) textTemps.text = FormatadorDeNombres.TempsCurt(plat.segonsDeCuina);
             if (textBloqueig != null) textBloqueig.text = obert ? string.Empty : Textos.T("cuina.bloquejat");
@@ -66,6 +67,8 @@ namespace IdleFrogs.UI
                 Image img = _ingredients[n++];
                 img.gameObject.SetActive(true);
                 IconesDeCuina.Posar(img, q.ingredient.id);
+                img.raycastTarget = true;
+                InfoDObjecte.Posar(img.gameObject, q.ingredient.id);
                 int tinc = g != null ? g.Quantitat(q.ingredient.id) : 0;
                 TMP_Text t = img.GetComponentInChildren<TMP_Text>(true);
                 if (t != null)

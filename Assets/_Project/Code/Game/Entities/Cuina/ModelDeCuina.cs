@@ -380,6 +380,35 @@ namespace IdleFrogs.Game
         // Treu el que ja no existeix al joc (un ingredient o plat que s'ha tret o
         // substituït): del rebost, de la cua, de les granotes i les comandes
         // que en demanen (aquest lloc torna a esperar-ne una de nova).
+        // Les coses que han canviat de nom (la mosca d'ou substitueix la
+        // vermella; la torrada, la broqueta): el que en tenies passa a la nova.
+        public static readonly Dictionary<string, string> NomsNous = new Dictionary<string, string>
+        {
+            ["ing_vermella"] = "ing_ou",
+            ["plat_broqueta"] = "plat_torrada",
+        };
+
+        public static void Reanomenar(DadesDeCuina d, IDictionary<string, string> noms)
+        {
+            if (d == null || noms == null) return;
+            string Nou(string id) => id != null && noms.TryGetValue(id, out string n) ? n : id;
+            var velles = d.inventari.FindAll(q => q != null && q.id != null && noms.ContainsKey(q.id));
+            d.inventari.RemoveAll(q => velles.Contains(q));
+            foreach (QuantitatGuardada q in velles) d.Sumar(Nou(q.id), q.quantitat);
+            for (int i = 0; i < d.cua.Count; i++) d.cua[i] = Nou(d.cua[i]);
+            foreach (ControlDePanta c in d.pantans)
+            {
+                if (c == null) continue;
+                if (c.granotes != null) for (int k = 0; k < c.granotes.Count; k++) c.granotes[k] = Nou(c.granotes[k]);
+                if (c.pendents != null) for (int k = 0; k < c.pendents.Count; k++) c.pendents[k] = Nou(c.pendents[k]);
+                if (c.seleccionats != null) for (int k = 0; k < c.seleccionats.Count; k++) c.seleccionats[k] = Nou(c.seleccionats[k]);
+            }
+            foreach (ComandaGuardada c in d.comandes)
+                if (c?.linies != null)
+                    foreach (LiniaDeComanda l in c.linies)
+                        if (l != null) l.id = Nou(l.id);
+        }
+
         public static void Netejar(DadesDeCuina d, ReceptariDeCuina r)
         {
             bool Existeix(string id) => !string.IsNullOrEmpty(id) && (r.EsIngredient(id) || r.Plat(id) != null);

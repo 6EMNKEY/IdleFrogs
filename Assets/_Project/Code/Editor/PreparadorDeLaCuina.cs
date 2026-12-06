@@ -101,7 +101,8 @@ namespace IdleFrogs.EditorTools
             {
                 // La primera de debò (art de Krita): el blat, per al pa. Substitueix la blava.
                 ("ing_blat", "Corn fly", "Mosca de maíz", "Mosca de blat", new Color(0.96f, 0.76f, 0.15f), 0, 1, 60),
-                ("ing_vermella", "Red fly", "Mosca roja", "Mosca vermella", new Color(0.86f, 0.24f, 0.2f), 0, 3, 3 * 60),
+                // La mosca d'ou (art de Krita) substitueix la vermella.
+                ("ing_ou", "Egg fly", "Mosca de huevo", "Mosca d'ou", new Color(0.93f, 0.66f, 0.36f), 0, 3, 3 * 60),
                 ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 5, 5 * 60),
                 ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 12 * 60),
                 ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 25 * 60),
@@ -139,10 +140,11 @@ namespace IdleFrogs.EditorTools
             {
                 // El primer de debò: 3 mosques de blat, 2 min.
                 ("plat_pa", "Bread", "Pan", "Pa", new[] { ("ing_blat", 3) }, 2 * 60),
-                ("plat_broqueta", "Fly skewer", "Brocheta de moscas", "Broqueta de mosques", new[] { ("ing_blat", 3), ("ing_vermella", 1) }, 90),
+                // El segon de debò (substitueix la broqueta): 2 de blat i 1 ou.
+                ("plat_torrada", "Egg toast", "Tostada con huevo", "Torrada amb ou", new[] { ("ing_blat", 2), ("ing_ou", 1) }, 90),
                 ("plat_amanida", "Mosquito salad", "Ensalada de mosquitos", "Amanida de mosquits", new[] { ("ing_mosquit", 2), ("ing_verda", 3) }, 5 * 60),
                 ("plat_sopa", "Dragonfly soup", "Sopa de libélula", "Sopa de libèl·lula", new[] { ("ing_libellula", 1), ("ing_verda", 2), ("ing_blat", 2) }, 10 * 60),
-                ("plat_taco", "Beetle taco", "Taco de escarabajo", "Taco d'escarabat", new[] { ("ing_escarabat", 2), ("ing_vermella", 2) }, 6 * 60),
+                ("plat_taco", "Beetle taco", "Taco de escarabajo", "Taco d'escarabat", new[] { ("ing_escarabat", 2), ("ing_ou", 2) }, 6 * 60),
                 ("plat_pastis", "Firefly pie", "Pastel de luciérnaga", "Pastís de cuc de llum", new[] { ("ing_cuc_llum", 3), ("ing_abella", 2) }, 20 * 60),
                 ("plat_hamburguesa", "Cricket burger", "Hamburguesa de grillo", "Hamburguesa de grill", new[] { ("ing_grill", 2), ("ing_papallona", 1), ("ing_verda", 2) }, 40 * 60),
             };
@@ -601,8 +603,8 @@ namespace IdleFrogs.EditorTools
             IconaDeBoto(icona, "icons/moneda.png");   // la de diners: la moneda del joc
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text nom = Text("TextNom", fons.transform, 0.17f, 0.5f, 0.5f, 0.95f, "Diners", 40, Color.black, TextAlignmentOptions.Left);
-            TMP_Text temps = Text("TextTemps", fons.transform, 0.17f, 0.12f, 0.5f, 0.5f, "", 34, Vora, TextAlignmentOptions.Left);
+            // Sense nom: mantenir premuda la icona diu quina mosca és.
+            TMP_Text temps = Text("TextTemps", fons.transform, 0.17f, 0.14f, 0.5f, 0.86f, "", 40, Vora, TextAlignmentOptions.Left);
             temps.fontStyle = FontStyles.Bold;
 
             // El forat: on surten les granotes d'aquesta fila.
@@ -631,7 +633,6 @@ namespace IdleFrogs.EditorTools
             var f = fons.gameObject.AddComponent<FilaDeMosca>();
             Assignar(f, "fons", fons);
             Assignar(f, "icona", icona);
-            Assignar(f, "textNom", nom);
             Assignar(f, "textTemps", temps);
             Assignar(f, "forat", forat.rectTransform);
             Assignar(f, "plantillaDeMini", bmini);
@@ -729,28 +730,25 @@ namespace IdleFrogs.EditorTools
             Image icona = Caixa("Icona", fons.transform, 0.01f, 0.06f, 0.2f, 0.94f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text nom = Text("TextNom", fons.transform, 0.22f, 0.54f, 0.82f, 0.96f, "", 44, Color.black, TextAlignmentOptions.Left);
-            TMP_Text temps = Text("TextTemps", fons.transform, 0.82f, 0.54f, 0.98f, 0.96f, "6s", 40, Vora, TextAlignmentOptions.Right);
+            // Sense nom: mantenir premuda la targeta (o un ingredient) diu què és.
+            TMP_Text temps = Text("TextTemps", fons.transform, 0.8f, 0.3f, 0.98f, 0.7f, "6s", 40, Vora, TextAlignmentOptions.Right);
             // Els ingredients: icones en fila, cadascuna amb "tens/cal" a baix a la dreta.
-            RectTransform ingr = Buit("Ingredients", fons.transform, 0.22f, 0.03f, 0.98f, 0.55f);
+            RectTransform ingr = Buit("Ingredients", fons.transform, 0.22f, 0.08f, 0.8f, 0.92f);
             var fila = ingr.gameObject.AddComponent<HorizontalLayoutGroup>();
             fila.spacing = 18;
             fila.childControlWidth = false; fila.childControlHeight = false;
             fila.childForceExpandWidth = false; fila.childForceExpandHeight = false;
             fila.childAlignment = TextAnchor.MiddleLeft;
             Image ingIcona = Caixa("Ingredient", ingr, 0, 0, 0, 0, Color.white);
-            ingIcona.rectTransform.sizeDelta = new Vector2(92, 92);
+            ingIcona.rectTransform.sizeDelta = new Vector2(120, 120);
             ingIcona.preserveAspect = true;
             ingIcona.raycastTarget = false;
-            TMP_Text ingNum = Text("Quantitat", ingIcona.transform, 0.35f, -0.12f, 1.25f, 0.42f, "0/3", 32, Vermell, TextAlignmentOptions.BottomRight);
-            ingNum.fontStyle = FontStyles.Bold;
-            ingNum.outlineWidth = 0.25f;
-            ingNum.outlineColor = Color.white;
+            TMP_Text ingNum = Cantonada(ingIcona.transform, 34);
+            ingNum.text = "0/3";
             TMP_Text bloqueig = Text("TextBloqueig", fons.transform, 0.22f, 0.04f, 0.98f, 0.54f, "", LletraPetita, Vermell, TextAlignmentOptions.Left);
             var t = fons.gameObject.AddComponent<TargetaDeRecepta>();
             Assignar(t, "boto", b);
             Assignar(t, "icona", icona);
-            Assignar(t, "textNom", nom);
             Assignar(t, "ingredients", ingr);
             Assignar(t, "plantillaDIngredient", ingIcona);
             Assignar(t, "textTemps", temps);
@@ -759,21 +757,23 @@ namespace IdleFrogs.EditorTools
             return t;
         }
 
-        // Una casella: icona i número (i la barra de progrés, a la cua).
+        // Una casella: només la icona i el número a la cantonada de baix a la
+        // dreta (i la barra de progrés, a la cua). El fons és transparent: hi
+        // és per rebre els tocs (mantenir premut diu què és).
         private static CasellaDeCuina Casella(Transform pare, string nom, bool ambProgres, bool numeroABaix, float lletra)
         {
-            Image fons = Caixa(nom, pare, 0, 0, 1, 1, Pergami);
+            Image fons = Caixa(nom, pare, 0, 0, 1, 1, new Color(0, 0, 0, 0));
             Button b = fons.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
             if (!ambProgres) b.interactable = false;
-            Image icona = Caixa("Icona", fons.transform, 0.08f, numeroABaix ? 0.3f : 0.14f, 0.92f, 0.97f, Color.white);
+            Image icona = Caixa("Icona", fons.transform, 0.04f, ambProgres ? 0.12f : 0.04f, 0.96f, 0.96f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            TMP_Text text = Text("Text", fons.transform, 0.02f, 0.01f, 0.98f, numeroABaix ? 0.31f : 0.36f, "", lletra, Color.black);
-            text.fontStyle = FontStyles.Bold;
+            TMP_Text text = Cantonada(fons.transform, lletra);
             RectTransform progres = null;
             if (ambProgres)
             {
-                Image barra = Caixa("Progres", fons.transform, 0, 0, 1, 0.1f, BotoVerd);
+                Image barra = Caixa("Progres", fons.transform, 0.06f, 0, 0.94f, 0.08f, BotoVerd);
                 barra.raycastTarget = false;
                 progres = barra.rectTransform;
             }
@@ -783,6 +783,18 @@ namespace IdleFrogs.EditorTools
             Assignar(c, "text", text);
             Assignar(c, "progres", progres);
             return c;
+        }
+
+        // El número de la cantonada de baix a la dreta: blanc amb vora negra,
+        // que es llegeixi sobre qualsevol dibuix.
+        private static TMP_Text Cantonada(Transform pare, float lletra)
+        {
+            TMP_Text t = Text("Quantitat", pare, 0.3f, -0.06f, 1.06f, 0.36f, "", lletra, Color.white, TextAlignmentOptions.BottomRight);
+            t.fontStyle = FontStyles.Bold;
+            t.outlineWidth = 0.25f;
+            t.outlineColor = Color.black;
+            t.raycastTarget = false;
+            return t;
         }
 
         // Com un tauler de notes: les comandes a l'esquerra i la triada a la dreta.
@@ -1014,20 +1026,14 @@ namespace IdleFrogs.EditorTools
 
             Image element = Caixa("ElementDelVentall", arrel, 0.5f, 0.5f, 0.5f, 0.5f, new Color(0, 0, 0, 0));
             element.rectTransform.sizeDelta = new Vector2(160, 200);
-            Image plat = Caixa("Plat", element.transform, 0f, 0f, 1f, 0.8f, Color.white);
-            plat.sprite = Rodona;
-            plat.raycastTarget = false;
-            plat.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(3, -5);
-            Image icona = Caixa("Icona", element.transform, 0.14f, 0.08f, 0.86f, 0.72f, Color.white);
+            element.rectTransform.sizeDelta = new Vector2(170, 170);
+            Image icona = Caixa("Icona", element.transform, 0.02f, 0.02f, 0.98f, 0.98f, Color.white);
             icona.preserveAspect = true;
             icona.raycastTarget = false;
-            Image globus = Caixa("Globus", element.transform, 0.12f, 0.78f, 0.88f, 1.02f, Color.white);
-            globus.raycastTarget = false;
-            globus.gameObject.AddComponent<Outline>().effectColor = Vora;
-            TMP_Text quantitat = Text("TextQuantitat", globus.transform, 0.04f, 0.04f, 0.96f, 0.96f, "0/0", 40, Color.black);
-            quantitat.fontStyle = FontStyles.Bold;
+            icona.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(3, -5);
+            TMP_Text quantitat = Cantonada(element.transform, 44);
+            quantitat.text = "0/0";
             var e = element.gameObject.AddComponent<ElementDelVentall>();
-            Assignar(e, "plat", plat);
             Assignar(e, "icona", icona);
             Assignar(e, "textQuantitat", quantitat);
 
@@ -1135,8 +1141,8 @@ namespace IdleFrogs.EditorTools
                     pestanyes[i] = b;
                 }
 
-                RectTransform llista = Llista("Llista", c, 0.03f, 0.12f, 0.97f, 0.8f, new Vector2(560, 140));
-                CasellaDeCuina casella = CasellaHoritzontal(llista);
+                RectTransform llista = Llista("Llista", c, 0.03f, 0.12f, 0.97f, 0.8f, new Vector2(150, 150));
+                CasellaDeCuina casella = Casella(llista, "CasellaDInventari", false, true, 40);
                 TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", LletraSeccio, Vora);
 
                 // El peu del rebost: el botó d'ampliar i el total.
@@ -1235,19 +1241,6 @@ namespace IdleFrogs.EditorTools
             Assignar(c, "textDia", dia);
             Assignar(c, "textPremi", premi);
             Assignar(c, "marca", marca.gameObject);
-            return c;
-        }
-
-        private static CasellaDeCuina CasellaHoritzontal(Transform pare)
-        {
-            Image fons = Caixa("CasellaDInventari", pare, 0, 0, 1, 1, Pergami);
-            Image icona = Caixa("Icona", fons.transform, 0.02f, 0.06f, 0.26f, 0.94f, Color.white);
-            icona.preserveAspect = true;
-            icona.raycastTarget = false;
-            TMP_Text text = Text("Text", fons.transform, 0.29f, 0.05f, 0.98f, 0.95f, "", LletraText, Color.black, TextAlignmentOptions.Left);
-            var c = fons.gameObject.AddComponent<CasellaDeCuina>();
-            Assignar(c, "icona", icona);
-            Assignar(c, "text", text);
             return c;
         }
 

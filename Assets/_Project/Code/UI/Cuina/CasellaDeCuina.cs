@@ -4,9 +4,10 @@ using UnityEngine.UI;
 
 namespace IdleFrogs.UI
 {
-    // Una casella amb icona i número: un plat a la cua (amb la barra de
-    // progrés el primer; tocar-lo el treu i torna els ingredients) o una
-    // cosa de l'inventari (quantes en tens).
+    // Una casella: només la icona i, a la cantonada de baix a la dreta, el
+    // número. Un plat a la cua (amb la barra de progrés el primer; tocar-lo
+    // el treu i torna els ingredients) o una cosa de l'inventari (quantes en
+    // tens). Mantenir-la premuda diu què és (InfoDObjecte).
     public class CasellaDeCuina : MonoBehaviour
     {
         [SerializeField] private Button boto;
@@ -34,6 +35,7 @@ namespace IdleFrogs.UI
         public void Omplir(string id, string numero, double progresDe0a1 = -1)
         {
             IconesDeCuina.Posar(icona, id);
+            InfoDObjecte.Posar(gameObject, id);
             if (text != null) text.text = numero ?? string.Empty;
             if (progres != null)
             {

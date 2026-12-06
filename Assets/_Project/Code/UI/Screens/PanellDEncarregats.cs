@@ -104,6 +104,8 @@ namespace IdleFrogs.UI
             if (botoTreure != null) botoTreure.onClick.AddListener(TreureLActual);
             if (botoHabilitat != null) botoHabilitat.onClick.AddListener(ActivarHabilitat);
 
+            // Tocar fora el tanca (una capa transparent darrere del panell).
+            TocarForaTanca.Afegir(arrel, Tancar);
             if (arrel != null) arrel.SetActive(false);
         }
 

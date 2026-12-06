@@ -114,6 +114,8 @@ namespace IdleFrogs.UI
             // La primera vegada no hi ha res guardat i comença a x1.
             _triat = Mathf.Clamp(PlayerPrefs.GetInt(ClauDeLaQuantitat, 0), 0, IndexMaxim);
             PintarSeleccio();
+            // Tocar fora el tanca (una capa transparent darrere del panell).
+            TocarForaTanca.Afegir(arrel, Tancar);
             if (arrel != null) arrel.SetActive(false);
         }
 

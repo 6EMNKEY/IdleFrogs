@@ -453,5 +453,29 @@ namespace IdleFrogs.Tests.EditMode
             Assert.AreEqual(120, ModelDeCuina.GemesDeTemps(7200, 60, 1));
             Assert.AreEqual(5, ModelDeCuina.GemesDeTemps(30, 60, 5));
         }
+    
+
+        // La mosca d'ou substitueix la vermella: el que en tenies passa a la nova.
+        [Test]
+        public void ElQueHaCanviatDeNomPassaAlNou()
+        {
+            DadesDeCuina d = Amb(("ing_vermella", 3), ("ing_ou", 2), ("plat_broqueta", 1));
+            d.cua.Add("plat_broqueta");
+            var c = new ControlDePanta();
+            c.granotes.Add("ing_vermella");
+            d.pantans.Add(c);
+            var comanda = new ComandaGuardada { activa = true };
+            comanda.linies.Add(new LiniaDeComanda { id = "ing_vermella", quantitat = 2 });
+            d.comandes.Add(comanda);
+
+            ModelDeCuina.Reanomenar(d, ModelDeCuina.NomsNous);
+
+            Assert.AreEqual(5, d.Quantitat("ing_ou"));
+            Assert.AreEqual(0, d.Quantitat("ing_vermella"));
+            Assert.AreEqual(1, d.Quantitat("plat_torrada"));
+            CollectionAssert.AreEqual(new[] { "plat_torrada" }, d.cua);
+            Assert.AreEqual("ing_ou", c.granotes[0]);
+            Assert.AreEqual("ing_ou", comanda.linies[0].id);
+        }
     }
 }

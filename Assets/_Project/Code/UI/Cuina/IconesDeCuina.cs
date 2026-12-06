@@ -14,6 +14,27 @@ namespace IdleFrogs.UI
         public static string Nom(string id) => C != null ? C.Nom(id) : id;
         public static Color Color(string id) => C != null ? C.Color(id) : UnityEngine.Color.white;
 
+        // La descripció curta de la bombolla d'informació (mantenir premut):
+        // una mosca, quant tarda i on es caça; un plat, quant tarda i què porta.
+        public static string Descripcio(string id)
+        {
+            if (C == null) return string.Empty;
+            IngredientSO ing = C.Ingredient(id);
+            if (ing != null)
+            {
+                string temps = FormatadorDeNombres.TempsCurt(ing.segonsDeCaca);
+                return ing.territori > 0
+                    ? Textos.F("objecte.mosca_territori", temps, ing.pantaMinim + 1, ing.territori + 1)
+                    : Textos.F("objecte.mosca", temps, ing.pantaMinim + 1);
+            }
+            PlatSO plat = C.Plat(id);
+            if (plat == null) return string.Empty;
+            var parts = new System.Collections.Generic.List<string>();
+            foreach (QuantitatDIngredient q in plat.ingredients)
+                if (q?.ingredient != null) parts.Add($"{q.quantitat} {q.ingredient.NomVisible}");
+            return Textos.F("objecte.plat", FormatadorDeNombres.TempsCurt(plat.segonsDeCuina), string.Join(" + ", parts));
+        }
+
         public static void Posar(Image img, string id)
         {
             if (img == null) return;

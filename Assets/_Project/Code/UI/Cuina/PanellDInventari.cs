@@ -49,7 +49,8 @@ namespace IdleFrogs.UI
             public string id;        // de la cuina (icona i nom d'allà) o null
             public Sprite dibuix;
             public Color color;
-            public string text;
+            public string text;      // a la cantonada: quantes (o "x2")
+            public string titol;     // mantenir premut, si no és de la cuina
         }
 
         private void Awake()
@@ -127,7 +128,11 @@ namespace IdleFrogs.UI
                 if (!hi) continue;
                 Element e = elements[i];
                 if (e.id != null) _caselles[i].Omplir(e.id, e.text);
-                else _caselles[i].OmplirAmb(e.dibuix, e.color, e.text);
+                else
+                {
+                    _caselles[i].OmplirAmb(e.dibuix, e.color, e.text);
+                    InfoDObjecte.Posar(_caselles[i].gameObject, e.titol, null);
+                }
             }
 
             bool rebost = _pestanya == Pestanya.Mosques || _pestanya == Pestanya.Menjar;
@@ -158,7 +163,7 @@ namespace IdleFrogs.UI
                     foreach (QuantitatGuardada q in g.Dades.inventari)
                     {
                         if (q == null || q.quantitat <= 0 || g.Receptari.EsIngredient(q.id) != mosques) continue;
-                        l.Add(new Element { id = q.id, text = $"{IconesDeCuina.Nom(q.id)}  x{q.quantitat}" });
+                        l.Add(new Element { id = q.id, text = q.quantitat.ToString() });
                     }
                     break;
                 case Pestanya.Materials:
@@ -169,17 +174,18 @@ namespace IdleFrogs.UI
                     if (b == null) break;
                     MultiplicadorActiu m = b.MultiplicadorActiu;
                     if (m != null && m.segonsRestants > 0)
-                        l.Add(Objecte(new Color(0.95f, 0.75f, 0.2f),
+                        l.Add(Objecte(new Color(0.95f, 0.75f, 0.2f), $"x{FormatadorDeNombres.Factor(m.factor)}",
                             Textos.F("inventari.multiplicador", FormatadorDeNombres.Factor(m.factor), FormatadorDeNombres.Temps(m.segonsRestants))));
-                    if (b.FactorPermanent > 1) l.Add(Objecte(new Color(0.95f, 0.55f, 0.15f), Textos.T("inventari.x2")));
-                    if (b.SenseAnuncis) l.Add(Objecte(new Color(0.5f, 0.6f, 0.9f), Textos.T("inventari.sense_anuncis")));
-                    if (b.OfflineX2) l.Add(Objecte(new Color(0.55f, 0.8f, 0.6f), Textos.T("inventari.offline_x2")));
-                    if (b.PaseActiu) l.Add(Objecte(new Color(0.8f, 0.5f, 0.85f), Textos.F("inventari.pase", b.DiesDelPase)));
+                    if (b.FactorPermanent > 1) l.Add(Objecte(new Color(0.95f, 0.55f, 0.15f), "x2", Textos.T("inventari.x2")));
+                    if (b.SenseAnuncis) l.Add(Objecte(new Color(0.5f, 0.6f, 0.9f), string.Empty, Textos.T("inventari.sense_anuncis")));
+                    if (b.OfflineX2) l.Add(Objecte(new Color(0.55f, 0.8f, 0.6f), "x2", Textos.T("inventari.offline_x2")));
+                    if (b.PaseActiu) l.Add(Objecte(new Color(0.8f, 0.5f, 0.85f), $"{b.DiesDelPase}d", Textos.F("inventari.pase", b.DiesDelPase)));
                     break;
             }
             return l;
         }
 
-        private static Element Objecte(Color color, string text) => new Element { color = color, text = text };
+        private static Element Objecte(Color color, string cantonada, string titol) =>
+            new Element { color = color, text = cantonada, titol = titol };
     }
 }
