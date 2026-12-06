@@ -14,7 +14,7 @@ namespace IdleFrogs.UI
 
         public void EnTocar()
         {
-            // Només quan té una granota que pot caçar (al nivell 10, la segona).
+            // Només si té una granota que pot caçar (un pantà que caça alguna mosca).
             if (!Funcionalitats.Comandes || _panta == null || !_panta.TeGranotaPerCacar) return;
             if (PanellDelPanta.Instancia != null) PanellDelPanta.Instancia.Obrir(_panta);
         }

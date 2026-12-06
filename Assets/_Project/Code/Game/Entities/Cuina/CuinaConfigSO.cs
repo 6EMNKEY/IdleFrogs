@@ -69,8 +69,8 @@ namespace IdleFrogs.Game
 
         [Header("Granotes")]
         [Tooltip("Les primeres granotes de cada pantà fan sempre diners (no es poden posar a caçar). " +
-                 "La cuina s'obre quan un pantà que caça mosques té una granota més que aquestes")]
-        [Min(0)] public int granotesSempreADiners = 1;
+                 "0 = totes es poden moure lliurement, i el panell del pantà s'obre des del nivell 1")]
+        [Min(0)] public int granotesSempreADiners = 0;
 
         [Header("Rebost (per territori)")]
         [Tooltip("Places del rebost. No s'amplia amb diners (nivellsDelRebost = 0): ha de ser un problema més endavant")]

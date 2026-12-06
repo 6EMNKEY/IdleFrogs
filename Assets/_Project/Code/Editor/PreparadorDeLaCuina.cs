@@ -560,8 +560,16 @@ namespace IdleFrogs.EditorTools
             PanellDelPanta(canvas);
             PanellDeCuina(canvas);
             PanellDeComandes(canvas);
-            Ventall(canvas);
-            informe.Add("CanvasCuina: panell del pantà, cuina, comandes i el ventall dels clients");
+            informe.Add("CanvasCuina: panell del pantà, cuina i comandes");
+            // El ventall, al seu canvas: si ja hi és (i potser l'has retocat), no es toca.
+            if (Object.FindFirstObjectByType<VentallDeComanda>(FindObjectsInactive.Include) == null)
+            {
+                Transform canvasDelVentall = NouCanvas("CanvasVentall", 11, null);
+                Undo.RegisterCreatedObjectUndo(canvasDelVentall.gameObject, "Ventall");
+                Ventall(canvasDelVentall);
+                informe.Add("CanvasVentall: el ventall dels clients (editable: muntar la cuina ja no el refà)");
+            }
+            else informe.Add("CanvasVentall: el ventall es conserva com l'has deixat");
             Guia();
             informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
 

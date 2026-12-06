@@ -19,9 +19,11 @@ namespace IdleFrogs.UI
             double falten = panta.SegonsQueFalten(k);
             if (falten <= 0) return;
 
+            // La de la guia (la primera mosca de blat): gratis.
+            bool gratis = GuiaDeLaCuina.PrimeraCacaGratis;
             double valor = g.ValorDeLaCaca(panta.Index, k, id);
             GestorDeBotiga botiga = GestorDeBotiga.Instancia;
-            Action ambAnunci = botiga != null && FinestraDeConfirmacio.PotOferirAnunci && botiga.EsPotAconseguirAmbAnunci(valor)
+            Action ambAnunci = !gratis && botiga != null && FinestraDeConfirmacio.PotOferirAnunci && botiga.EsPotAconseguirAmbAnunci(valor)
                 ? () => botiga.VeureAnunci(vist =>
                 {
                     if (!vist) { GestorDAudio.Sonar(So.Error); return; }
@@ -33,12 +35,12 @@ namespace IdleFrogs.UI
             {
                 new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), FormatadorDeNombres.Temps(falten), id),
             };
-            int gemes = g.GemesDeTemps(falten);
+            int gemes = gratis ? 0 : g.GemesDeTemps(falten);
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("caca.titol"),
                 Textos.F("caca.text", IconesDeCuina.Nom(id)),
-                gemes > 0 ? () => PagarAmbGemes(panta, k, id) : (Action)null,
-                textAcceptar: gemes > 0 ? EnGemes(gemes) : null,
+                gratis ? () => Acabar(panta, k, id) : gemes > 0 ? () => PagarAmbGemes(panta, k, id) : (Action)null,
+                textAcceptar: gratis ? Textos.T("botiga.preu_gratis") : gemes > 0 ? EnGemes(gemes) : null,
                 siAnunci: ambAnunci,
                 icones: icones,
                 refresc: () =>

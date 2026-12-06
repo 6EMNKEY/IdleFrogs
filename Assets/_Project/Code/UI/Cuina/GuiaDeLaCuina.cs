@@ -37,7 +37,13 @@ namespace IdleFrogs.UI
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
-        private enum Pas { PrimerClient, Ocupades, Panta, Control, Mosques, Tancar, Client, Final }
+        // Després de mirar el primer client: caçar-ne una de blat (obrir el pantà,
+        // arrossegar-hi una granota, tancar, tocar la granota i acabar-la, gratis),
+        // recollir-la i servir-la.
+        private enum Pas { PrimerClient, Ocupades, Panta, Control, Tancar, Granota, Acabar, Client, Final }
+
+        // La caça que la guia fa acabar: aquesta no costa gemes (OfertaDeCaca).
+        public static bool PrimeraCacaGratis { get; private set; }
         // La del pa: el client que en demana, reparar el restaurant i cuinar-lo.
         private enum PasDelPa { Client, Restaurant, Cuinar, Final }
 
@@ -187,6 +193,40 @@ namespace IdleFrogs.UI
         }
 
         private PanellDelPanta Panell => PanellDelPanta.Instancia;
+        private static bool ConfirmacioOberta => FinestraDeConfirmacio.Instancia != null && FinestraDeConfirmacio.Instancia.EstaOberta;
+
+        // Una granota que caça una mosca i encara li falta: la que s'ha de tocar.
+        private Transform GranotaQueCaca()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return null;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p == null || !p.EstaComprat) continue;
+                for (int k = 0; k < p.GranotesActives; k++)
+                    if (p.MoscaDeLaGranota(k) != null && !p.TeBombolla(k) && p.SegonsQueFalten(k) > 0)
+                    {
+                        ControladorGranota gr = p.Granota(k);
+                        if (gr != null) return gr.transform;
+                    }
+            }
+            return null;
+        }
+
+        // La bombolla d'una mosca caçada que espera a la cistella (la del prefab), si se'n veu una.
+        private Transform BombollaQueEspera()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return null;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p == null || !p.EstaComprat || p.BombollaDeCaca == null || !p.BombollaDeCaca.activeInHierarchy) continue;
+                return p.BombollaDeCaca.transform;
+            }
+            return null;
+        }
         private bool PanellObert => Panell != null && Panell.EstaObert;
         private bool VentallObert => VentallDeComanda.Instancia != null && VentallDeComanda.Instancia.EstaObert;
 
@@ -209,6 +249,7 @@ namespace IdleFrogs.UI
         {
             GameManager gm = GameManager.Instancia;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            PrimeraCacaGratis = false;
 
             if (_finalFins > 0f)
             {
@@ -262,17 +303,30 @@ namespace IdleFrogs.UI
                     Ensenyar(Textos.T("guia.cuina.control"), false);
                     AlPanell(Panell.PrimeraGranota);
                     break;
-                case Pas.Mosques:
-                    Ensenyar(Textos.T("guia.cuina.mosques"), true);
-                    AlPanell(Panell.Mosques);
-                    break;
                 case Pas.Tancar:
                     Ensenyar(Textos.T("guia.cuina.tancar"), false);
                     AlPanell(Panell.Tancament);
                     break;
+                case Pas.Granota:
+                    PrimeraCacaGratis = true;
+                    Ensenyar(Textos.T("guia.cuina.granota"), false);
+                    AlMon(GranotaQueCaca());
+                    break;
+                case Pas.Acabar:
+                    PrimeraCacaGratis = true;
+                    Ensenyar(Textos.T("guia.cuina.acabar"), false);
+                    SenseFletxa();
+                    break;
                 case Pas.Client:
                     ClientDeComanda client = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerQueEspera : null;
-                    if (VentallObert)
+                    Transform bombolla = BombollaQueEspera();
+                    if (!VentallObert && bombolla != null)
+                    {
+                        // La mosca caçada espera a la bombolla: primer, al rebost.
+                        Ensenyar(Textos.T("guia.cuina.bombolla"), false);
+                        AlMon(bombolla);
+                    }
+                    else if (VentallObert)
                     {
                         Ensenyar(Textos.T("guia.cuina.ventall"), false);
                         SenseFletxa();
@@ -315,13 +369,17 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Control:
                     if (!PanellObert) _pas = Pas.Panta;
-                    else if (_mogut) _pas = Pas.Mosques;
-                    break;
-                case Pas.Mosques:
-                    if (!PanellObert) _pas = Pas.Client;
+                    else if (_mogut) _pas = Pas.Tancar;
                     break;
                 case Pas.Tancar:
-                    if (!PanellObert) _pas = Pas.Client;
+                    if (!PanellObert) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Client;
+                    break;
+                case Pas.Granota:
+                    if (ConfirmacioOberta) _pas = Pas.Acabar;
+                    else if (GranotaQueCaca() == null) _pas = Pas.Client;
+                    break;
+                case Pas.Acabar:
+                    if (!ConfirmacioOberta) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Client;
                     break;
             }
         }
@@ -339,7 +397,6 @@ namespace IdleFrogs.UI
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
             GameManager gm = GameManager.Instancia;
             bool delPa = gm != null && gm.GuiaDeLaCuinaFeta;
-            if (!delPa && _pas == Pas.Mosques) { _pas = Pas.Tancar; return; }
             if (delPa && _pasDelPa == PasDelPa.Client) { _pasDelPa = PasDelPa.Restaurant; return; }
             _saltat = Clau;
             Amagar();

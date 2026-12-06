@@ -52,7 +52,7 @@ MonoBehaviour:
     quantitat: 1
     doblers: 80000000
   preuDelRestaurant: 100000000
-  granotesSempreADiners: 1
+  granotesSempreADiners: 0
   capacitatDelInventari: 100
   rebostPerNivell: 25
   nivellsDelRebost: 0
