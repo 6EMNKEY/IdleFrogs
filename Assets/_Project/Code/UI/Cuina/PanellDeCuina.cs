@@ -28,6 +28,13 @@ namespace IdleFrogs.UI
         [SerializeField] private RectTransform zonaDeLaCua;
         [SerializeField] private RectTransform contingutDeLaCua;
         [SerializeField] private CasellaDeCuina plantillaDeLaCua;
+        [Tooltip("Opcional: el plat que es cuina ara, en gran (la icona, la barra i el temps que falta). " +
+                 "Amb això, la llista de la cua comença pel segon")]
+        [SerializeField] private GameObject cuinantAra;
+        [SerializeField] private Image iconaCuinantAra;
+        [Tooltip("L'emplenat de la barra: se li canvia l'àncora dreta (de 0 a 1)")]
+        [SerializeField] private RectTransform barraCuinantAra;
+        [SerializeField] private TMP_Text tempsCuinantAra;
         [Tooltip("\"Cua 12/100\"")]
         [SerializeField] private TMP_Text textCua;
         [SerializeField] private Button botoPerALesComandes;
@@ -82,6 +89,7 @@ namespace IdleFrogs.UI
 
         private void Update()
         {
+            PintarElQueEsCuina();
             if (_amagarMissatge > 0 && (_amagarMissatge -= Time.unscaledDeltaTime) <= 0 && textMissatge != null)
                 textMissatge.text = string.Empty;
         }
@@ -111,6 +119,28 @@ namespace IdleFrogs.UI
             Refrescar();
         }
 
+        // El plat d'ara: la icona, la barra i el temps que li falta (cada frame).
+        private string _idCuinantAra;
+        private void PintarElQueEsCuina()
+        {
+            if (cuinantAra == null || !EstaObert) return;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            bool hi = g != null && g.Cua.Count > 0;
+            if (cuinantAra.activeSelf != hi) cuinantAra.SetActive(hi);
+            if (!hi) { _idCuinantAra = null; return; }
+            string id = g.Cua[0];
+            if (id != _idCuinantAra)
+            {
+                _idCuinantAra = id;
+                if (iconaCuinantAra != null) IconesDeCuina.Posar(iconaCuinantAra, id);
+                InfoDObjecte.Posar(cuinantAra, id);
+            }
+            if (barraCuinantAra != null)
+                barraCuinantAra.anchorMax = new Vector2(Mathf.Clamp01((float)g.ProgresDelPrimer), barraCuinantAra.anchorMax.y);
+            if (tempsCuinantAra != null)
+                tempsCuinantAra.text = FormatadorDeNombres.Temps(System.Math.Ceiling(g.SegonsQueFaltenDelPrimer));
+        }
+
         public void Tancar()
         {
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
@@ -131,18 +161,22 @@ namespace IdleFrogs.UI
             Omplir(_receptes, plats.Count, plantillaDeRecepta, contingutDelCataleg);
             for (int i = 0; i < plats.Count; i++) _receptes[i].Omplir(plats[i], this);
 
-            // Cua.
+            // Cua. Amb el plat d'ara en gran, la llista comença pel segon.
             IReadOnlyList<string> cua = g.Cua;
-            Omplir(_cua, cua.Count, plantillaDeLaCua, contingutDeLaCua, c =>
+            int primer = cuinantAra != null ? 1 : 0;
+            int n = Mathf.Max(0, cua.Count - primer);
+            Omplir(_cua, n, plantillaDeLaCua, contingutDeLaCua, c =>
             {
                 CasellaDeCuina casella = c;
                 if (casella.Boto != null) casella.Boto.onClick.AddListener(() => Desencuar(casella.Index));
             });
-            for (int i = 0; i < cua.Count; i++)
+            for (int i = 0; i < n; i++)
             {
-                _cua[i].Index = i;
-                _cua[i].Omplir(cua[i], string.Empty, i == 0 ? g.ProgresDelPrimer : -1);
+                int k = i + primer;
+                _cua[i].Index = k;
+                _cua[i].Omplir(cua[k], string.Empty, k == 0 ? g.ProgresDelPrimer : -1);
             }
+            PintarElQueEsCuina();
             if (textCua != null) textCua.text = Textos.F("cuina.cua", cua.Count, g.CuaMaxima);
 
             // Inventari: el que en tens (ingredients i plats).

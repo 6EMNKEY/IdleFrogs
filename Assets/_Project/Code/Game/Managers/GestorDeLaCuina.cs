@@ -459,6 +459,17 @@ namespace IdleFrogs.Game
 
         public int CuaMaxima => Config != null ? Config.cuaMaxima : 0;
         public IReadOnlyList<string> Cua => _dades.cua;
+        // El que li falta al plat que es cuina ara (0 si no se'n cuina cap).
+        public double SegonsQueFaltenDelPrimer
+        {
+            get
+            {
+                if (Receptari == null || _dades.cua.Count == 0) return 0;
+                DefPlat p = Receptari.Plat(_dades.cua[0]);
+                return p == null ? 0 : Math.Max(0, p.segonsDeCuina * (1 - ProgresDelPrimer));
+            }
+        }
+
         public double ProgresDelPrimer => Receptari != null ? ModelDeCuina.ProgresDelPrimer(_dades, Receptari, DateTime.UtcNow) : 0;
 
         public bool PlatDesbloquejat(PlatSO p) => p != null && Receptari != null && ModelDeCuina.Desbloquejat(p.Def, Receptari, _territori, Comprats);

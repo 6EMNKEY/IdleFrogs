@@ -904,9 +904,27 @@ namespace IdleFrogs.EditorTools
             // Cua (dreta).
             Localitzat(Text("Cuinant", c, 0.52f, 0.855f, 0.76f, 0.915f, "Cooking", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.cua_titol");
             TMP_Text textCua = Text("TextCua", c, 0.76f, 0.855f, 0.98f, 0.915f, "0/100", LletraText, Color.black, TextAlignmentOptions.Right);
-            RectTransform cua = Llista("Cua", c, 0.52f, 0.42f, 0.98f, 0.855f, new Vector2(140, 140));
-            Localitzat(Text("Pista", cua.parent.parent, 0.05f, 0.35f, 0.95f, 0.65f, "", LletraText, new Color(0, 0, 0, 0.35f)), "cuina.arrossega")
-                .transform.SetAsFirstSibling();
+            // La zona on es deixen anar: a dalt, el plat d'ara en gran (icona, barra
+            // i el temps que falta); a sota, la resta de la cua.
+            Image zona = Caixa("ZonaDeLaCua", c, 0.52f, 0.42f, 0.98f, 0.855f, new Color(0, 0, 0, 0.15f));
+            Localitzat(Text("Pista", zona.transform, 0.05f, 0.35f, 0.95f, 0.65f, "", LletraText, new Color(0, 0, 0, 0.35f)), "cuina.arrossega");
+            Image ara = Caixa("CuinantAra", zona.transform, 0.02f, 0.62f, 0.98f, 0.97f, Pergami);
+            ara.gameObject.AddComponent<Outline>().effectColor = Vora;
+            Image iconaAra = Caixa("Icona", ara.transform, 0.02f, 0.06f, 0.22f, 0.94f, Color.white);
+            iconaAra.preserveAspect = true;
+            iconaAra.raycastTarget = false;
+            Image fonsBarra = Caixa("Barra", ara.transform, 0.25f, 0.22f, 0.97f, 0.78f, new Color(0, 0, 0, 0.35f));
+            fonsBarra.raycastTarget = false;
+            Image ple = Caixa("Emplenat", fonsBarra.transform, 0, 0, 0.5f, 1, BotoVerd);
+            ple.raycastTarget = false;
+            TMP_Text tempsAra = Text("TextTemps", fonsBarra.transform, 0.02f, 0.02f, 0.98f, 0.98f, "1m 30s", 46, Color.white);
+            tempsAra.fontStyle = FontStyles.Bold;
+            tempsAra.outlineWidth = 0.25f;
+            tempsAra.outlineColor = Color.black;
+            tempsAra.raycastTarget = false;
+            RectTransform cua = Llista("Cua", zona.transform, 0.02f, 0.03f, 0.98f, 0.59f, new Vector2(120, 120));
+            cua.parent.parent.GetComponent<Image>().color = new Color(0, 0, 0, 0);
+            AlInici(cua);
             CasellaDeCuina casellaCua = Casella(cua, "CasellaCua", true, false, 34);
             Button perComandes = BotoA("BotoPerALesComandes", c, 0.52f, 0.3f, 0.98f, 0.405f, BotoVerd, "Cook for orders", LletraBoto, "cuina.per_comandes");
 
@@ -914,6 +932,7 @@ namespace IdleFrogs.EditorTools
             Localitzat(Text("Rebost", c, 0.02f, 0.228f, 0.3f, 0.285f, "Pantry", LletraSeccio, Vora, TextAlignmentOptions.Left), "cuina.rebost");
             TMP_Text textInventari = Text("TextInventari", c, 0.3f, 0.228f, 0.98f, 0.285f, "0/100", LletraText, Color.black, TextAlignmentOptions.Right);
             RectTransform rebost = Llista("RebostLlista", c, 0.02f, 0.02f, 0.98f, 0.225f, new Vector2(140, 170));
+            AlInici(rebost);
             CasellaDeCuina casellaRebost = Casella(rebost, "CasellaRebost", false, true, 38);
 
             Image fantasma = Caixa("Fantasma", c, 0.5f, 0.5f, 0.5f, 0.5f, Color.white);
@@ -926,7 +945,11 @@ namespace IdleFrogs.EditorTools
             Assignar(p, "botoTancar", tancar);
             Assignar(p, "contingutDelCataleg", cataleg);
             Assignar(p, "plantillaDeRecepta", recepta);
-            Assignar(p, "zonaDeLaCua", (RectTransform)cua.parent.parent);
+            Assignar(p, "zonaDeLaCua", zona.rectTransform);
+            Assignar(p, "cuinantAra", ara.gameObject);
+            Assignar(p, "iconaCuinantAra", iconaAra);
+            Assignar(p, "barraCuinantAra", ple.rectTransform);
+            Assignar(p, "tempsCuinantAra", tempsAra);
             Assignar(p, "contingutDeLaCua", cua);
             Assignar(p, "plantillaDeLaCua", casellaCua);
             Assignar(p, "textCua", textCua);
@@ -937,6 +960,16 @@ namespace IdleFrogs.EditorTools
             Assignar(p, "textMissatge", missatge);
             Assignar(p, "fantasma", fantasma);
             TancarAmbElFons(ombra, p.Tancar);
+        }
+
+        // Una graella que s'omple des de la cantonada de dalt a l'esquerra, d'esquerra a dreta.
+        private static void AlInici(RectTransform graella)
+        {
+            var g = graella.GetComponent<GridLayoutGroup>();
+            if (g == null) return;
+            g.startCorner = GridLayoutGroup.Corner.UpperLeft;
+            g.startAxis = GridLayoutGroup.Axis.Horizontal;
+            g.childAlignment = TextAnchor.UpperLeft;
         }
 
         // Una fila d'una llista vertical (Llista): el VerticalLayoutGroup no
@@ -1422,6 +1455,7 @@ namespace IdleFrogs.EditorTools
                 }
 
                 RectTransform llista = Llista("Llista", c, 0.03f, 0.12f, 0.97f, 0.8f, new Vector2(150, 150));
+                AlInici(llista);
                 CasellaDeCuina casella = Casella(llista, "CasellaDInventari", false, true, 40);
                 TMP_Text buit = Text("TextBuit", c, 0.1f, 0.4f, 0.9f, 0.6f, "", LletraSeccio, Vora);
 
