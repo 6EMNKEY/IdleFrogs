@@ -611,6 +611,7 @@ namespace IdleFrogs.EditorTools
                 informe.Add("CanvasVentall: el ventall dels clients (editable: muntar la cuina ja no el refà)");
             }
             else informe.Add("CanvasVentall: el ventall es conserva com l'has deixat");
+            LlocsDelVentall(informe);
             Guia();
             informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
 
@@ -1223,6 +1224,59 @@ namespace IdleFrogs.EditorTools
             Assignar(t, "marca", marca.gameObject);
             Assignar(t, "textEspera", espera);
             return t;
+        }
+
+        // Els llocs editables del ventall: un grup per quantitat (1 a 4 coses),
+        // amb un cercle numerat per a cada cosa, a les posicions de l'arc
+        // d'abans. Només si encara no n'hi ha (si els has mogut, no es toquen).
+        [MenuItem("IdleFrogs/Cuina/Llocs del ventall")]
+        public static void LlocsDelVentallDelMenu()
+        {
+            var informe = new List<string>();
+            LlocsDelVentall(informe);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Ventall", informe.Count > 0 ? string.Join("\n", informe)
+                : "No hi ha ventall a l'escena, o ja té els llocs.", "D'acord");
+        }
+
+        private static void LlocsDelVentall(List<string> informe)
+        {
+            var v = Object.FindFirstObjectByType<VentallDeComanda>(FindObjectsInactive.Include);
+            if (v == null) return;
+            var so = new SerializedObject(v);
+            SerializedProperty grups = so.FindProperty("llocsPerQuantitat");
+            for (int i = 0; i < grups.arraySize; i++)
+                if (grups.GetArrayElementAtIndex(i).objectReferenceValue != null) return;
+            var arrel = so.FindProperty("arrel").objectReferenceValue as RectTransform;
+            if (arrel == null) return;
+            float radi = so.FindProperty("radi").floatValue;
+            float obertura = so.FindProperty("obertura").floatValue;
+            float separacio = so.FindProperty("separacioMaxima").floatValue;
+
+            const int maxim = 4;
+            grups.arraySize = maxim;
+            for (int n = 1; n <= maxim; n++)
+            {
+                RectTransform grup = Buit($"Llocs amb {n}", arrel, 0.5f, 0.5f, 0.5f, 0.5f);
+                grup.sizeDelta = Vector2.zero;
+                for (int i = 0; i < n; i++)
+                {
+                    Image punt = Caixa($"Lloc {i + 1}", grup, 0.5f, 0.5f, 0.5f, 0.5f, new Color(1f, 1f, 1f, 0.35f));
+                    punt.sprite = Rodona;
+                    punt.raycastTarget = false;
+                    punt.rectTransform.sizeDelta = new Vector2(150, 150);
+                    punt.rectTransform.anchoredPosition = VentallDeComanda.LlocEnArc(n, i, radi, obertura, separacio);
+                    TMP_Text t = Text("Numero", punt.transform, 0, 0, 1, 1, (i + 1).ToString(), 60, Vora);
+                    t.fontStyle = FontStyles.Bold;
+                    t.raycastTarget = false;
+                }
+                // Apagat: activa'l per veure'l i moure'n els cercles.
+                grup.gameObject.SetActive(false);
+                grups.GetArrayElementAtIndex(n - 1).objectReferenceValue = grup;
+                Undo.RegisterCreatedObjectUndo(grup.gameObject, "Llocs del ventall");
+            }
+            so.ApplyModifiedProperties();
+            informe.Add("Ventall: llocs editables (Arrel → \"Llocs amb 1\" … \"Llocs amb 4\"; activa'n un i mou els cercles)");
         }
 
         // El ventall: tot el canvas (sense res que bloquegi tocs) i, a dins,

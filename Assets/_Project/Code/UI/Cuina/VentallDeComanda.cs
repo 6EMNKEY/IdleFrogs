@@ -28,6 +28,15 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textRecompensa;
         [Tooltip("Rebutjar la comanda des del client (amb confirmació)")]
         [SerializeField] private Button botoRebutjar;
+        [Header("On surten les coses (editables)")]
+        [Tooltip("Un grup per a cada quantitat: el primer per a les comandes d'1 cosa, el segon per a les de 2... " +
+                 "Cada fill del grup és on surt una cosa, per ordre. Activa un grup per veure'l i mou-ne els fills; " +
+                 "en jugar s'amaguen. Sense grup (o amb menys fills), en arc")]
+        [SerializeField] private RectTransform[] llocsPerQuantitat;
+        [Tooltip("On és el centre del ventall respecte al cap del client, en píxels del canvas de referència")]
+        [SerializeField] private Vector2 desplacamentSobreElCap = new Vector2(0f, 117f);
+
+        [Header("L'arc (si no hi ha llocs)")]
         [Tooltip("Radi de l'arc, en píxels del canvas de referència")]
         [SerializeField] private float radi = 260f;
         [Tooltip("Graus entre l'element de cada punta (amb un de sol, al mig)")]
@@ -56,6 +65,9 @@ namespace IdleFrogs.UI
             Instancia = this;
             _canvas = GetComponentInParent<Canvas>();
             if (plantilla != null) plantilla.gameObject.SetActive(false);
+            // Els llocs només serveixen per editar-los: en jugar no es veuen.
+            if (llocsPerQuantitat != null)
+                foreach (RectTransform g in llocsPerQuantitat) if (g != null) g.gameObject.SetActive(false);
             if (botoRebutjar != null) botoRebutjar.onClick.AddListener(Rebutjar);
             if (arrel != null) arrel.gameObject.SetActive(false);
         }
@@ -92,15 +104,34 @@ namespace IdleFrogs.UI
                 bool hi = i < n;
                 _elements[i].gameObject.SetActive(hi);
                 if (!hi) continue;
-                float angle = (i - (n - 1) / 2f) * pas * Mathf.Deg2Rad;
-                // En arc sobre el cap: el del mig, més amunt.
-                var lloc = new Vector2(Mathf.Sin(angle) * radi, Mathf.Cos(angle) * radi - radi * 0.35f);
-                _elements[i].Preparar(lloc);
+                _elements[i].Preparar(Lloc(n, i, pas));
             }
             g.EnCanvi -= Refrescar;
             g.EnCanvi += Refrescar;
             Refrescar();
             Seguir();
+        }
+
+        // On va la cosa i de n: el lloc del seu grup si n'hi ha; si no, en arc
+        // sobre el cap (el del mig, més amunt).
+        private Vector2 Lloc(int n, int i, float pas)
+        {
+            if (llocsPerQuantitat != null && n >= 1 && n <= llocsPerQuantitat.Length)
+            {
+                RectTransform grup = llocsPerQuantitat[n - 1];
+                if (grup != null && i < grup.childCount)
+                    return arrel.InverseTransformPoint(grup.GetChild(i).position);
+            }
+            float angle = (i - (n - 1) / 2f) * pas * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(angle) * radi, Mathf.Cos(angle) * radi - radi * 0.35f);
+        }
+
+        // L'arc d'abans, per al generador (que en fa els llocs editables).
+        public static Vector2 LlocEnArc(int n, int i, float radi, float obertura, float separacioMaxima)
+        {
+            float pas = n > 1 ? Mathf.Min(separacioMaxima, obertura / (n - 1)) : 0f;
+            float angle = (i - (n - 1) / 2f) * pas * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Sin(angle) * radi, Mathf.Cos(angle) * radi - radi * 0.35f);
         }
 
         public void Tancar()
@@ -161,7 +192,7 @@ namespace IdleFrogs.UI
             var pare = (RectTransform)arrel.parent;
             Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
             if (RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pantalla, ui, out Vector2 local))
-                arrel.anchoredPosition = local + Vector2.up * radi * 0.45f;
+                arrel.anchoredPosition = local + desplacamentSobreElCap;
         }
 
         private bool SobreUnElement(Vector2 pantalla)
