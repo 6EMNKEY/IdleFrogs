@@ -115,13 +115,8 @@ namespace IdleFrogs.Game
         {
             if (llistaDePantans == null || puntDeDescarrega == null) return 0;
 
-            int maxim = Mathf.Min(llistaDePantans.IndexMaximAccessible(), llistaDePantans.Quantitat - 1);
-            Panta mesLlunya = null;
-            for (int i = maxim; i >= 0; i--)
-            {
-                Panta p = llistaDePantans.Obtenir(i);
-                if (p != null && p.EstaComprat) { mesLlunya = p; break; }
-            }
+            int ultim = IndexDelMesLlunya();
+            Panta mesLlunya = ultim >= 0 ? llistaDePantans.Obtenir(ultim) : null;
             if (mesLlunya == null) return 0;
 
             float velocitat = VelocitatAlNivell(n) * (float)Bonus.velocitat;
@@ -133,6 +128,18 @@ namespace IdleFrogs.Game
                            + SegonsPerTransferir(c, RitmeDeCarregaAlNivell(n) * Bonus.treball)
                            + SegonsPerTransferir(c, RitmeDeDescarregaAlNivell(n) * Bonus.treball);
             return temps <= 0 ? 0 : c / temps;
+        }
+
+        // El pantà comprat més llunyà on pot arribar (abans de la primera barrera tancada).
+        private int IndexDelMesLlunya()
+        {
+            int maxim = Mathf.Min(llistaDePantans.IndexMaximAccessible(), llistaDePantans.Quantitat - 1);
+            for (int i = maxim; i >= 0; i--)
+            {
+                Panta p = llistaDePantans.Obtenir(i);
+                if (p != null && p.EstaComprat) return i;
+            }
+            return -1;
         }
 
         // Un ritme de 0 donaria una espera infinita i penjaria la corrutina.
@@ -201,18 +208,24 @@ namespace IdleFrogs.Game
         // Un sol viatge: anada, tornada i para. No es reenganxa sol.
         private IEnumerator ViatgeDelTren()
         {
-            int mesLlunya = llistaDePantans.IndexMesLlunyaAmbCarrega();
+            // Va sempre fins al darrer pantà (hi passa per davant de tots) i
+            // para a carregar als que tenen doblers; si s'omple, torna abans.
+            int ultim = IndexDelMesLlunya();
 
             // 1. Anada: para i carrega a cada pantà que tingui doblers
-            for (int i = 0; i <= mesLlunya; i++)
+            for (int i = 0; i <= ultim; i++)
             {
                 if (carregaActual >= Capacitat) break;
 
                 Panta panta = llistaDePantans.Obtenir(i);
-                if (panta == null || panta.DoblersALaCapsa <= 0) continue;
+                if (panta == null || !panta.EstaComprat) continue;
+                bool buit = panta.DoblersALaCapsa <= 0;
+                // Els buits del mig, sense parar-hi; al darrer s'hi arriba igualment.
+                if (buit && i != ultim) continue;
 
                 estatActual = EstatTren.Anant;
                 yield return MouresA(panta.PosicioCapsa);
+                if (buit) continue;
 
                 // Esperem primer i retirem després: si retiréssim abans,
                 // tancar el joc enmig de la càrrega perdria els doblers,
