@@ -61,6 +61,10 @@ namespace IdleFrogs.UI
         [SerializeField] private float separacioDelBoto = 0.3f;
 
         private GameObject _boto;
+        private SpriteRenderer _iconaDelBoto;
+        private Sprite _iconaPerDefecte;
+        private Color _colorPerDefecte = Color.white;
+        private float _midaDeLaIcona;   // la mida (el costat més llarg) que ha de fer la icona, en unitats locals del botó
 
         // El botó de l'habilitat, si ara es veu (la guia hi apunta); si no, null.
         public Transform BotoDHabilitatVisible => _boto != null && _boto.activeInHierarchy ? _boto.transform : null;
@@ -175,7 +179,31 @@ namespace IdleFrogs.UI
             if (_boto == null) FerElBoto();
             // Sense tenyir: el dibuix tal com és (la raresa ja la diuen les partícules).
             if (_fonsDelBoto != null) _fonsDelBoto.color = Color.white;
+            PosarIconaDeLHabilitat(e.definicio);
             if (!_boto.activeSelf) _boto.SetActive(true);
+        }
+
+        // La icona de la seva habilitat (la llista del panell d'encarregats);
+        // si no n'hi ha, la que tenia el botó. Fa sempre la mateixa mida.
+        private void PosarIconaDeLHabilitat(EncarregatSO def)
+        {
+            if (_iconaDelBoto == null)
+            {
+                foreach (SpriteRenderer sr in _boto.GetComponentsInChildren<SpriteRenderer>(true))
+                    if (sr != _fonsDelBoto) { _iconaDelBoto = sr; break; }
+                if (_iconaDelBoto == null || _iconaDelBoto.sprite == null) return;
+                _iconaPerDefecte = _iconaDelBoto.sprite;
+                _colorPerDefecte = _iconaDelBoto.color;
+                Vector3 s = _iconaDelBoto.transform.localScale;
+                _midaDeLaIcona = Mathf.Max(_iconaPerDefecte.bounds.size.x * s.x, _iconaPerDefecte.bounds.size.y * s.y);
+            }
+            Sprite icona = PanellDEncarregats.Instancia != null ? PanellDEncarregats.Instancia.IconaPer(def.lloc, def.efecte) : null;
+            if (icona == null) icona = _iconaPerDefecte;
+            if (icona == null || _iconaDelBoto.sprite == icona) return;
+            _iconaDelBoto.sprite = icona;
+            _iconaDelBoto.color = icona == _iconaPerDefecte ? _colorPerDefecte : Color.white;
+            float costat = Mathf.Max(icona.bounds.size.x, icona.bounds.size.y);
+            _iconaDelBoto.transform.localScale = Vector3.one * (_midaDeLaIcona / Mathf.Max(0.01f, costat));
         }
 
         // Que bategui una mica, perquè es vegi que es pot tocar.

@@ -48,6 +48,7 @@ namespace IdleFrogs.EditorTools
             BombollaAlsPantans(informe);
             BotonsDeLaBarrera(informe);
             IconaDelBotoDHabilitat(informe);
+            IconesDHabilitat(informe);
             InventariAUIGlobal(informe);
             CalendariAUIGlobal(informe);
             Escena(tenda, informe);
@@ -286,6 +287,46 @@ namespace IdleFrogs.EditorTools
                 if (FerBotoDHabilitat(sil, fons, espurna)) n++;
             }
             if (n > 0) informe.Add($"Encarregats: botó d'habilitat editable (BotoDHabilitat, fill de la silueta) a {n} llocs");
+        }
+
+        // La icona de cada habilitat (segons l'efecte), a la llista del panell
+        // d'encarregats; el botó de sobre de l'encarregat també la fa servir.
+        // Només si la llista encara no en té cap (si les has posat tu, no es toquen).
+        [MenuItem("IdleFrogs/Encarregats/Icones d'habilitat")]
+        public static void IconesDHabilitatDelMenu()
+        {
+            var informe = new List<string>();
+            IconesDHabilitat(informe);
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Encarregats", informe.Count > 0 ? string.Join("\n", informe) : "La llista ja té icones: no es toca.", "D'acord");
+        }
+
+        private static void IconesDHabilitat(List<string> informe)
+        {
+            var panell = Object.FindFirstObjectByType<PanellDEncarregats>(FindObjectsInactive.Include);
+            if (panell == null) return;
+            var so = new SerializedObject(panell);
+            SerializedProperty llista = so.FindProperty("iconesDHabilitat");
+            for (int i = 0; i < llista.arraySize; i++)
+                if (llista.GetArrayElementAtIndex(i).FindPropertyRelative("icona").objectReferenceValue != null) return;
+
+            (TipusDEfecte efecte, string ruta)[] icones =
+            {
+                (TipusDEfecte.VelocitatDeTreball, "icons/Velocitat.png"),
+                (TipusDEfecte.VelocitatDeMoviment, "icons/granotacorrent.png"),
+                (TipusDEfecte.Capacitat, "icons/IconaCarrega.png"),
+                (TipusDEfecte.ReduccioDeCost, "icons/moneda.png"),
+            };
+            llista.arraySize = icones.Length;
+            for (int i = 0; i < icones.Length; i++)
+            {
+                SerializedProperty e = llista.GetArrayElementAtIndex(i);
+                e.FindPropertyRelative("lloc").enumValueIndex = (int)TipusDeLloc.Panta;
+                e.FindPropertyRelative("efecte").enumValueIndex = (int)icones[i].efecte;
+                e.FindPropertyRelative("icona").objectReferenceValue = ArtDePanell(icones[i].ruta);
+            }
+            so.ApplyModifiedProperties();
+            informe.Add("Encarregats: icones d'habilitat (velocitat, moviment, càrrega, cost) al panell i als botons");
         }
 
         private static bool FerBotoDHabilitat(SiluetaDEncarregat sil, Sprite fons, Sprite icona)

@@ -247,11 +247,16 @@ namespace IdleFrogs.UI
                                        : FormatadorDeNombres.Temps(actual.SegonsFinsLlesta);
         }
 
-        private Sprite IconaPer(TipusDeLloc lloc, TipusDEfecte efecte)
+        // La icona de l'habilitat (la fa servir també el botó de sobre de
+        // l'encarregat). Primer la del lloc i l'efecte; si no n'hi ha, la de
+        // l'efecte en qualsevol lloc.
+        public Sprite IconaPer(TipusDeLloc lloc, TipusDEfecte efecte)
         {
             if (iconesDHabilitat == null) return null;
             foreach (IconaDHabilitat i in iconesDHabilitat)
-                if (i != null && i.lloc == lloc && i.efecte == efecte) return i.icona;
+                if (i != null && i.icona != null && i.lloc == lloc && i.efecte == efecte) return i.icona;
+            foreach (IconaDHabilitat i in iconesDHabilitat)
+                if (i != null && i.icona != null && i.efecte == efecte) return i.icona;
             return null;
         }
 
