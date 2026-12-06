@@ -34,6 +34,11 @@ namespace IdleFrogs.UI
         [SerializeField] private float separacio = 40f;
         [SerializeField] private float balanceig = 14f;
 
+        [Header("Bombolla als passos del pantà")]
+        [Tooltip("Quant s'aparta la bombolla de dalt quan s'ensenya el pantà (obrir-lo, la granota), " +
+                 "perquè es vegi bé. En píxels del canvas")]
+        [SerializeField] private Vector2 desplacamentAlPanta = new Vector2(-320f, 0f);
+
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
@@ -41,7 +46,7 @@ namespace IdleFrogs.UI
         // arrossegar-hi una granota, tancar, tocar la granota i acabar-la, gratis),
         // recollir-la i servir-la.
         // Servit el client, la granota torna a l'or (sense granotes, el pantà no en fa).
-        private enum Pas { PrimerClient, Ocupades, Panta, Control, Tancar, Granota, Acabar, Client, Or, OrControl, Final }
+        private enum Pas { PrimerClient, Ocupades, Panta, Control, Tancar, Granota, Acabar, Portant, Bombolla, Client, Or, OrControl, Final }
 
         // La caça que la guia fa acabar: aquesta no costa gemes (OfertaDeCaca).
         public static bool PrimeraCacaGratis { get; private set; }
@@ -236,6 +241,39 @@ namespace IdleFrogs.UI
             return null;
         }
 
+        // Una granota que ja l'ha caçada i la porta a la cistella (encara sense bombolla).
+        private Transform GranotaQuePorta()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return null;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p == null || !p.EstaComprat) continue;
+                for (int k = 0; k < p.GranotesActives; k++)
+                    if (p.MoscaDeLaGranota(k) != null && !p.TeBombolla(k) && p.SegonsQueFalten(k) <= 0)
+                    {
+                        ControladorGranota gr = p.Granota(k);
+                        if (gr != null) return gr.transform;
+                    }
+            }
+            return null;
+        }
+
+        // Alguna mosca caçada espera a la cistella (en una bombolla).
+        private bool HiHaBombolla()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return false;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p == null || !p.EstaComprat) continue;
+                for (int k = 0; k < p.GranotesActives; k++) if (p.TeBombolla(k)) return true;
+            }
+            return false;
+        }
+
         // La bombolla d'una mosca caçada que espera a la cistella (la del prefab), si se'n veu una.
         private Transform BombollaQueEspera()
         {
@@ -328,7 +366,7 @@ namespace IdleFrogs.UI
                     AlMon(MilloraDelSegon());
                     break;
                 case Pas.Panta:
-                    Ensenyar(Textos.T("guia.cuina.panta"), false);
+                    Ensenyar(Textos.T("guia.cuina.panta"), false, desplacamentAlPanta);
                     AlMon(AiguaDelPanta());
                     break;
                 case Pas.Control:
@@ -341,8 +379,17 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Granota:
                     PrimeraCacaGratis = true;
-                    Ensenyar(Textos.T("guia.cuina.granota"), false);
+                    Ensenyar(Textos.T("guia.cuina.granota"), false, desplacamentAlPanta);
                     AlMon(GranotaQueCaca());
+                    break;
+                case Pas.Portant:
+                    // Acabada: la granota la porta a la cistella; s'espera aquí, no al client.
+                    Ensenyar(Textos.T("guia.cuina.portant"), false, desplacamentAlPanta);
+                    AlMon(GranotaQuePorta());
+                    break;
+                case Pas.Bombolla:
+                    Ensenyar(Textos.T("guia.cuina.bombolla"), false, desplacamentAlPanta);
+                    AlMon(BombollaQueEspera());
                     break;
                 case Pas.Acabar:
                     PrimeraCacaGratis = true;
@@ -350,7 +397,7 @@ namespace IdleFrogs.UI
                     SenseFletxa();
                     break;
                 case Pas.Or:
-                    Ensenyar(Textos.T("guia.cuina.or"), false);
+                    Ensenyar(Textos.T("guia.cuina.or"), false, desplacamentAlPanta);
                     AlMon(AiguaDelPanta());
                     break;
                 case Pas.OrControl:
@@ -422,7 +469,14 @@ namespace IdleFrogs.UI
                     else if (_mogut) _pas = Pas.Tancar;
                     break;
                 case Pas.Tancar:
-                    if (!PanellObert) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Client;
+                    if (!PanellObert) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Portant;
+                    break;
+                case Pas.Portant:
+                    if (HiHaBombolla()) _pas = Pas.Bombolla;
+                    else if (GranotaQuePorta() == null) _pas = Pas.Client;   // recollida sola (al rebost)
+                    break;
+                case Pas.Bombolla:
+                    if (!HiHaBombolla()) _pas = Pas.Client;
                     break;
                 case Pas.Or:
                     if (_alOr || !GranotaQueNoFaOr()) _pas = Pas.Final;
@@ -434,10 +488,10 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Granota:
                     if (ConfirmacioOberta) _pas = Pas.Acabar;
-                    else if (GranotaQueCaca() == null) _pas = Pas.Client;
+                    else if (GranotaQueCaca() == null) _pas = Pas.Portant;
                     break;
                 case Pas.Acabar:
-                    if (!ConfirmacioOberta) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Client;
+                    if (!ConfirmacioOberta) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Portant;
                     break;
             }
         }
@@ -474,14 +528,14 @@ namespace IdleFrogs.UI
         private bool Saltat => _saltat >= 0 && _saltat == Clau && _finalFins <= 0f;
 
         // A la bombolla de dalt (la de la guia inicial), si n'hi ha; si no, a la pròpia.
-        private void Ensenyar(string missatge, bool ambBoto)
+        private void Ensenyar(string missatge, bool ambBoto, Vector2 desplacament = default)
         {
             if (Saltat) { Amagar(); return; }
             GuiaInicial dalt = GuiaInicial.Instancia;
             if (dalt != null)
             {
                 if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
-                dalt.EnsenyarDeFora(missatge, Saltar);
+                dalt.EnsenyarDeFora(missatge, Saltar, desplacament);
                 return;
             }
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);

@@ -314,7 +314,8 @@ namespace IdleFrogs.UI
         private Action _saltarDeFora;
 
         // Una altra guia ensenya un pas a la bombolla: el botó de saltar crida 'saltar'.
-        public void EnsenyarDeFora(string missatge, Action saltar)
+        // desplacament: per apartar-la del que s'ensenya (en píxels del canvas).
+        public void EnsenyarDeFora(string missatge, Action saltar, Vector2 desplacament = default)
         {
             _deFora = true;
             _saltarDeFora = saltar;
@@ -322,6 +323,7 @@ namespace IdleFrogs.UI
             AmagarFletxa();
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = missatge;
+            Desplacar(desplacament);
         }
 
         public void AmagarDeFora()
@@ -329,7 +331,17 @@ namespace IdleFrogs.UI
             if (!_deFora) return;
             _deFora = false;
             _saltarDeFora = null;
+            Desplacar(Vector2.zero);
             if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
+        }
+
+        // La bombolla, al seu lloc (el de l'escena) més el desplaçament.
+        private Vector2? _llocDeLaBombolla;
+        private void Desplacar(Vector2 d)
+        {
+            if (!(arrel != null && arrel.transform is RectTransform rt)) return;
+            if (_llocDeLaBombolla == null) _llocDeLaBombolla = rt.anchoredPosition;
+            rt.anchoredPosition = _llocDeLaBombolla.Value + d;
         }
 
         private void OnDestroy()
