@@ -305,6 +305,7 @@ namespace IdleFrogs.Game
             ["guia.contractar.espera"]= new[] { "Tap Hire.", "Pulsa Contratar.", "Prem Contractar." },
             ["guia.assignar"]         = new[] { "Assign your manager.", "Asigna tu encargado.", "Assigna el teu encarregat." },
             ["guia.assignar.espera"]  = new[] { "Pick your manager and tap Assign.", "Elige tu encargado y pulsa Asignar.", "Tria el teu encarregat i prem Assignar." },
+            ["guia.client_nou"]       = new[] { "A customer has arrived! Tap them to see what they want.", "¡Ha llegado un cliente! Tócalo a ver qué pide.", "Ha arribat un client! Toca'l a veure què vol." },
             ["guia.cuina.primer_client"] = new[] { "Tap the customer.", "Toca al cliente.", "Toca el client." },
             ["guia.cuina.ocupades"]   = new[] { "Upgrade swamp 2 to level 10.", "Mejora el pantano 2 al nivel 10.", "Millora el pantà 2 fins al nivell 10." },
             ["guia.pa.client"]        = new[] { "Serve bread to this customer.", "Sirve pan a este cliente.", "Serveix pa a aquest client." },

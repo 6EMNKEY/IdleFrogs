@@ -73,6 +73,7 @@ namespace IdleFrogs.Game
         public bool GuiaDeLaCuinaFeta { get; set; }
         public bool AutoRecollir { get; set; }
         public bool GuiaDelPaFeta { get; set; }
+        public bool PrimerClientVist { get; set; }
 
         // Els botons del HUD surten quan són rellevants i ja no s'amaguen.
         public enum BotoDelHUD { Botiga = 1, Mapa = 2, Comandes = 4 }
@@ -538,6 +539,7 @@ namespace IdleFrogs.Game
             GuiaDeLaCuinaFeta = _dades.guiaDeLaCuinaFeta;
             AutoRecollir = _dades.autoRecollir;
             GuiaDelPaFeta = _dades.guiaDelPaFeta;
+            PrimerClientVist = _dades.primerClientVist;
             BotonsDelHUD = _dades.botonsDelHUD;
             if (GestorDeBotiga.Instancia != null)
             {
@@ -642,6 +644,7 @@ namespace IdleFrogs.Game
             GuiaDeLaCuinaFeta = false;
             AutoRecollir = false;
             GuiaDelPaFeta = false;
+            PrimerClientVist = false;
             BotonsDelHUD = 0;
             if (GestorDeBotiga.Instancia != null) GestorDeBotiga.Instancia.Carregar(null, 0);
             if (GestorDeRecerca.Instancia != null) GestorDeRecerca.Instancia.Carregar(null);
@@ -678,6 +681,7 @@ namespace IdleFrogs.Game
             _dades.guiaDeLaCuinaFeta = GuiaDeLaCuinaFeta;
             _dades.autoRecollir = AutoRecollir;
             _dades.guiaDelPaFeta = GuiaDelPaFeta;
+            _dades.primerClientVist = PrimerClientVist;
             _dades.botonsDelHUD = BotonsDelHUD;
             _dades.zonaActual = zona;
             if (GestorDeBotiga.Instancia != null) _dades.botiga = GestorDeBotiga.Instancia.Guardar();

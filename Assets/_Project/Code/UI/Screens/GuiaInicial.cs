@@ -338,10 +338,64 @@ namespace IdleFrogs.UI
             if (_canvasDeLaFletxa != null) Destroy(_canvasDeLaFletxa.gameObject);
         }
 
+        // ---------------------------------------------------------------
+        // El primer client: quan arriba, la càmera hi va i la guia diu que
+        // el toquis a veure què vol. Mirar-lo (obrir el ventall) acaba el pas
+        // i la guia continua on era (comprar el segon pantà).
+        // ---------------------------------------------------------------
+
+        private ClientDeComanda _clientEnsenyat;
+        private bool _ensenyantElClient;
+
+        private bool PrimerClient(GameManager gm)
+        {
+            _ensenyantElClient = false;
+            if (gm.PrimerClientVist) return false;
+            if (VentallDeComanda.Instancia != null && VentallDeComanda.Instancia.EstaObert)
+            {
+                ClientVist(gm);
+                return false;
+            }
+            ClientDeComanda c = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerQueEspera : null;
+            if (c == null) { _clientEnsenyat = null; return false; }
+
+            // La primera vegada, fora els panells que tapen el món i la càmera cap a ell.
+            if (c != _clientEnsenyat)
+            {
+                _clientEnsenyat = c;
+                if (PanellDEncarregats.Instancia != null && PanellDEncarregats.Instancia.EstaObert) PanellDEncarregats.Instancia.Tancar();
+                if (PanellDeMillora.Instancia != null && PanellDeMillora.Instancia.EstaObert) PanellDeMillora.Instancia.Tancar();
+                ControladorDeCamera cam = Camera.main != null ? Camera.main.GetComponent<ControladorDeCamera>() : null;
+                if (cam != null) cam.CentrarEn(c.transform.position);
+            }
+
+            _ensenyantElClient = true;
+            if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
+            if (text != null) text.text = Textos.T("guia.client_nou");
+            AmagarFletxaDeUI();
+            if (fletxa == null) return true;
+            if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
+            _fletxaMeva = true;
+            float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceig;
+            fletxa.localScale = _escalaDeLaFletxa;
+            fletxa.position = c.Cap + desplacamentDeLaFletxa * 0.6f + new Vector3(0f, bot, 0f);
+            return true;
+        }
+
+        private void ClientVist(GameManager gm)
+        {
+            gm.PrimerClientVist = true;
+            gm.SaveGameData();
+            _clientEnsenyat = null;
+            AmagarFletxa();
+        }
+
         // Amaga el pas d'ara. Quan el joc passi al següent, la guia torna.
         private void Saltar()
         {
             if (_deFora) { _saltarDeFora?.Invoke(); return; }
+            // Saltar el del client el dona per vist.
+            if (_ensenyantElClient && GameManager.Instancia != null) { ClientVist(GameManager.Instancia); Amagar(); return; }
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
             if (GameManager.Instancia != null) _pasSaltat = GameManager.Instancia.PasDeLaGuia;
             Amagar();
@@ -383,6 +437,9 @@ namespace IdleFrogs.UI
                 if (Time.unscaledTime >= _finalFins) { _finalFins = -1f; Amagar(); }
                 return;
             }
+
+            // El primer client passa davant del pas que toqui.
+            if (!gm.GuiaAcabada && PrimerClient(gm)) return;
 
             int pas = gm.PasDeLaGuia;
             if (pas >= _passos.Length) { Amagar(); return; }

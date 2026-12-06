@@ -301,8 +301,10 @@ namespace IdleFrogs.UI
             switch (_pas)
             {
                 case Pas.PrimerClient:
-                    // Ha vist què vol: si no té cap granota lliure, ho ha de saber.
-                    if (VentallObert) _pas = lliure ? Pas.Panta : Pas.Ocupades;
+                    // Ha vist què vol (ara, o ja amb la guia inicial): si no té cap
+                    // granota lliure, ho ha de saber.
+                    if (VentallObert || (GameManager.Instancia != null && GameManager.Instancia.PrimerClientVist))
+                        _pas = lliure ? Pas.Panta : Pas.Ocupades;
                     else if (lliure && _servida) _pas = Pas.Panta;
                     break;
                 case Pas.Ocupades:
