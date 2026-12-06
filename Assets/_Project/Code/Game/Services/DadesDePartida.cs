@@ -126,6 +126,8 @@ namespace IdleFrogs.Game
         public bool guiaDelPaFeta;
         // El primer client ja s'ha mirat (la guia l'ensenya en arribar).
         public bool primerClientVist;
+        // La guia de la casella "Recollir sol" (surt amb el sisè pantà).
+        public bool guiaDelAutoRecollirFeta;
         // Els botons del HUD que ja s'han ensenyat (bits de GameManager.BotoDelHUD): no tornen a amagar-se.
         public int botonsDelHUD;
 

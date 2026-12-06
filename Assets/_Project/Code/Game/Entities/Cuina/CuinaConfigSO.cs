@@ -71,6 +71,8 @@ namespace IdleFrogs.Game
         [Tooltip("Les primeres granotes de cada pantà fan sempre diners (no es poden posar a caçar). " +
                  "0 = totes es poden moure lliurement, i el panell del pantà s'obre des del nivell 1")]
         [Min(0)] public int granotesSempreADiners = 0;
+        [Tooltip("La casella \"Recollir sol\" surt (amb la seva guia) en comprar aquest pantà")]
+        [Min(1)] public int pantansPerAlAutoRecollir = 6;
 
         [Header("Rebost (per territori)")]
         [Tooltip("Places del rebost. No s'amplia amb diners (nivellsDelRebost = 0): ha de ser un problema més endavant")]

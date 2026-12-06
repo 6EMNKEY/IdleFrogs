@@ -53,6 +53,7 @@ MonoBehaviour:
     doblers: 80000000
   preuDelRestaurant: 100000000
   granotesSempreADiners: 0
+  pantansPerAlAutoRecollir: 6
   capacitatDelInventari: 100
   rebostPerNivell: 25
   nivellsDelRebost: 0

@@ -401,6 +401,35 @@ namespace IdleFrogs.UI
             return true;
         }
 
+        // ---------------------------------------------------------------
+        // "Recollir sol": quan surt, la guia l'assenyala fins que s'encén.
+        // ---------------------------------------------------------------
+
+        private bool _ensenyantAutoRecollir;
+
+        private bool AutoRecollir(GameManager gm)
+        {
+            _ensenyantAutoRecollir = false;
+            if (gm.GuiaDelAutoRecollirFeta || !gm.EsVeu(GameManager.BotoDelHUD.AutoRecollir)) return false;
+            if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.AutoRecollir) { AutoRecollirFet(gm); return false; }
+            CommutadorDAutoRecollir casella = FindFirstObjectByType<CommutadorDAutoRecollir>();
+            if (casella == null) return false;
+
+            _ensenyantAutoRecollir = true;
+            if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
+            if (text != null) text.text = Textos.T("guia.auto");
+            AmagarFletxaDelMon();
+            FletxaAlPanell((RectTransform)casella.transform);
+            return true;
+        }
+
+        private void AutoRecollirFet(GameManager gm)
+        {
+            gm.GuiaDelAutoRecollirFeta = true;
+            gm.SaveGameData();
+            AmagarFletxa();
+        }
+
         private void ClientVist(GameManager gm)
         {
             gm.PrimerClientVist = true;
@@ -413,6 +442,7 @@ namespace IdleFrogs.UI
         private void Saltar()
         {
             if (_deFora) { _saltarDeFora?.Invoke(); return; }
+            if (_ensenyantAutoRecollir && GameManager.Instancia != null) { AutoRecollirFet(GameManager.Instancia); Amagar(); return; }
             // Saltar el del client el dona per vist.
             if (_ensenyantElClient && GameManager.Instancia != null) { ClientVist(GameManager.Instancia); Amagar(); return; }
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
@@ -459,6 +489,8 @@ namespace IdleFrogs.UI
 
             // El primer client passa davant del pas que toqui.
             if (!gm.GuiaAcabada && PrimerClient(gm)) return;
+            // I la casella "Recollir sol", quan surt (amb el sisè pantà).
+            if (AutoRecollir(gm)) return;
 
             int pas = gm.PasDeLaGuia;
             if (pas >= _passos.Length) { Amagar(); return; }
