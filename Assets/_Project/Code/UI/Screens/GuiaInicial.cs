@@ -543,7 +543,7 @@ namespace IdleFrogs.UI
         // ---------------------------------------------------------------
 
         private RectTransform _canvasDeLaFletxa, _fletxaDeUI;
-        private float _avall = 1f;   // -1 si el dibuix de la del món va girat (flipY)
+        private float _angleAvall;   // el gir de la fletxa del món, que apunta avall
 
         private void FletxaAlPanell(RectTransform objectiu)
         {
@@ -561,8 +561,8 @@ namespace IdleFrogs.UI
             float bot = Mathf.Sin(Time.unscaledTime * 4f) * 14f;
             p += desDeSota ? Vector2.down * (mida * 0.6f + bot) : Vector2.up * (mida * 0.6f + bot);
             _fletxaDeUI.anchoredPosition = p;
-            // Apunta avall (com la del món); des de sota, girada.
-            _fletxaDeUI.localScale = new Vector3(1f, desDeSota ? -_avall : _avall, 1f);
+            // Apunta avall (girada com la del món); des de sota, mitja volta: amunt.
+            _fletxaDeUI.localEulerAngles = new Vector3(0f, 0f, _angleAvall + (desDeSota ? 180f : 0f));
             if (!_fletxaDeUI.gameObject.activeSelf) _fletxaDeUI.gameObject.SetActive(true);
         }
 
@@ -597,7 +597,12 @@ namespace IdleFrogs.UI
             {
                 img.sprite = delMon.sprite;
                 img.color = delMon.color;
-                _avall = delMon.flipY ? -1f : 1f;
+                // Com la del món: el seu gir i els seus miralls.
+                _angleAvall = delMon.transform.eulerAngles.z;
+                Vector3 e = delMon.transform.lossyScale;
+                _fletxaDeUI.localScale = new Vector3(
+                    (delMon.flipX ? -1f : 1f) * Mathf.Sign(e.x == 0 ? 1 : e.x),
+                    (delMon.flipY ? -1f : 1f) * Mathf.Sign(e.y == 0 ? 1 : e.y), 1f);
             }
             f.SetActive(false);
         }
