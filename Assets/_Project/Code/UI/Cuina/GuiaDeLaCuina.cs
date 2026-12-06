@@ -139,6 +139,8 @@ namespace IdleFrogs.UI
         // és espatllat i s'ha de reparar per cuinar-lo.
         // ---------------------------------------------------------------
 
+        private const string PaDeLaGuia = "plat_pa";
+
         private void GuiaDelPa(GameManager gm, GestorDeLaCuina g)
         {
             ClientDeComanda client = ClientDelPa(g);
@@ -158,11 +160,32 @@ namespace IdleFrogs.UI
                     AlMon(tenda != null ? tenda.transform : null, Vector3.up * 2.5f);
                     break;
                 case PasDelPa.Cuinar:
-                    bool cuinaOberta = PanellDeCuina.Instancia != null && PanellDeCuina.Instancia.EstaObert;
-                    Ensenyar(Textos.T(cuinaOberta ? "guia.pa.receptes" : "guia.pa.cuinar"), false);
-                    if (cuinaOberta) SenseFletxa();
-                    else AlMon(tenda != null ? tenda.transform : null, Vector3.up * 2.5f);
+                {
+                    PanellDeCuina cuina = PanellDeCuina.Instancia;
+                    bool cuinaOberta = cuina != null && cuina.EstaObert;
+                    bool alForn = false;
+                    foreach (string id in g.Cua) if (id == PaDeLaGuia) alForn = true;
+                    bool fet = g.Quantitat(PaDeLaGuia) > 0;
+                    if (fet && client != null && !cuinaOberta)
+                    {
+                        // Ja és fet: al client.
+                        Ensenyar(Textos.T("guia.pa.servir"), false);
+                        AlMon(client.transform, client.Cap - client.transform.position);
+                    }
+                    else if (cuinaOberta)
+                    {
+                        Ensenyar(Textos.T(alForn || fet ? "guia.pa.cuinant" : "guia.pa.receptes"), false);
+                        // El gest: de la recepta del pa a la cua.
+                        if (alForn || fet) SenseFletxa();
+                        else Arrossegant(cuina.TargetaDe(PaDeLaGuia), cuina.ZonaDeLaCua);
+                    }
+                    else
+                    {
+                        Ensenyar(Textos.T("guia.pa.cuinar"), false);
+                        AlMon(tenda != null ? tenda.transform : null, Vector3.up * 2.5f);
+                    }
                     break;
+                }
                 case PasDelPa.Final:
                     gm.GuiaDelPaFeta = true;
                     gm.SaveGameData();

@@ -50,6 +50,15 @@ namespace IdleFrogs.UI
 
         public bool EstaObert => arrel != null && arrel.activeSelf;
 
+        // Per a la guia: la targeta d'un plat i on es deixa anar per cuinar-lo.
+        public RectTransform ZonaDeLaCua => zonaDeLaCua;
+        public RectTransform TargetaDe(string id)
+        {
+            foreach (TargetaDeRecepta t in _receptes)
+                if (t != null && t.gameObject.activeInHierarchy && t.Plat != null && t.Plat.id == id) return (RectTransform)t.transform;
+            return null;
+        }
+
         private void Awake()
         {
             if (Instancia != null && Instancia != this) { Destroy(gameObject); return; }
