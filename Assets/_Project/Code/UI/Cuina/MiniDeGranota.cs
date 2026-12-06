@@ -9,6 +9,7 @@ namespace IdleFrogs.UI
     public class MiniDeGranota : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         private PanellDelPanta _panell;
+        private bool _arrossegant;
 
         public int Index { get; private set; } = -1;
 
@@ -21,6 +22,7 @@ namespace IdleFrogs.UI
         public void OnBeginDrag(PointerEventData e)
         {
             if (_panell == null || Index < 0) { e.pointerDrag = null; return; }
+            _arrossegant = true;
             _panell.ComencarArrossegar(Index, e.position);
         }
 
@@ -29,8 +31,14 @@ namespace IdleFrogs.UI
             if (_panell != null) _panell.MoureArrossegament(e.position);
         }
 
-        public void OnEndDrag(PointerEventData e)
+        public void OnEndDrag(PointerEventData e) => Acabar();
+
+        // Si s'apaga a mig arrossegar (la fila es refà), OnEndDrag no arriba.
+        private void OnDisable() { if (_arrossegant) Acabar(); }
+
+        private void Acabar()
         {
+            _arrossegant = false;
             if (_panell != null) _panell.AcabarArrossegament();
         }
     }

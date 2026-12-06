@@ -95,6 +95,9 @@ namespace IdleFrogs.UI
         public void OnDrop(PointerEventData e)
         {
             if (e.pointerDrag == null || _panell == null) return;
+            // El fantasma fora ja: assignar refà les files i la mini que s'arrossegava
+            // es pot apagar abans de rebre OnEndDrag.
+            _panell.AcabarArrossegament();
             FitxaDeGranota f = e.pointerDrag.GetComponent<FitxaDeGranota>();
             if (f != null) { _panell.Assignar(f.Index, this); return; }
             MiniDeGranota m = e.pointerDrag.GetComponent<MiniDeGranota>();
