@@ -7,8 +7,8 @@ namespace IdleFrogs.UI
 {
     // "Et falta això": quan vols servir una comanda i no tens tot el que
     // demana. Surt la finestra de confirmació amb les icones del que falta i
-    // es pot completar pagant gemes (el que costaria aquella feina, al preu
-    // de la botiga) o, si és poca cosa, veient un anunci.
+    // es pot completar pagant gemes (segons el temps de caçar i cuinar el
+    // que falta) o, si és poca cosa, veient un anunci.
     public static class ElQueFalta
     {
         // enServir(diners): si s'ha completat i servit.
@@ -26,7 +26,7 @@ namespace IdleFrogs.UI
 
             double valor = g.ValorDelQueFalta(index);
             GestorDeBotiga botiga = GestorDeBotiga.Instancia;
-            int gemes = botiga != null ? botiga.GemesPer(valor) : 0;
+            int gemes = g.GemesDeTemps(g.SegonsDelQueFalta(index));
             Action ambAnunci = botiga != null && FinestraDeConfirmacio.PotOferirAnunci && botiga.EsPotAconseguirAmbAnunci(valor)
                 ? () => botiga.VeureAnunci(vist =>
                 {
@@ -39,20 +39,22 @@ namespace IdleFrogs.UI
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("comandes.falta_titol"),
                 Textos.T("comandes.falta_text"),
-                gemes > 0 ? () => PagarAmbGemes(index, numero, gemes, enServir) : (Action)null,
+                gemes > 0 ? () => PagarAmbGemes(index, numero, enServir) : (Action)null,
                 textAcceptar: gemes > 0 ? FormatadorDeNombres.Doblers(gemes) + Icones.Gema : null,
                 siAnunci: ambAnunci,
                 icones: icones);
         }
 
-        private static void PagarAmbGemes(int index, long numero, int gemes, Action<double> enServir)
+        // Es cobra el que falta ara (potser les granotes n'han portat més mentre es pensava).
+        private static void PagarAmbGemes(int index, long numero, Action<double> enServir)
         {
             CurrencyManager c = CurrencyManager.Instancia;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (c == null || g == null) return;
             // Si ja no és la mateixa comanda, no es cobra res.
             if (index < 0 || index >= g.Comandes.Count || g.Comandes[index].numero != numero) return;
-            if (!c.GastarGemes(gemes))
+            int gemes = g.GemesDeTemps(g.SegonsDelQueFalta(index));
+            if (gemes > 0 && !c.GastarGemes(gemes))
             {
                 if (PanellDeBotiga.Instancia != null) PanellDeBotiga.Instancia.ObrirA(SeccioDeBotiga.Gemes);
                 return;

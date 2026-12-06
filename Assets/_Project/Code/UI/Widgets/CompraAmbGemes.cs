@@ -17,9 +17,10 @@ namespace IdleFrogs.UI
         // titol: l'acció ("Millorar"); explicacio: la frase sencera amb el
         // preu en gemes que li passem ("Millorar Pantà 3 per 25 gemes").
         // ambGemes = false: si no arriben les monedes, només s'avisa (sense
-        // oferir de pagar-ho amb gemes).
+        // oferir de pagar-ho amb gemes). avisar = false: i ni això, només el
+        // so d'error (el botó ja es veu apagat).
         public static void Intentar(double preu, string titol, Func<string, string> explicacio, Action comprar,
-                                    bool ambGemes = true)
+                                    bool ambGemes = true, bool avisar = true)
         {
             CurrencyManager c = CurrencyManager.Instancia;
             if (c == null || comprar == null) return;
@@ -40,6 +41,7 @@ namespace IdleFrogs.UI
             {
                 // No es pot pagar amb gemes (sense ritme o massa car): només s'avisa.
                 GestorDAudio.Sonar(So.Error);
+                if (!avisar && ambAnunci == null) return;
                 FinestraDeConfirmacio.Preguntar(titol, Textos.F("conf.falten", FormatadorDeNombres.Doblers(falta) + Icones.Moneda), null,
                                                 siAnunci: ambAnunci);
                 return;

@@ -45,10 +45,17 @@ namespace IdleFrogs.Game
                  "Al màxim de diners, el doble; al màxim d'ingredients, res. Per baixar el ritme, baixa'l")]
         [Range(0.05f, 1f)] public double factorDeDinersAlMig = 0.4;
 
+        [Header("Acabar amb gemes")]
+        [Tooltip("El que costa en gemes una hora de feina que falta: acabar una caça ara o " +
+                 "completar una comanda (el temps de caçar i cuinar el que hi falta)")]
+        [Min(0)] public double gemesPerHoraDeFeina = 60;
+        [Tooltip("Per poc temps que falti, no costa menys")]
+        [Min(1)] public int minimDeGemesDeFeina = 1;
+
         [Header("La guia del principi (primer territori)")]
-        [Tooltip("Els clients arriben quan el tren és a aquest nivell i tens aquests diners")]
-        [Min(0)] public int nivellDelTrenPerLesComandes = 10;
-        [Min(0)] public double doblersPerLesComandes = 15000;
+        [Tooltip("Els clients arriben quan el tren és a aquest nivell (0 = qualsevol) i tens aquests diners")]
+        [Min(0)] public int nivellDelTrenPerLesComandes = 0;
+        [Min(0)] public double doblersPerLesComandes = 900;
         [Tooltip("Les comandes fixes: les primeres de blat i, a la fi, la del pa")]
         public ComandaDeLaGuia[] comandesDeLaGuia =
         {

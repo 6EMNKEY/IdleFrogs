@@ -12,17 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6e1902568c7e24ea7a7eefb35ef4949c, type: 3}
   m_Name: TestingTrenConfig
   m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.TrenConfigSO
-  ritmeDeCarregaBase: 15
-  ritmeDeDescarregaBase: 15
+  ritmeDeCarregaBase: 150
+  ritmeDeDescarregaBase: 150
   creixementDeRitme: 1.12
   velocitatBase: 3
   velocitatMaxima: 40
   nivellDeVelocitatMaxima: 800
   suavitatInicial: 2.2
-  capacitatBase: 60
+  capacitatBase: 600
   creixementDeCapacitat: 1.12
   fites:
-  - nivell: 10
+  - nivell: 5
     multiplicador: 2
     gemes: 2
   - nivell: 25
@@ -43,6 +43,6 @@ MonoBehaviour:
   - nivell: 800
     multiplicador: 2
     gemes: 50
-  costBase: 125
+  costBase: 625
   creixementDeCost: 1.12
   nivellMaxim: 1500

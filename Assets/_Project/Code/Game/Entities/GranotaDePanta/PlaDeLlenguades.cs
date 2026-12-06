@@ -8,10 +8,10 @@ namespace IdleFrogs.Game
         public float durada;
     }
 
-    // Quan llança la llengua la granota mentre recull. La recol·lecció es
-    // parteix en trams iguals i cada llenguada acaba just al final del seu:
-    // l'última acaba quan acaba la recol·lecció i la granota marxa cap a la
-    // capsa amb la llengua ja recollida.
+    // Quan llança la llengua la granota mentre recull. La primera surt just
+    // en començar (quan el jugador la toca o, amb encarregat, quan comença el
+    // cicle), l'última acaba quan acaba la recol·lecció i la granota marxa cap
+    // a la capsa amb la llengua ja recollida, i les del mig, repartides.
     //
     // Només és visual: el temps total és el de sempre (TempsFinsPle) i
     // l'economia no en depèn.
@@ -34,12 +34,12 @@ namespace IdleFrogs.Game
             float tram = temps / n;
             if (tram < duracioMinima) return 0;
 
+            // Cada una dura com a molt el seu tros; la primera comença a 0 i
+            // l'última acaba a 'temps'.
             float d = Mathf.Min(duracio, tram);
+            float pas = n > 1 ? (temps - d) / (n - 1) : 0f;
             for (int k = 0; k < n; k++)
-            {
-                float fi = tram * (k + 1);
-                sortida[k] = new Llenguada { inici = fi - d, durada = d };
-            }
+                sortida[k] = new Llenguada { inici = pas * k, durada = d };
             return n;
         }
     }

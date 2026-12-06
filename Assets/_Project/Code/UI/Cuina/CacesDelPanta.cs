@@ -6,7 +6,7 @@ namespace IdleFrogs.UI
 {
     // El que es veu de les caces d'un pantà: a sobre de cada granota que caça
     // una mosca, la barra del que li falta (tocar-la ofereix acabar-la); a
-    // sobre de la cistella, una bombolla per mosca caçada que espera (tocar-la
+    // la dreta de la cistella, una bombolla per mosca caçada que espera (tocar-la
     // les recull totes cap al rebost). L'afegeix el VisorDeCaces a cada pantà.
     public class CacesDelPanta : MonoBehaviour
     {
@@ -50,7 +50,7 @@ namespace IdleFrogs.UI
                 b.emplenat.transform.localScale = new Vector3((float)p, 1f, 1f);
             }
 
-            // Les bombolles: una per granota amb mosca esperant, en fila sobre la cistella.
+            // Les bombolles: una per granota amb mosca esperant, en fila a la dreta de la cistella.
             var ids = new List<string>();
             for (int k = 0; k < n && actiu; k++)
             {
@@ -59,20 +59,35 @@ namespace IdleFrogs.UI
                 ids.Add(ModelDeCuina.Pendent(c, k));
             }
             while (_bombolles.Count < ids.Count) _bombolles.Add(NovaBombolla());
-            Vector3 base_ = _panta.PosicioCapsa + Vector3.up * 1.2f;
+            // A la dreta de la cistella, una al costat de l'altra cap a la dreta.
+            Bounds? cistella = _panta.LimitsDeLaCapsa;
+            Vector3 centre = cistella.HasValue ? cistella.Value.center : _panta.PosicioCapsa;
+            float vora = cistella.HasValue ? cistella.Value.max.x : _panta.PosicioCapsa.x + 0.5f;
+            Vector3 base_ = new Vector3(vora + SeparacioDeLaCistella + PuntaDeLaBombolla + AmpladaDelCos / 2f, centre.y, _panta.PosicioCapsa.z);
             for (int i = 0; i < _bombolles.Count; i++)
             {
                 bool hi = i < ids.Count;
                 if (_bombolles[i].arrel.activeSelf != hi) _bombolles[i].arrel.SetActive(hi);
                 if (!hi) continue;
-                float x = (i - (ids.Count - 1) / 2f) * 0.85f;
+                float x = i * (AmpladaDelCos + PuntaDeLaBombolla + 0.1f);
                 float bot = Mathf.Sin(Time.time * 3f + i) * 0.05f;
                 _bombolles[i].arrel.transform.position = base_ + new Vector3(x, bot, 0f);
                 IconesDeCuina.Posar(_bombolles[i].icona, ids[i]);
-                float h = _bombolles[i].icona.sprite != null ? _bombolles[i].icona.sprite.bounds.size.y : 1f;
-                _bombolles[i].icona.transform.localScale = Vector3.one * (0.42f / Mathf.Max(0.01f, h));
+                // La icona omple quasi tot el cos de la bombolla.
+                Sprite s = _bombolles[i].icona.sprite;
+                float mida = s != null ? Mathf.Max(s.bounds.size.x, s.bounds.size.y) : 1f;
+                _bombolles[i].icona.transform.localScale = Vector3.one * (MidaDeLaIcona / Mathf.Max(0.01f, mida));
             }
         }
+
+        // Mides de la bombolla al món: el cos (sense la punta), la punta i la
+        // icona de dins (en unitats del sprite de la bombolla).
+        private const float AlcadaDeLaBombolla = 1.15f;
+        private const float SeparacioDeLaCistella = 0.05f;
+        private static float Escala => AlcadaDeLaBombolla / FormesDeMostra.BombollaDeLaDreta.bounds.size.y;
+        private static float AmpladaDelCos => (FormesDeMostra.BombollaDeLaDreta.bounds.size.x - FormesDeMostra.PuntaDeLaBombollaDeLaDreta) * Escala;
+        private static float PuntaDeLaBombolla => FormesDeMostra.PuntaDeLaBombollaDeLaDreta * Escala;
+        private static float MidaDeLaIcona => FormesDeMostra.BombollaDeLaDreta.bounds.size.y * 0.8f;
 
         // La part de dalt de la granota.
         private static Vector3 Damunt(ControladorGranota g)
@@ -119,15 +134,15 @@ namespace IdleFrogs.UI
             var go = new GameObject("BombollaDeCaca");
             go.transform.SetParent(transform, true);
             var fons = go.AddComponent<SpriteRenderer>();
-            fons.sprite = FormesDeMostra.Bombolla;
+            fons.sprite = FormesDeMostra.BombollaDeLaDreta;
             fons.sortingOrder = Ordre + 2;
-            go.transform.localScale = Vector3.one * 0.55f / Mathf.Max(0.01f, FormesDeMostra.Bombolla.bounds.size.y) * 1.4f;
+            go.transform.localScale = Vector3.one * Escala;
             var ic = new GameObject("Icona").AddComponent<SpriteRenderer>();
             ic.transform.SetParent(go.transform, false);
-            ic.transform.localPosition = new Vector3(0f, 0.12f, 0f);
             ic.sortingOrder = Ordre + 3;
             var col = go.AddComponent<BoxCollider2D>();
-            col.size = FormesDeMostra.Bombolla.bounds.size;
+            col.size = FormesDeMostra.BombollaDeLaDreta.bounds.size;
+            col.offset = FormesDeMostra.BombollaDeLaDreta.bounds.center;
             go.AddComponent<TocDeLaBombolla>().Inicialitzar(_panta);
             go.SetActive(false);
             return new Bombolla { arrel = go, icona = ic };

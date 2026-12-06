@@ -82,6 +82,7 @@ namespace IdleFrogs.UI
         private static readonly int[] Quantitats = { 1, 10, 50, 1 };
         private const int IndexMaxim = 3;
         private int _triat;
+        private MantenirPremut _premut;
 
         private readonly List<FilaEstadistica> _dades = new List<FilaEstadistica>();
         private readonly List<FilaDEstadistica> _files = new List<FilaDEstadistica>();
@@ -96,7 +97,14 @@ namespace IdleFrogs.UI
             Instancia = this;
 
             if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
-            if (botoMillorar != null) botoMillorar.onClick.AddListener(Millorar);
+            if (botoMillorar != null)
+            {
+                botoMillorar.onClick.AddListener(Millorar);
+                // Deixar-lo premut millora sense parar (mentre arribin les monedes).
+                _premut = botoMillorar.GetComponent<MantenirPremut>();
+                if (_premut == null) _premut = botoMillorar.gameObject.AddComponent<MantenirPremut>();
+                _premut.EnRepetir += MillorarPremut;
+            }
             AplicarColorSenseDiners();
             if (botoX1 != null) botoX1.onClick.AddListener(() => Triar(0));
             if (botoX10 != null) botoX10.onClick.AddListener(() => Triar(1));
@@ -296,13 +304,24 @@ namespace IdleFrogs.UI
         private void Millorar()
         {
             if (_unitat == null) return;
+            // El clic de deixar anar després de mantenir-lo premut ja ha millorat.
+            if (_premut != null && _premut.HaRepetit) return;
             UnitatMillorable u = _unitat;
             int quantitat = QuantitatActual();
-            // Amb gemes només es paga un nivell: x10, x50... només avisen del que falta.
-            // Els pantans, mai amb gemes.
+            // Amb gemes només es paga un nivell (el tren, a x1); si no, sense
+            // monedes no passa res: el botó ja es veu apagat.
             CompraAmbGemes.Intentar(u.CostDeMillora(quantitat), Textos.T("conf.millorar.titol"),
                 preu => Textos.F("conf.millorar.text", u.NomVisible, preu), FerLaMillora,
-                ambGemes: quantitat <= 1 && !(u is Panta));
+                ambGemes: quantitat <= 1 && !(u is Panta), avisar: false);
+        }
+
+        // Mantenint-lo premut: només amb monedes, sense preguntar res.
+        private void MillorarPremut()
+        {
+            if (_unitat == null || _unitat.Nivell >= _unitat.NivellMaxim) return;
+            double doblers = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
+            if (doblers < _unitat.CostDeMillora(QuantitatActual())) return;
+            FerLaMillora();
         }
 
         private void FerLaMillora()

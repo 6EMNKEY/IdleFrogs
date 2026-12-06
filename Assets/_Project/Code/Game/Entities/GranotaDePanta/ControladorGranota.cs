@@ -11,9 +11,9 @@ namespace IdleFrogs.Game
         public EstatGranota estatActual = EstatGranota.Idle;
 
         [Header("Llengua (visual)")]
-        [Tooltip("Quantes vegades llança la llengua cada recol·lecció. L'última acaba just quan " +
-                 "la granota marxa cap a la capsa")]
-        [Range(1, 4)] [SerializeField] private int llenguades = 2;
+        [Tooltip("Quantes vegades llança la llengua cada recol·lecció. La primera surt en començar " +
+                 "i l'última acaba just quan la granota marxa cap a la capsa")]
+        [Range(1, 4)] [SerializeField] private int llenguades = 3;
         [Tooltip("Una llenguada no es fa més curta que això: si la recol·lecció és massa ràpida, " +
                  "se'n fan menys, i si ni una hi cap, cap")]
         [Min(0.05f)] [SerializeField] private float duracioMinima = 0.2f;

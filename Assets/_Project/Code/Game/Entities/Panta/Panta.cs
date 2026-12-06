@@ -51,6 +51,9 @@ namespace IdleFrogs.Game
 
         public double DoblersALaCapsa => doblersALaCapsa;
         public Vector3 PosicioCapsa => capsaMosques.position;
+        // On es veu la cistella (el dibuix); null si no en té.
+        public Bounds? LimitsDeLaCapsa => renderitzadorDeCapsa != null && renderitzadorDeCapsa.sprite != null && renderitzadorDeCapsa.enabled
+            ? renderitzadorDeCapsa.bounds : (Bounds?)null;
         public EstatDePanta Estat => _estat;
 
         public event System.Action<double> EnCanviDeCapsa;

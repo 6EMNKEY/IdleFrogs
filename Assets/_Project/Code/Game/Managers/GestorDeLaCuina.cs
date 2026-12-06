@@ -118,7 +118,7 @@ namespace IdleFrogs.Game
             _desbloquejada = gm != null && gm.HiHaGranotaPerCacar;
             canvi |= abans != _desbloquejada;
 
-            // Els clients arriben amb el tren al nivell i els diners de la guia
+            // Els clients arriben amb els diners de la guia (900; i el tren al nivell, si n'hi ha)
             // (o, als altres territoris, amb una granota lliure). Un cop, per sempre.
             if (!_dades.comandesObertes && gm != null && CurrencyManager.Instancia != null &&
                 ((gm.NivellDelTren >= Config.nivellDelTrenPerLesComandes &&
@@ -379,6 +379,17 @@ namespace IdleFrogs.Game
         // feina al ritme de referència): per pagar-ho amb gemes o un anunci.
         public List<(string id, int falta)> QueFalta(int i) =>
             i >= 0 && i < _dades.comandes.Count ? ModelDeCuina.QueFalta(_dades, _dades.comandes[i]) : new List<(string, int)>();
+
+        // Gemes per acabar ara una feina que dura aquests segons.
+        public int GemesDeTemps(double segons) =>
+            Config != null ? ModelDeCuina.GemesDeTemps(segons, Config.gemesPerHoraDeFeina, Config.minimDeGemesDeFeina) : 0;
+
+        // El temps de caçar (i cuinar) el que falta a una comanda.
+        public double SegonsDelQueFalta(int i)
+        {
+            if (i < 0 || i >= _dades.comandes.Count || Receptari == null) return 0;
+            return ModelDeCuina.FeinaQueFalta(Receptari, _dades, _dades.comandes[i]);
+        }
 
         public double ValorDelQueFalta(int i)
         {

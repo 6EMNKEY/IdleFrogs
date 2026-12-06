@@ -105,12 +105,22 @@ namespace IdleFrogs.UI
         }
 
         // El botó de millora del segon pantà (per arribar al nivell 10).
+        private Panta SegonPanta
+        {
+            get
+            {
+                if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+                return _llista != null && _llista.Quantitat > 1 ? _llista.Obtenir(1) : null;
+            }
+        }
+
+        // Sense comprar, el botó de comprar-lo; comprat, el de millorar-lo.
         private Transform MilloraDelSegon()
         {
-            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
-            Panta p = _llista != null && _llista.Quantitat > 1 ? _llista.Obtenir(1) : null;
-            BotoDeMillora b = p != null ? p.GetComponentInChildren<BotoDeMillora>() : null;
-            return b != null ? b.transform : p != null ? p.transform : null;
+            Panta p = SegonPanta;
+            if (p == null) return null;
+            Component b = p.EstaComprat ? p.GetComponentInChildren<BotoDeMillora>() : (Component)p.GetComponentInChildren<BotoDeCompra>(true);
+            return b != null ? b.transform : p.transform;
         }
 
         // ---------------------------------------------------------------
@@ -211,7 +221,7 @@ namespace IdleFrogs.UI
                 return;
             }
             // Primer la guia inicial; i només una vegada. Surt quan arriben els
-            // clients (el tren al nivell 10 i 15K); després, la del pa.
+            // clients (a les 900 monedes); després, la del pa.
             if (gm == null || g == null || !gm.PartidaCarregada || !gm.GuiaAcabada || !g.ComandesObertes)
             {
                 Amagar();
@@ -246,7 +256,7 @@ namespace IdleFrogs.UI
                     break;
                 }
                 case Pas.Ocupades:
-                    Ensenyar(Textos.T("guia.cuina.ocupades"), false);
+                    Ensenyar(Textos.T(SegonPanta != null && !SegonPanta.EstaComprat ? "guia.segon" : "guia.cuina.ocupades"), false);
                     AlMon(MilloraDelSegon());
                     break;
                 case Pas.Panta:

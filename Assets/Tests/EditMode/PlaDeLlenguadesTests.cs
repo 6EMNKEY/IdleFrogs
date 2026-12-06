@@ -7,15 +7,14 @@ namespace IdleFrogs.Tests.EditMode
     {
         private readonly Llenguada[] _pla = new Llenguada[4];
 
-        // Una recol·lecció normal de 4 s amb dues llenguades de 0,45 s:
-        // acaben als 2 s i als 4 s.
+        // Una recol·lecció normal de 4 s amb dues llenguades de 0,45 s: la
+        // primera surt en començar i l'última acaba amb la recol·lecció.
         [Test]
-        public void LaDarrera_AcabaAmbLaRecoleccio()
+        public void LaPrimera_AlComencar_LaDarrera_AcabaAmbLaRecoleccio()
         {
             int n = PlaDeLlenguades.Calcular(4f, 2, 0.45f, 0.2f, _pla);
             Assert.AreEqual(2, n);
-            Assert.AreEqual(1.55f, _pla[0].inici, 1e-5f);
-            Assert.AreEqual(2f, _pla[0].inici + _pla[0].durada, 1e-5f);
+            Assert.AreEqual(0f, _pla[0].inici, 1e-5f);
             Assert.AreEqual(4f, _pla[1].inici + _pla[1].durada, 1e-5f);
             Assert.AreEqual(0.45f, _pla[1].durada, 1e-5f);
         }
@@ -25,8 +24,9 @@ namespace IdleFrogs.Tests.EditMode
         {
             int n = PlaDeLlenguades.Calcular(3f, 3, 0.45f, 0.2f, _pla);
             Assert.AreEqual(3, n);
-            for (int k = 0; k < 3; k++)
-                Assert.AreEqual(k + 1f, _pla[k].inici + _pla[k].durada, 1e-5f);
+            Assert.AreEqual(0f, _pla[0].inici, 1e-5f);
+            Assert.AreEqual(3f, _pla[2].inici + _pla[2].durada, 1e-5f);
+            Assert.AreEqual(_pla[1].inici - _pla[0].inici, _pla[2].inici - _pla[1].inici, 1e-5f);
         }
 
         // Si el tram és més curt que la llenguada, s'accelera: dura tot el tram.

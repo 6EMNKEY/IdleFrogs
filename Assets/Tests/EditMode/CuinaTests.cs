@@ -441,5 +441,17 @@ namespace IdleFrogs.Tests.EditMode
             Assert.IsTrue(ModelDeCuina.OmplirComandes(d, _r, 0, 1, Ara, 45, new Random(1)));
             Assert.IsTrue(d.comandes[0].activa);
         }
+
+        // Acabar amb gemes: per hores de feina que falten, arrodonit amunt, amb un mínim.
+        [Test]
+        public void GemesDeTemps_SegonsElQueFalta()
+        {
+            Assert.AreEqual(0, ModelDeCuina.GemesDeTemps(0, 60, 1));
+            Assert.AreEqual(1, ModelDeCuina.GemesDeTemps(10, 60, 1));
+            Assert.AreEqual(1, ModelDeCuina.GemesDeTemps(60, 60, 1));
+            Assert.AreEqual(2, ModelDeCuina.GemesDeTemps(61, 60, 1));
+            Assert.AreEqual(120, ModelDeCuina.GemesDeTemps(7200, 60, 1));
+            Assert.AreEqual(5, ModelDeCuina.GemesDeTemps(30, 60, 5));
+        }
     }
 }

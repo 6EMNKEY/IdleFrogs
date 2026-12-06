@@ -5,8 +5,9 @@ using IdleFrogs.Game;
 namespace IdleFrogs.UI
 {
     // Tocar una granota que caça (o la seva barra): acabar-la ara, amb gemes
-    // (el que costaria aquell temps, al preu de la botiga) o, si és poc, amb
-    // un anunci. La finestra de confirmació, amb la icona de la mosca.
+    // (segons el temps que li falta) o, si és poc, amb un anunci. La finestra
+    // de confirmació, amb la icona de la mosca; el temps i el preu baixen
+    // mentre és oberta.
     public static class OfertaDeCaca
     {
         public static void Oferir(Panta panta, int k)
@@ -20,7 +21,6 @@ namespace IdleFrogs.UI
 
             double valor = g.ValorDeLaCaca(panta.Index, k, id);
             GestorDeBotiga botiga = GestorDeBotiga.Instancia;
-            int gemes = botiga != null ? botiga.GemesPer(valor) : 0;
             Action ambAnunci = botiga != null && FinestraDeConfirmacio.PotOferirAnunci && botiga.EsPotAconseguirAmbAnunci(valor)
                 ? () => botiga.VeureAnunci(vist =>
                 {
@@ -33,22 +33,41 @@ namespace IdleFrogs.UI
             {
                 new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), FormatadorDeNombres.Temps(falten)),
             };
+            int gemes = g.GemesDeTemps(falten);
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("caca.titol"),
                 Textos.F("caca.text", IconesDeCuina.Nom(id)),
-                gemes > 0 ? () => PagarAmbGemes(panta, k, id, gemes) : (Action)null,
-                textAcceptar: gemes > 0 ? FormatadorDeNombres.Doblers(gemes) + Icones.Gema : null,
+                gemes > 0 ? () => PagarAmbGemes(panta, k, id) : (Action)null,
+                textAcceptar: gemes > 0 ? EnGemes(gemes) : null,
                 siAnunci: ambAnunci,
-                icones: icones);
+                icones: icones,
+                refresc: () =>
+                {
+                    // Ja l'ha caçada (o ha canviat de mosca): no cal preguntar res.
+                    if (panta == null || panta.MoscaDeLaGranota(k) != id || panta.TeBombolla(k)) return null;
+                    double ara = panta.SegonsQueFalten(k);
+                    if (ara <= 0) return null;
+                    return new EstatDeConfirmacio
+                    {
+                        textAcceptar = gemes > 0 ? EnGemes(g.GemesDeTemps(ara)) : null,
+                        textosDeLesIcones = new[] { FormatadorDeNombres.Temps(ara) },
+                    };
+                });
         }
 
-        private static void PagarAmbGemes(Panta panta, int k, string id, int gemes)
+        private static string EnGemes(int gemes) => FormatadorDeNombres.Doblers(gemes) + Icones.Gema;
+
+        // Es cobra el que val ara, no el que deia quan es va obrir.
+        private static void PagarAmbGemes(Panta panta, int k, string id)
         {
             CurrencyManager c = CurrencyManager.Instancia;
-            if (c == null) return;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (c == null || g == null) return;
             // Mentre es pensava, potser ja l'ha caçada o ha canviat de mosca.
-            if (panta.MoscaDeLaGranota(k) != id || panta.SegonsQueFalten(k) <= 0) return;
-            if (!c.GastarGemes(gemes))
+            if (panta.MoscaDeLaGranota(k) != id) return;
+            double falten = panta.SegonsQueFalten(k);
+            if (falten <= 0) return;
+            if (!c.GastarGemes(g.GemesDeTemps(falten)))
             {
                 if (PanellDeBotiga.Instancia != null) PanellDeBotiga.Instancia.ObrirA(SeccioDeBotiga.Gemes);
                 return;

@@ -29,6 +29,14 @@ namespace IdleFrogs.UI
         public IconaDeConfirmacio(Sprite sprite, Color color, string text) { this.sprite = sprite; this.color = color; this.text = text; }
     }
 
+    // El que canvia mentre la finestra és oberta (el temps que falta i el
+    // preu): el text del botó d'acceptar i el de cada icona. null = es queda.
+    public class EstatDeConfirmacio
+    {
+        public string textAcceptar;
+        public string[] textosDeLesIcones;
+    }
+
     public class FinestraDeConfirmacio : MonoBehaviour
     {
         public static FinestraDeConfirmacio Instancia { get; private set; }
@@ -106,7 +114,8 @@ namespace IdleFrogs.UI
                                      Action siCancella = null, string textAcceptar = null,
                                      string textCancellar = null, bool perillosa = false,
                                      Action siAnunci = null, string textAnunci = null,
-                                     IList<IconaDeConfirmacio> icones = null)
+                                     IList<IconaDeConfirmacio> icones = null,
+                                     Func<EstatDeConfirmacio> refresc = null)
         {
             if (Instancia == null)
             {
@@ -125,6 +134,25 @@ namespace IdleFrogs.UI
             }
             Instancia.Obrir(titol, explicacio, siAccepta, siCancella, textAcceptar, textCancellar, perillosa,
                             siAnunci, textAnunci, icones);
+            // refresc: es crida cada mig segon; si torna null, ja no té sentit
+            // (la caça s'ha acabat sola) i es tanca com si es cancel·lés.
+            Instancia._refresc = refresc;
+            Instancia._properRefresc = 0f;
+        }
+
+        private Func<EstatDeConfirmacio> _refresc;
+        private float _properRefresc;
+
+        private void Update()
+        {
+            if (_refresc == null || !EstaOberta || Time.unscaledTime < _properRefresc) return;
+            _properRefresc = Time.unscaledTime + 0.5f;
+            EstatDeConfirmacio e = _refresc();
+            if (e == null) { Cancellar(); return; }
+            if (e.textAcceptar != null && textAcceptar != null) textAcceptar.text = e.textAcceptar;
+            if (e.textosDeLesIcones == null) return;
+            for (int i = 0; i < e.textosDeLesIcones.Length && i < _celles.Count; i++)
+                if (e.textosDeLesIcones[i] != null) _celles[i].text.text = e.textosDeLesIcones[i];
         }
 
         private void Obrir(string titol, string explicacio, Action siAccepta, Action siCancella,
@@ -294,6 +322,7 @@ namespace IdleFrogs.UI
 
         private void Tancar()
         {
+            _refresc = null;
             _siAccepta = null;
             _siCancella = null;
             _siAnunci = null;

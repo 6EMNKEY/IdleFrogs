@@ -134,6 +134,15 @@ namespace IdleFrogs.Game
         // Els segons de feina que costa aconseguir una unitat: un ingredient,
         // el que tarda una granota a caçar-lo amb el control al mig; un plat,
         // els seus ingredients més el que tarda a cuinar-se.
+        // Les gemes que val un temps de feina: per hores, arrodonit amunt, amb un mínim.
+        public static int GemesDeTemps(double segons, double gemesPerHora, int minim)
+        {
+            if (!(segons > 0) || !(gemesPerHora > 0)) return 0;
+            double g = Math.Ceiling(segons / 3600.0 * gemesPerHora);
+            if (double.IsNaN(g) || g > int.MaxValue) return int.MaxValue;
+            return Math.Max(minim, (int)g);
+        }
+
         public static double SegonsDeFeina(ReceptariDeCuina r, string id)
         {
             if (r.EsIngredient(id)) return r.SegonsDeCaca(id);

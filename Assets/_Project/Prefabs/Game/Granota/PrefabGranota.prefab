@@ -146,7 +146,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::IdleFrogs.Game.ControladorGranota
   estatActual: 0
-  llenguades: 2
+  llenguades: 3
   duracioMinima: 0.2
   llenguadesPerMosca: 2
   elDibuixMiraALaDreta: 1

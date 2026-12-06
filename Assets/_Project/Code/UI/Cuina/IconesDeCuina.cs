@@ -41,7 +41,7 @@ namespace IdleFrogs.UI
     // Dibuixos fets per codi per als objectes de mostra (sense imatges).
     public static class FormesDeMostra
     {
-        private static Sprite _cercle, _bombolla, _estrella, _quadrat, _barra;
+        private static Sprite _cercle, _bombolla, _bombollaDeLaDreta, _estrella, _quadrat, _barra;
 
         // Un quadrat blanc (per tenyir) i el mateix amb el pivot a l'esquerra (una barra que creix).
         public static Sprite Quadrat => _quadrat != null ? _quadrat : (_quadrat = Fer(8, 8, (x, y, w, h) => 1f, "Quadrat"));
@@ -82,6 +82,27 @@ namespace IdleFrogs.UI
             float mig = w / 2f, ample = (y / peu) * 14f;
             return Mathf.Abs(x - mig) <= ample ? 1f : 0f;
         }, "Bombolla"));
+
+        // La mateixa amb la punta a l'esquerra: la que va a la dreta d'una
+        // cosa i l'assenyala (la de la cistella). El pivot, al mig del cos.
+        private const int PuntaEsquerra = 18;
+        public static Sprite BombollaDeLaDreta => _bombollaDeLaDreta != null ? _bombollaDeLaDreta : (_bombollaDeLaDreta = Fer(96 + PuntaEsquerra, 88, (x, y, w, h) =>
+        {
+            const float r = 20f;
+            float xb = x - PuntaEsquerra;
+            if (xb >= 0)
+            {
+                float cx = Mathf.Clamp(xb, r, w - PuntaEsquerra - 1 - r), cy = Mathf.Clamp(y, r, h - 1 - r);
+                float d = Mathf.Sqrt((xb - cx) * (xb - cx) + (y - cy) * (y - cy));
+                return Mathf.Clamp01(r - d + 0.5f);
+            }
+            // La punta: un triangle a l'altura del mig.
+            float mig = h / 2f, ample = (x / (float)PuntaEsquerra) * 15f;
+            return Mathf.Abs(y - mig) <= ample ? 1f : 0f;
+        }, "BombollaDeLaDreta", new Vector2((PuntaEsquerra + 48f) / (96f + PuntaEsquerra), 0.5f)));
+
+        // L'amplada de la punta, en unitats del sprite (64 px per unitat).
+        public static float PuntaDeLaBombollaDeLaDreta => PuntaEsquerra / 64f;
 
         private static Sprite Fer(int w, int h, System.Func<int, int, int, int, float> alfa, string nom, Vector2? pivot = null)
         {

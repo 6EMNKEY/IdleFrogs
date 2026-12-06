@@ -163,13 +163,17 @@ namespace IdleFrogs.UI
             return GranotaQuieta;
         }
 
-        // "Estalvia 100 per millorar el pantà."
-        private static string Falten(double preu, string clauDelPerQue) =>
-            Textos.F("guia.estalvia", FormatadorDeNombres.Doblers(preu) + Icones.Moneda, Textos.T(clauDelPerQue));
+        // La missió i, a sota, com va: "Millora el pantà 1\n250/400".
+        private string Falten(double preu, string missio) =>
+            Textos.F("guia.estalvia",
+                FormatadorDeNombres.Doblers(System.Math.Min(Doblers, preu)) + "/" + FormatadorDeNombres.Doblers(preu) + Icones.Moneda,
+                missio);
 
         // ---------------------------------------------------------------
         // Els passos
         // ---------------------------------------------------------------
+
+        private string NivellDelsEncarregats => Textos.F("guia.nivell", Gestor != null ? Gestor.NivellDeDesbloqueig : 5);
 
         private void Awake()
         {
@@ -215,7 +219,7 @@ namespace IdleFrogs.UI
                 },
                 new Pas {
                     text = () => Doblers < CostDeMillorarElPanta
-                        ? Falten(CostDeMillorarElPanta, "guia.per_millorar")
+                        ? Falten(CostDeMillorarElPanta, Textos.T("guia.millora"))
                         : Textos.T("guia.millora"),
                     fet = () => PrimerPanta != null && PrimerPanta.Nivell >= 2,
                     enCurs = () => PanellDeMilloraObert && Doblers >= CostDeMillorarElPanta,
@@ -225,7 +229,9 @@ namespace IdleFrogs.UI
                         : Fill<BotoDeMillora>(PrimerPanta)
                 },
                 new Pas {
-                    text = () => Textos.F("guia.nivell", Gestor != null ? Gestor.NivellDeDesbloqueig : 5),
+                    text = () => Doblers < CostDeMillorarElPanta
+                        ? Falten(CostDeMillorarElPanta, NivellDelsEncarregats)
+                        : NivellDelsEncarregats,
                     fet = () => Gestor != null && Gestor.EstanDesbloquejats,
                     enCurs = () => PanellDeMilloraObert && Doblers >= CostDeMillorarElPanta,
                     textEnCurs = () => Textos.T("guia.nivell.espera"),
@@ -235,7 +241,7 @@ namespace IdleFrogs.UI
                 },
                 new Pas {
                     text = () => Doblers < PreuDelPrimerEncarregat
-                        ? Falten(PreuDelPrimerEncarregat, "guia.per_contractar")
+                        ? Falten(PreuDelPrimerEncarregat, Textos.T("guia.contractar"))
                         : Textos.T("guia.contractar"),
                     fet = () => Gestor != null && Gestor.Posseits.Count > 0,
                     enCurs = () => PanellDEncarregatsObert && Doblers >= PreuDelPrimerEncarregat,
@@ -270,7 +276,7 @@ namespace IdleFrogs.UI
                 },
                 new Pas {
                     text = () => Doblers < CostDeMillorarElPanta
-                        ? Falten(CostDeMillorarElPanta, "guia.per_millorar")
+                        ? Falten(CostDeMillorarElPanta, Textos.T("guia.nivell10"))
                         : Textos.T("guia.nivell10"),
                     fet = () => PrimerPanta != null && PrimerPanta.Nivell >= 10,
                     enCurs = () => PanellDeMilloraObert && Doblers >= CostDeMillorarElPanta,
@@ -279,7 +285,7 @@ namespace IdleFrogs.UI
                 },
                 new Pas {
                     text = () => SegonPanta != null && Doblers < SegonPanta.PreuDeCompra
-                        ? Falten(SegonPanta.PreuDeCompra, "guia.per_segon")
+                        ? Falten(SegonPanta.PreuDeCompra, Textos.T("guia.segon"))
                         : Textos.T("guia.segon"),
                     fet = () => SegonPanta != null && SegonPanta.EstaComprat,
                     objectiu = () => Fill<BotoDeCompra>(SegonPanta)
