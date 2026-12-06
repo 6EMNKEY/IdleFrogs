@@ -541,7 +541,7 @@ namespace IdleFrogs.EditorTools
 
         private static void Escena(Tenda tenda, List<string> informe)
         {
-            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient", "VisorDeCaces", "AutoRecollir" })
+            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient", "VisorDeCaces" })
             {
                 GameObject vell = GameObject.Find(nom);
                 if (vell != null) Undo.DestroyObjectImmediate(vell);
@@ -644,6 +644,7 @@ namespace IdleFrogs.EditorTools
                 informe.Add("Restaurant: espatllat fins que es repara");
             }
             if (AutoRecollir()) informe.Add("HUD: \"Recollir sol\" sota els diners");
+            else informe.Add("HUD: \"Recollir sol\" es conserva com l'has deixat");
         }
 
         // El dibuix de l'edifici: el SpriteRenderer fill que no és un botó ni l'encarregat.
@@ -658,8 +659,10 @@ namespace IdleFrogs.EditorTools
         }
 
         // La casella "Recollir sol", just a sota de la píndola dels diners.
+        // Només si encara no hi és: si ja hi és (i potser l'has retocat), no es toca.
         private static bool AutoRecollir()
         {
+            if (Object.FindFirstObjectByType<CommutadorDAutoRecollir>(FindObjectsInactive.Include) != null) return false;
             TextDeDoblers diners = Object.FindFirstObjectByType<TextDeDoblers>(FindObjectsInactive.Include);
             if (diners == null || diners.transform.parent == null) return false;
             var pindola = (RectTransform)diners.transform.parent;

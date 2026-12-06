@@ -27,6 +27,10 @@ namespace IdleFrogs.UI
     // del cicle, i el text diu quant falta.
     public class GuiaInicial : MonoBehaviour
     {
+        // Les altres guies (la de la cuina, la del pa) fan servir aquesta
+        // mateixa bombolla de dalt, amb el seu botó de saltar el pas.
+        public static GuiaInicial Instancia { get; private set; }
+
         [Header("Bombolla de text (al Canvas)")]
         [SerializeField] private GameObject arrel;
         [SerializeField] private TMP_Text text;
@@ -177,6 +181,7 @@ namespace IdleFrogs.UI
 
         private void Awake()
         {
+            Instancia = this;
             if (arrel != null)
             {
                 arrel.SetActive(false);
@@ -296,9 +301,41 @@ namespace IdleFrogs.UI
             if (GameManager.Instancia != null) GameManager.Instancia.PassosDeLaGuia = _passos.Length;
         }
 
+        // ---------------------------------------------------------------
+        // La bombolla per a les altres guies
+        // ---------------------------------------------------------------
+
+        private bool _deFora;
+        private Action _saltarDeFora;
+
+        // Una altra guia ensenya un pas a la bombolla: el botó de saltar crida 'saltar'.
+        public void EnsenyarDeFora(string missatge, Action saltar)
+        {
+            _deFora = true;
+            _saltarDeFora = saltar;
+            _finalFins = -1f;
+            AmagarFletxa();
+            if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
+            if (text != null) text.text = missatge;
+        }
+
+        public void AmagarDeFora()
+        {
+            if (!_deFora) return;
+            _deFora = false;
+            _saltarDeFora = null;
+            if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (Instancia == this) Instancia = null;
+        }
+
         // Amaga el pas d'ara. Quan el joc passi al següent, la guia torna.
         private void Saltar()
         {
+            if (_deFora) { _saltarDeFora?.Invoke(); return; }
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
             if (GameManager.Instancia != null) _pasSaltat = GameManager.Instancia.PasDeLaGuia;
             Amagar();
@@ -317,6 +354,8 @@ namespace IdleFrogs.UI
 
         private void Update()
         {
+            // La bombolla la fa servir una altra guia: aquesta ja ha acabat.
+            if (_deFora) return;
             GameManager gm = GameManager.Instancia;
             if (gm == null || !gm.PartidaCarregada) { Amagar(); return; }
 

@@ -76,12 +76,7 @@ namespace IdleFrogs.UI
                 }
                 fletxa.gameObject.SetActive(false);
             }
-            if (botoSeguent != null) botoSeguent.onClick.AddListener(() =>
-            {
-                GestorDAudio.Sonar(So.Toc);
-                if (_pas == Pas.Mosques) _pas = Pas.Tancar;
-                else if (_pasDelPa == PasDelPa.Client) _pasDelPa = PasDelPa.Restaurant;
-            });
+            if (botoSeguent != null) botoSeguent.onClick.AddListener(Saltar);
 
         }
 
@@ -333,8 +328,43 @@ namespace IdleFrogs.UI
         // Bombolla i fletxa
         // ---------------------------------------------------------------
 
+        // El botó de saltar (el de la bombolla de dalt): els passos que només
+        // expliquen passen al següent; els altres s'amaguen fins que el joc
+        // arribi al pas següent. El missatge final, fora.
+        private void Saltar()
+        {
+            GestorDAudio.Sonar(So.Toc);
+            if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
+            GameManager gm = GameManager.Instancia;
+            bool delPa = gm != null && gm.GuiaDeLaCuinaFeta;
+            if (!delPa && _pas == Pas.Mosques) { _pas = Pas.Tancar; return; }
+            if (delPa && _pasDelPa == PasDelPa.Client) { _pasDelPa = PasDelPa.Restaurant; return; }
+            _saltat = Clau;
+            Amagar();
+        }
+
+        private int _saltat = -1;
+        private int Clau
+        {
+            get
+            {
+                GameManager gm = GameManager.Instancia;
+                return gm != null && gm.GuiaDeLaCuinaFeta ? 100 + (int)_pasDelPa : (int)_pas;
+            }
+        }
+        private bool Saltat => _saltat >= 0 && _saltat == Clau && _finalFins <= 0f;
+
+        // A la bombolla de dalt (la de la guia inicial), si n'hi ha; si no, a la pròpia.
         private void Ensenyar(string missatge, bool ambBoto)
         {
+            if (Saltat) { Amagar(); return; }
+            GuiaInicial dalt = GuiaInicial.Instancia;
+            if (dalt != null)
+            {
+                if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
+                dalt.EnsenyarDeFora(missatge, Saltar);
+                return;
+            }
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = missatge;
             if (botoSeguent != null && botoSeguent.gameObject.activeSelf != ambBoto) botoSeguent.gameObject.SetActive(ambBoto);
@@ -342,6 +372,7 @@ namespace IdleFrogs.UI
 
         private void Amagar()
         {
+            if (GuiaInicial.Instancia != null) GuiaInicial.Instancia.AmagarDeFora();
             if (arrel != null && arrel.activeSelf) arrel.SetActive(false);
             SenseFletxa();
         }
@@ -363,6 +394,7 @@ namespace IdleFrogs.UI
         // Damunt d'una peça d'un panell (el mig de la vora de dalt).
         private void AlPanell(RectTransform objectiu)
         {
+            if (Saltat) { SenseFletxa(); return; }
             SenseFletxaAlMon();
             _onHaAnatLaCamera = null;
             if (objectiu == null || fletxa == null) { SenseFletxa(); return; }
@@ -379,6 +411,7 @@ namespace IdleFrogs.UI
         // s'assenyala una cosa, la càmera hi va.
         private void AlMon(Transform objectiu, Vector3 amunt = default)
         {
+            if (Saltat) { SenseFletxa(); return; }
             if (fletxa != null && fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
             if (objectiu == null) { SenseFletxaAlMon(); return; }
 
