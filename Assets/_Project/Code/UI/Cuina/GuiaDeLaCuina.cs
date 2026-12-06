@@ -40,7 +40,8 @@ namespace IdleFrogs.UI
         // Després de mirar el primer client: caçar-ne una de blat (obrir el pantà,
         // arrossegar-hi una granota, tancar, tocar la granota i acabar-la, gratis),
         // recollir-la i servir-la.
-        private enum Pas { PrimerClient, Ocupades, Panta, Control, Tancar, Granota, Acabar, Client, Final }
+        // Servit el client, la granota torna a l'or (sense granotes, el pantà no en fa).
+        private enum Pas { PrimerClient, Ocupades, Panta, Control, Tancar, Granota, Acabar, Client, Or, OrControl, Final }
 
         // La caça que la guia fa acabar: aquesta no costa gemes (OfertaDeCaca).
         public static bool PrimeraCacaGratis { get; private set; }
@@ -52,7 +53,7 @@ namespace IdleFrogs.UI
         private bool _paServit;
         private Transform _onHaAnatLaCamera;
         private bool _fletxaDelMonMeva;
-        private bool _mogut, _servida;
+        private bool _mogut, _servida, _alOr;
         private float _finalFins = -1f;
         private LlistaDePantans _llista;
         private Canvas _canvas;
@@ -185,7 +186,9 @@ namespace IdleFrogs.UI
         private void Assignada(int panta, int k)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
-            if (g != null && !string.IsNullOrEmpty(ModelDeCuina.Assignacio(g.Control(panta), k))) _mogut = true;
+            if (g == null) return;
+            if (!string.IsNullOrEmpty(ModelDeCuina.Assignacio(g.Control(panta), k))) _mogut = true;
+            else _alOr = true;
         }
         private void Servida(double diners, ComandaGuardada c)
         {
@@ -197,6 +200,21 @@ namespace IdleFrogs.UI
         }
 
         private PanellDelPanta Panell => PanellDelPanta.Instancia;
+        // Alguna granota d'un pantà comprat està posada a caçar (no fa or).
+        private bool GranotaQueNoFaOr()
+        {
+            if (_llista == null) _llista = FindFirstObjectByType<LlistaDePantans>();
+            if (_llista == null) return false;
+            for (int i = 0; i < _llista.Quantitat; i++)
+            {
+                Panta p = _llista.Obtenir(i);
+                if (p == null || !p.EstaComprat) continue;
+                for (int k = 0; k < p.GranotesActives; k++)
+                    if (!string.IsNullOrEmpty(p.Assignacio(k))) return true;
+            }
+            return false;
+        }
+
         private static bool ConfirmacioOberta => FinestraDeConfirmacio.Instancia != null && FinestraDeConfirmacio.Instancia.EstaOberta;
 
         // Una granota que caça una mosca i encara li falta: la que s'ha de tocar.
@@ -331,6 +349,14 @@ namespace IdleFrogs.UI
                     Ensenyar(Textos.T("guia.cuina.acabar"), false);
                     SenseFletxa();
                     break;
+                case Pas.Or:
+                    Ensenyar(Textos.T("guia.cuina.or"), false);
+                    AlMon(AiguaDelPanta());
+                    break;
+                case Pas.OrControl:
+                    Ensenyar(Textos.T("guia.cuina.or_control"), false);
+                    Arrossegant(Panell.PrimeraGranota, Panell.FilaDeDiners);
+                    break;
                 case Pas.Client:
                     ClientDeComanda client = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerQueEspera : null;
                     Transform bombolla = BombollaQueEspera();
@@ -367,7 +393,13 @@ namespace IdleFrogs.UI
         // mitges, torna a "toca l'aigua" (o, si ja l'has fet servir, al client).
         private void Avancar()
         {
-            if (_servida && _pas >= Pas.Panta) { _pas = Pas.Final; return; }
+            // Servit el client: si alguna granota encara caça, que torni a l'or.
+            if (_servida && _pas >= Pas.Panta && _pas < Pas.Or)
+            {
+                _alOr = false;
+                _pas = GranotaQueNoFaOr() ? Pas.Or : Pas.Final;
+                return;
+            }
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             bool lliure = g != null && g.Desbloquejada;
             switch (_pas)
@@ -391,6 +423,14 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Tancar:
                     if (!PanellObert) _pas = GranotaQueCaca() != null ? Pas.Granota : Pas.Client;
+                    break;
+                case Pas.Or:
+                    if (_alOr || !GranotaQueNoFaOr()) _pas = Pas.Final;
+                    else if (PanellObert) _pas = Pas.OrControl;
+                    break;
+                case Pas.OrControl:
+                    if (_alOr || !GranotaQueNoFaOr()) _pas = Pas.Final;
+                    else if (!PanellObert) _pas = Pas.Or;
                     break;
                 case Pas.Granota:
                     if (ConfirmacioOberta) _pas = Pas.Acabar;
@@ -416,6 +456,8 @@ namespace IdleFrogs.UI
             GameManager gm = GameManager.Instancia;
             bool delPa = gm != null && gm.GuiaDeLaCuinaFeta;
             if (delPa && _pasDelPa == PasDelPa.Client) { _pasDelPa = PasDelPa.Restaurant; return; }
+            // El de tornar a l'or és un recordatori: saltar-lo acaba la guia (si no, s'hi quedaria).
+            if (!delPa && (_pas == Pas.Or || _pas == Pas.OrControl)) { _pas = Pas.Final; return; }
             _saltat = Clau;
             Amagar();
         }

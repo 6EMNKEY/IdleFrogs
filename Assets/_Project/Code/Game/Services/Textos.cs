@@ -322,6 +322,8 @@ namespace IdleFrogs.Game
             ["guia.cuina.espera"]     = new[] { "Wait for a customer.", "Espera a un cliente.", "Espera un client." },
             ["guia.cuina.client"]     = new[] { "Tap the customer.", "Toca al cliente.", "Toca el client." },
             ["guia.cuina.ventall"]    = new[] { "Drag the order onto the customer.", "Arrastra el pedido hasta el cliente.", "Arrossega la comanda fins al client." },
+            ["guia.cuina.or"]         = new[] { "Remember: swamps make no gold without frogs to do it. Open the swamp.", "Recuerda: los pantanos no producen oro si no hay ranas para hacerlo. Abre el pantano.", "Recorda: els pantans no fan or si no hi ha granotes per fer-lo. Obre el pantà." },
+            ["guia.cuina.or_control"] = new[] { "Put the frog back on gold.", "Devuelve la rana al oro.", "Torna la granota a l'or." },
             ["guia.cuina.final"]      = new[] { "Mission complete! Keep serving customers.", "¡Misión cumplida! Sigue sirviendo clientes.", "Missió complerta! Continua servint clients." },
             ["guia.habilitat"]        = new[] { "Activate your manager's skill.", "Activa la habilidad de tu encargado.", "Activa l'habilitat del teu encarregat." },
             ["guia.habilitat.espera"] = new[] { "Tap the skill button.", "Pulsa el botón de habilidad.", "Prem el botó de l'habilitat." },
