@@ -173,7 +173,9 @@ namespace IdleFrogs.UI
             bool llesta = e != null && e.definicio != null && e.Estat == EstatDHabilitat.Llesta;
             if (!llesta) { if (_boto != null && _boto.activeSelf) _boto.SetActive(false); return; }
             if (_boto == null) FerElBoto();
-            if (_fonsDelBoto != null) _fonsDelBoto.color = ColorsDeRaresa.Per(e.definicio.raresa);
+            // Del color de la raresa; els comuns, sense tenyir (el seu gris els feia apagats).
+            if (_fonsDelBoto != null)
+                _fonsDelBoto.color = e.definicio.raresa == Raresa.Comu ? Color.white : ColorsDeRaresa.Per(e.definicio.raresa);
             if (!_boto.activeSelf) _boto.SetActive(true);
         }
 
