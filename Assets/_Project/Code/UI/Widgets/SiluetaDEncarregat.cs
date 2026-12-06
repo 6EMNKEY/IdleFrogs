@@ -194,6 +194,12 @@ namespace IdleFrogs.UI
                 if (_iconaDelBoto == null || _iconaDelBoto.sprite == null) return;
                 _iconaPerDefecte = _iconaDelBoto.sprite;
                 _colorPerDefecte = _iconaDelBoto.color;
+                // Sempre per sobre del cercle (a l'escena n'hi havia una per sota, que no es veia).
+                if (_fonsDelBoto != null)
+                {
+                    _iconaDelBoto.sortingLayerID = _fonsDelBoto.sortingLayerID;
+                    if (_iconaDelBoto.sortingOrder <= _fonsDelBoto.sortingOrder) _iconaDelBoto.sortingOrder = _fonsDelBoto.sortingOrder + 1;
+                }
                 Vector3 s = _iconaDelBoto.transform.localScale;
                 _midaDeLaIcona = Mathf.Max(_iconaPerDefecte.bounds.size.x * s.x, _iconaPerDefecte.bounds.size.y * s.y);
             }
