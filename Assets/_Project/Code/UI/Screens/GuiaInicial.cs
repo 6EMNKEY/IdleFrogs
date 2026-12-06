@@ -89,6 +89,9 @@ namespace IdleFrogs.UI
             }
         }
 
+        private static bool BotigaOberta => PanellDeBotiga.Instancia != null && PanellDeBotiga.Instancia.EstaOberta;
+        private static bool CalendariObert => PanellDelCalendari.Instancia != null && PanellDelCalendari.Instancia.EstaObert;
+
         private Panta SegonPanta =>
             llistaDePantans != null && llistaDePantans.Quantitat > 1 ? llistaDePantans.Obtenir(1) : null;
 
@@ -272,12 +275,14 @@ namespace IdleFrogs.UI
                     objectiu = () => BotoDeLHabilitat
                 },
                 // La botiga surt ara (AparicioAlHUD): una visita a recollir la recompensa diària.
+                // La fletxa va al botó de la botiga, després al regal gratis i, amb el
+                // calendari obert, a la casella d'avui.
                 new Pas {
-                    text = () => Textos.T("guia.botiga"),
+                    text = () => CalendariObert || BotigaOberta ? Textos.T("guia.botiga.espera") : Textos.T("guia.botiga"),
                     fet = () => GestorDeBotiga.Instancia == null || !GestorDeBotiga.Instancia.PotRecollirElCalendari,
-                    enCurs = () => PanellDeBotiga.Instancia != null && PanellDeBotiga.Instancia.EstaOberta,
-                    textEnCurs = () => Textos.T("guia.botiga.espera"),
-                    objectiu = () => BotoDeLaBotiga
+                    objectiu = () => CalendariObert ? PanellDelCalendari.Instancia.CasellaPerRecollir
+                                   : BotigaOberta ? PanellDeBotiga.Instancia.TargetaDelRegal
+                                   : BotoDeLaBotiga
                 },
                 new Pas {
                     text = () => Doblers < CostDeMillorarElPanta
@@ -330,6 +335,7 @@ namespace IdleFrogs.UI
         private void OnDestroy()
         {
             if (Instancia == this) Instancia = null;
+            if (_canvasDeLaFletxa != null) Destroy(_canvasDeLaFletxa.gameObject);
         }
 
         // Amaga el pas d'ara. Quan el joc passi al següent, la guia torna.
@@ -428,21 +434,18 @@ namespace IdleFrogs.UI
                 return;
             }
 
+            // Una peça de la UI (un botó del HUD, una targeta de la botiga): la
+            // fletxa de UI, que es dibuixa per sobre dels panells.
+            if (objectiu is RectTransform rt)
+            {
+                AmagarFletxaDelMon();
+                FletxaAlPanell(rt);
+                return;
+            }
+            AmagarFletxaDeUI();
             if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
             _fletxaMeva = true;
             float bot = Mathf.Sin(Time.unscaledTime * 4f) * balanceig;
-            // Un botó de la UI (a dalt de la pantalla): la fletxa, a sota i apuntant amunt.
-            if (objectiu is RectTransform rt && Camera.main != null)
-            {
-                Camera cam = Camera.main;
-                var cantonades = new Vector3[4];
-                rt.GetWorldCorners(cantonades);
-                Vector3 sota = (cantonades[0] + cantonades[3]) / 2f;   // al canvas de pantalla, en píxels
-                Vector3 mon = cam.ScreenToWorldPoint(new Vector3(sota.x, sota.y, -cam.transform.position.z));
-                fletxa.position = mon - desplacamentDeLaFletxa * 0.8f - new Vector3(0f, bot, 0f);
-                fletxa.localScale = new Vector3(_escalaDeLaFletxa.x, -Mathf.Abs(_escalaDeLaFletxa.y), _escalaDeLaFletxa.z);
-                return;
-            }
             fletxa.localScale = _escalaDeLaFletxa;
             fletxa.position = objectiu.position + desplacamentDeLaFletxa + new Vector3(0f, bot, 0f);
         }
@@ -465,9 +468,81 @@ namespace IdleFrogs.UI
         private bool _fletxaMeva;
         private void AmagarFletxa()
         {
+            AmagarFletxaDelMon();
+            AmagarFletxaDeUI();
+        }
+
+        private void AmagarFletxaDelMon()
+        {
             if (!_fletxaMeva) return;
             _fletxaMeva = false;
             if (fletxa != null && fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(false);
+        }
+
+        // ---------------------------------------------------------------
+        // La fletxa de UI: en un canvas propi per sobre de tot (la botiga, el
+        // calendari), amb el dibuix de la del món. Apunta a la peça des de
+        // dalt; si la peça és a dalt de tot (el HUD), des de sota.
+        // ---------------------------------------------------------------
+
+        private RectTransform _canvasDeLaFletxa, _fletxaDeUI;
+        private float _avall = 1f;   // -1 si el dibuix de la del món va girat (flipY)
+
+        private void FletxaAlPanell(RectTransform objectiu)
+        {
+            if (_fletxaDeUI == null) FerLaFletxaDeUI();
+            var cantonades = new Vector3[4];
+            objectiu.GetWorldCorners(cantonades);
+            Canvas c = objectiu.GetComponentInParent<Canvas>();
+            Camera cam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+            Vector2 dalt = RectTransformUtility.WorldToScreenPoint(cam, (cantonades[1] + cantonades[2]) / 2f);
+            Vector2 baix = RectTransformUtility.WorldToScreenPoint(cam, (cantonades[0] + cantonades[3]) / 2f);
+            bool desDeSota = dalt.y > Screen.height * 0.8f;
+
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasDeLaFletxa, desDeSota ? baix : dalt, null, out Vector2 p);
+            float mida = _fletxaDeUI.sizeDelta.y;
+            float bot = Mathf.Sin(Time.unscaledTime * 4f) * 14f;
+            p += desDeSota ? Vector2.down * (mida * 0.6f + bot) : Vector2.up * (mida * 0.6f + bot);
+            _fletxaDeUI.anchoredPosition = p;
+            // Apunta avall (com la del món); des de sota, girada.
+            _fletxaDeUI.localScale = new Vector3(1f, desDeSota ? -_avall : _avall, 1f);
+            if (!_fletxaDeUI.gameObject.activeSelf) _fletxaDeUI.gameObject.SetActive(true);
+        }
+
+        private void AmagarFletxaDeUI()
+        {
+            if (_fletxaDeUI != null && _fletxaDeUI.gameObject.activeSelf) _fletxaDeUI.gameObject.SetActive(false);
+        }
+
+        private void FerLaFletxaDeUI()
+        {
+            // Un canvas arrel (no penja de res): sempre a pantalla i per sobre.
+            var go = new GameObject("CanvasFletxaDeLaGuia", typeof(RectTransform));
+            Canvas c = go.AddComponent<Canvas>();
+            c.renderMode = RenderMode.ScreenSpaceOverlay;
+            c.sortingOrder = 300;
+            var s = go.AddComponent<CanvasScaler>();
+            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            s.referenceResolution = new Vector2(1920, 1080);
+            s.matchWidthOrHeight = 0.5f;
+            _canvasDeLaFletxa = (RectTransform)go.transform;
+
+            var f = new GameObject("Fletxa", typeof(RectTransform));
+            _fletxaDeUI = (RectTransform)f.transform;
+            _fletxaDeUI.SetParent(go.transform, false);
+            _fletxaDeUI.anchorMin = _fletxaDeUI.anchorMax = new Vector2(0.5f, 0.5f);
+            _fletxaDeUI.sizeDelta = new Vector2(120f, 120f);
+            Image img = f.AddComponent<Image>();
+            img.raycastTarget = false;
+            img.preserveAspect = true;
+            SpriteRenderer delMon = fletxa != null ? fletxa.GetComponentInChildren<SpriteRenderer>(true) : null;
+            if (delMon != null && delMon.sprite != null)
+            {
+                img.sprite = delMon.sprite;
+                img.color = delMon.color;
+                _avall = delMon.flipY ? -1f : 1f;
+            }
+            f.SetActive(false);
         }
     }
 }

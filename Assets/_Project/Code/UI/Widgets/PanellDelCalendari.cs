@@ -170,6 +170,10 @@ namespace IdleFrogs.UI
             Pintar();
         }
 
+        // La casella que es pot recollir ara (la guia hi apunta); null si no n'hi ha.
+        public RectTransform CasellaPerRecollir =>
+            EstaObert && GestorDeBotiga.Instancia != null && GestorDeBotiga.Instancia.PotRecollirElCalendari ? CasellaDAvui() : null;
+
         private RectTransform CasellaDAvui()
         {
             GestorDeBotiga g = GestorDeBotiga.Instancia;

@@ -61,6 +61,18 @@ namespace IdleFrogs.UI
 
         public bool EstaOberta => arrel != null && arrel.activeSelf;
 
+        // La targeta del regal gratis (la que obre el calendari), si es veu.
+        public RectTransform TargetaDelRegal
+        {
+            get
+            {
+                foreach (TargetaDeProducte t in _targetes)
+                    if (t != null && t.isActiveAndEnabled && t.Producte != null && t.Producte.obreElCalendari)
+                        return (RectTransform)t.transform;
+                return null;
+            }
+        }
+
         private void Awake()
         {
             if (Instancia != null && Instancia != this)
