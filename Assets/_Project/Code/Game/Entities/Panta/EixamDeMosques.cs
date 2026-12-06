@@ -46,6 +46,9 @@ namespace IdleFrogs.Game
         [Header("Mosques ingredient")]
         [Tooltip("La mida d'una mosca ingredient respecte a la normal (es veu el dibuix sencer)")]
         [Min(0.1f)] [SerializeField] private float midaDeLesEspecials = 0.7f;
+        [Tooltip("Quant poden sortir de la zona (el rectangle verd), en unitats locals. Quan " +
+                 "esquiven una llengua no se'n van més lluny: tornen cap a dins")]
+        [Min(0)] [SerializeField] private float margeDeLesEspecials = 0.3f;
 
         [Header("Quan una granota se'n menja una")]
         [Tooltip("Segons fins que en torna a entrar una per la vora de la zona")]
@@ -334,6 +337,19 @@ namespace IdleFrogs.Game
                 _velocitats[i] = Vector2.Lerp(_velocitats[i], desitjada, suavitat);
                 _posicions[i] += _velocitats[i] * dt;
                 if (noSortirDeLaZona) _posicions[i] = DinsDeLaZona(_posicions[i]);
+                // Les mosques ingredient no se'n van lluny del pantà: si toquen
+                // el límit, perden l'estrebada i tornen cap a dins.
+                if (especial)
+                {
+                    Vector2 dins = AProp(_posicions[i]);
+                    if (dins != _posicions[i])
+                    {
+                        if (dins.x != _posicions[i].x) _velocitats[i].x = 0f;
+                        if (dins.y != _posicions[i].y) _velocitats[i].y = 0f;
+                        _posicions[i] = dins;
+                        _objectius[i] = PuntALAtzar();
+                    }
+                }
 
                 float t = Time.time * frequenciaDelBrunzit;
                 Vector2 brunzit = new Vector2(
@@ -342,6 +358,7 @@ namespace IdleFrogs.Game
 
                 Vector2 visible = _posicions[i] + brunzit;
                 if (noSortirDeLaZona) visible = DinsDeLaZona(visible);
+                else if (especial) visible = AProp(visible);
                 Transform tr = _mosques[i].transform;
                 tr.localPosition = new Vector3(visible.x, visible.y, tr.localPosition.z);
                 _alcades[i] = visible.y;
@@ -403,6 +420,7 @@ namespace IdleFrogs.Game
             if (!Valida(i) || _estats[i] == EstatDeMosca.Menjada) return;
             if (_estats[i] == EstatDeMosca.Capturada)
                 _posicions[i] = _mosques[i].transform.localPosition;
+            if (i >= quantes) _posicions[i] = AProp(_posicions[i]);
 
             Vector2 dir = transform.InverseTransformDirection(direccioAlMon);
             dir = dir.sqrMagnitude > 1e-6f ? dir.normalized : Random.insideUnitCircle.normalized;
@@ -450,6 +468,15 @@ namespace IdleFrogs.Game
         private Vector2 PuntALAtzar() => centreDeLaZona + new Vector2(
             (Random.value - 0.5f) * MidaUtil.x,
             (Random.value - 0.5f) * MidaUtil.y);
+
+        // La zona i un marge al voltant: el que poden allunyar-se les mosques ingredient.
+        private Vector2 AProp(Vector2 p)
+        {
+            Vector2 meitat = midaDeLaZona / 2f + margeDeLesEspecials * Vector2.one;
+            return new Vector2(
+                Mathf.Clamp(p.x, centreDeLaZona.x - meitat.x, centreDeLaZona.x + meitat.x),
+                Mathf.Clamp(p.y, centreDeLaZona.y - meitat.y, centreDeLaZona.y + meitat.y));
+        }
 
         private Vector2 DinsDeLaZona(Vector2 p)
         {
