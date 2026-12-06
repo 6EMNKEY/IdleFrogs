@@ -61,6 +61,9 @@ namespace IdleFrogs.UI
         [SerializeField] private float separacioDelBoto = 0.3f;
 
         private GameObject _boto;
+
+        // El botó de l'habilitat, si ara es veu (la guia hi apunta); si no, null.
+        public Transform BotoDHabilitatVisible => _boto != null && _boto.activeInHierarchy ? _boto.transform : null;
         private SpriteRenderer _fonsDelBoto;
         private Vector3 _escalaDelBoto = Vector3.one;
         private EncarregatPosseit _assignat;

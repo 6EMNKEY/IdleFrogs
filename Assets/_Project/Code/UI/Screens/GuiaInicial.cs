@@ -269,7 +269,7 @@ namespace IdleFrogs.UI
                     fet = () => HabilitatFeta,
                     enCurs = () => PanellDEncarregatsObert,
                     textEnCurs = () => Textos.T("guia.habilitat.espera"),
-                    objectiu = () => Fill<SiluetaDEncarregat>(PrimerPanta)
+                    objectiu = () => BotoDeLHabilitat
                 },
                 // La botiga surt ara (AparicioAlHUD): una visita a recollir la recompensa diària.
                 new Pas {
@@ -339,6 +339,19 @@ namespace IdleFrogs.UI
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
             if (GameManager.Instancia != null) _pasSaltat = GameManager.Instancia.PasDeLaGuia;
             Amagar();
+        }
+
+        // El botonet de l'habilitat de l'encarregat del primer pantà; mentre no
+        // es veu (s'està recarregant), l'encarregat.
+        private Transform BotoDeLHabilitat
+        {
+            get
+            {
+                SiluetaDEncarregat sil = PrimerPanta != null ? PrimerPanta.GetComponentInChildren<SiluetaDEncarregat>() : null;
+                if (sil == null) return null;
+                Transform boto = sil.BotoDHabilitatVisible;
+                return boto != null ? boto : sil.transform;
+            }
         }
 
         private static Transform Fill<T>(Component pare) where T : Component
