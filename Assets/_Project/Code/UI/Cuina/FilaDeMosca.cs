@@ -85,13 +85,20 @@ namespace IdleFrogs.UI
                 if (t != null) t.text = (k + 1).ToString();
                 _minis[i].onClick.RemoveAllListeners();
                 _minis[i].onClick.AddListener(() => _panell.Triar(k));
+                // També s'arrossega d'aquesta fila a una altra.
+                MiniDeGranota mini = _minis[i].GetComponent<MiniDeGranota>();
+                if (mini == null) mini = _minis[i].gameObject.AddComponent<MiniDeGranota>();
+                mini.Inicialitzar(_panell, k);
             }
         }
 
         public void OnDrop(PointerEventData e)
         {
-            FitxaDeGranota f = e.pointerDrag != null ? e.pointerDrag.GetComponent<FitxaDeGranota>() : null;
-            if (f != null && _panell != null) _panell.Assignar(f.Index, this);
+            if (e.pointerDrag == null || _panell == null) return;
+            FitxaDeGranota f = e.pointerDrag.GetComponent<FitxaDeGranota>();
+            if (f != null) { _panell.Assignar(f.Index, this); return; }
+            MiniDeGranota m = e.pointerDrag.GetComponent<MiniDeGranota>();
+            if (m != null && m.Index >= 0) _panell.Assignar(m.Index, this);
         }
 
         public void OnPointerClick(PointerEventData e)

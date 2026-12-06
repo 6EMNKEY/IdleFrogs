@@ -225,10 +225,13 @@ namespace IdleFrogs.UI
             Refrescar();
         }
 
-        public void ComencarArrossegar(FitxaDeGranota f, Vector2 pantalla)
+        public void ComencarArrossegar(FitxaDeGranota f, Vector2 pantalla) => ComencarArrossegar(f.Index, pantalla);
+
+        // La granota k (des de la columna o des d'una fila): el seu dibuix segueix el dit.
+        public void ComencarArrossegar(int k, Vector2 pantalla)
         {
             if (fantasma == null || _panta == null) return;
-            fantasma.sprite = _panta.DibuixDeLaGranota(f.Index);
+            fantasma.sprite = _panta.DibuixDeLaGranota(k);
             fantasma.preserveAspect = true;
             fantasma.gameObject.SetActive(true);
             fantasma.transform.SetAsLastSibling();
