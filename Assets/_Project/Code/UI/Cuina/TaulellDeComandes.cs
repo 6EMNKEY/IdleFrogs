@@ -112,6 +112,16 @@ namespace IdleFrogs.UI
             }
         }
 
+        // El primer de la fila, encara que encara hi camini (la càmera el segueix).
+        public ClientDeComanda PrimerDeLaFila
+        {
+            get
+            {
+                foreach (ClientDeComanda c in _fila) if (c != null && c.EsALaFila) return c;
+                return null;
+            }
+        }
+
         public ClientDeComanda ClientDe(long numero)
         {
             foreach (ClientDeComanda c in _fila) if (c != null && c.Numero == numero) return c;

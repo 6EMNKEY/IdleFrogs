@@ -289,6 +289,10 @@ namespace IdleFrogs.Game
         // (pantà, granota): una granota ha canviat de feina (per a la guia).
         public event Action<int, int> EnAssignar;
 
+        // La guia la posa mentre ensenya a caçar: les caces no avancen soles
+        // (s'acaben des de la granota). Les que ja s'han acabat sí que arriben.
+        public bool CacesAturades { get; set; }
+
         // Posa la granota k d'un pantà a fer diners (id buit) o a caçar una mosca
         // que aquell pantà pugui caçar.
         public bool AssignarGranota(int panta, int k, string id)

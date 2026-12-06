@@ -346,6 +346,7 @@ namespace IdleFrogs.UI
 
         private ClientDeComanda _clientEnsenyat;
         private bool _ensenyantElClient;
+        private bool _clientArribat;
 
         private bool PrimerClient(GameManager gm)
         {
@@ -356,17 +357,23 @@ namespace IdleFrogs.UI
                 ClientVist(gm);
                 return false;
             }
-            ClientDeComanda c = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerQueEspera : null;
+            ClientDeComanda c = TaulellDeComandes.Instancia != null ? TaulellDeComandes.Instancia.PrimerDeLaFila : null;
             if (c == null) { _clientEnsenyat = null; return false; }
 
-            // La primera vegada, fora els panells que tapen el món i la càmera cap a ell.
+            // En sortir, fora els panells que tapen el món; i la càmera el segueix
+            // mentre camina fins al seu lloc (i el centra quan hi arriba).
             if (c != _clientEnsenyat)
             {
                 _clientEnsenyat = c;
                 if (PanellDEncarregats.Instancia != null && PanellDEncarregats.Instancia.EstaObert) PanellDEncarregats.Instancia.Tancar();
                 if (PanellDeMillora.Instancia != null && PanellDeMillora.Instancia.EstaObert) PanellDeMillora.Instancia.Tancar();
+                _clientArribat = false;
+            }
+            if (!_clientArribat)
+            {
                 ControladorDeCamera cam = Camera.main != null ? Camera.main.GetComponent<ControladorDeCamera>() : null;
                 if (cam != null) cam.CentrarEn(c.transform.position);
+                _clientArribat = c.EsperaAlSeuLloc;
             }
 
             _ensenyantElClient = true;

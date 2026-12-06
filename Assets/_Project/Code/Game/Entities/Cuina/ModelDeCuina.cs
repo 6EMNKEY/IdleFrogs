@@ -350,6 +350,13 @@ namespace IdleFrogs.Game
         public static double SegonsQueFalten(ControlDePanta c, int k, double segons, DateTime ara) =>
             Comencada(c, k) ? Math.Max(0, segons * (1 - Progres(c, k, segons, ara))) : segons;
 
+        // Atura el rellotge d'una caça: l'inici es mou endavant aquests segons.
+        public static void Endarrerir(ControlDePanta c, int k, double segons)
+        {
+            if (!Comencada(c, k) || segons <= 0) return;
+            c.iniciUtc[k] = DateTime.FromBinary(c.iniciUtc[k]).AddSeconds(segons).ToBinary();
+        }
+
         // Acabar-la ara (anunci o gemes).
         public static void Acabar(ControlDePanta c, int k, double segons, DateTime ara)
         {

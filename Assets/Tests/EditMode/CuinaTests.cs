@@ -477,5 +477,17 @@ namespace IdleFrogs.Tests.EditMode
             Assert.AreEqual("ing_ou", c.granotes[0]);
             Assert.AreEqual("ing_ou", comanda.linies[0].id);
         }
+    
+
+        // La guia atura la caça: moure l'inici endavant el temps que passa la deixa on era.
+        [Test]
+        public void EndarrerirAturaElRellotge()
+        {
+            var c = new ControlDePanta();
+            ModelDeCuina.Comencar(c, 0, Ara);
+            Assert.AreEqual(0.5, ModelDeCuina.Progres(c, 0, 60, Ara.AddSeconds(30)), 1e-9);
+            ModelDeCuina.Endarrerir(c, 0, 30);
+            Assert.AreEqual(0.5, ModelDeCuina.Progres(c, 0, 60, Ara.AddSeconds(60)), 1e-9);
+        }
     }
 }

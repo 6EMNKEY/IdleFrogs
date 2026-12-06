@@ -431,6 +431,8 @@ namespace IdleFrogs.Game
             return millor;
         }
 
+        private System.DateTime _darreraCaca;
+
         // Cada frame: les que cacen comencen, i les que ja la tenen la porten.
         private void PortarLesCaces()
         {
@@ -438,6 +440,8 @@ namespace IdleFrogs.Game
             if (g == null || !EstaComprat || !g.Desbloquejada) return;
             ControlDePanta c = Control;
             var ara = System.DateTime.UtcNow;
+            double pas = _darreraCaca != default ? (ara - _darreraCaca).TotalSeconds : 0;
+            _darreraCaca = ara;
             for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
             {
                 string id = MoscaDeLaGranota(k, out int triada);
@@ -445,7 +449,11 @@ namespace IdleFrogs.Game
                 if (id == null || granota == null || !granota.gameObject.activeSelf) continue;
                 if (!string.IsNullOrEmpty(ModelDeCuina.Pendent(c, k))) continue;   // espera que la recullin
                 if (!ModelDeCuina.Comencada(c, k)) { ModelDeCuina.Comencar(c, k, ara); continue; }
-                if (ModelDeCuina.Progres(c, k, SegonsDeCaca(id), ara) < 1) continue;
+                if (ModelDeCuina.Progres(c, k, SegonsDeCaca(id), ara) < 1)
+                {
+                    if (g.CacesAturades) ModelDeCuina.Endarrerir(c, k, pas);
+                    continue;
+                }
                 int index = k;
                 string mosca = id;
                 granota.PortarIngredient(triada, () => g.Lliurar(_index, index, mosca, granota.transform.position));

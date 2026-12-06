@@ -56,6 +56,8 @@ namespace IdleFrogs.UI
         private float _finalFins = -1f;
         private LlistaDePantans _llista;
         private Canvas _canvas;
+        private float _angleAvall;
+        private Vector3 _escalaDeLaFletxa = Vector3.one;
 
         private void Awake()
         {
@@ -78,7 +80,9 @@ namespace IdleFrogs.UI
                     img.sprite = delMon.sprite;
                     img.color = delMon.color;
                     img.preserveAspect = true;
-                    if (delMon.flipY) fletxa.localScale = new Vector3(1f, -1f, 1f);
+                    // Girada com la del món (que apunta avall); els miralls, igual.
+                    _angleAvall = delMon.transform.eulerAngles.z;
+                    _escalaDeLaFletxa = new Vector3(delMon.flipX ? -1f : 1f, delMon.flipY ? -1f : 1f, 1f);
                 }
                 fletxa.gameObject.SetActive(false);
             }
@@ -250,24 +254,34 @@ namespace IdleFrogs.UI
             GameManager gm = GameManager.Instancia;
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             PrimeraCacaGratis = false;
+            bool aturar = false;
+            try { aturar = LateUpdateDeLaGuia(); }
+            finally { if (g != null) g.CacesAturades = aturar; }
+        }
+
+        // Torna si les caces han d'estar aturades (mentre s'ensenya a caçar-ne una).
+        private bool LateUpdateDeLaGuia()
+        {
+            GameManager gm = GameManager.Instancia;
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
 
             if (_finalFins > 0f)
             {
                 if (Time.unscaledTime >= _finalFins) { _finalFins = -1f; Amagar(); }
-                return;
+                return false;
             }
             // Primer la guia inicial; i només una vegada. Surt quan arriben els
             // clients (a les 900 monedes); després, la del pa.
             if (gm == null || g == null || !gm.PartidaCarregada || !gm.GuiaAcabada || !g.ComandesObertes)
             {
                 Amagar();
-                return;
+                return false;
             }
             if (gm.GuiaDeLaCuinaFeta)
             {
-                if (gm.GuiaDelPaFeta) { Amagar(); return; }
+                if (gm.GuiaDelPaFeta) { Amagar(); return false; }
                 GuiaDelPa(gm, g);
-                return;
+                return false;
             }
 
             Avancar();
@@ -278,7 +292,7 @@ namespace IdleFrogs.UI
                 Ensenyar(Textos.T("guia.cuina.final"), false);
                 SenseFletxa();
                 _finalFins = Time.unscaledTime + segonsDelMissatgeFinal;
-                return;
+                return false;
             }
 
             switch (_pas)
@@ -301,11 +315,11 @@ namespace IdleFrogs.UI
                     break;
                 case Pas.Control:
                     Ensenyar(Textos.T("guia.cuina.control"), false);
-                    AlPanell(Panell.PrimeraGranota);
+                    Arrossegant(Panell.PrimeraGranota, Panell.FilaDeLaPrimeraMosca);
                     break;
                 case Pas.Tancar:
                     Ensenyar(Textos.T("guia.cuina.tancar"), false);
-                    AlPanell(Panell.Tancament);
+                    AlCostat(Panell.Tancament);
                     break;
                 case Pas.Granota:
                     PrimeraCacaGratis = true;
@@ -343,6 +357,10 @@ namespace IdleFrogs.UI
                     }
                     break;
             }
+
+            // Mentre s'ensenya a caçar-ne una, la caça no s'acaba sola: s'acaba des de la granota.
+            // (Si el jugador salta el pas, no: que no quedi aturada per sempre.)
+            return !Saltat && (_pas == Pas.Panta || _pas == Pas.Control || _pas == Pas.Tancar || _pas == Pas.Granota || _pas == Pas.Acabar);
         }
 
         // Els passos del panell només valen amb el panell obert: tancat a
@@ -508,14 +526,62 @@ namespace IdleFrogs.UI
             Posar(cam.WorldToScreenPoint(mon));
         }
 
+        // Damunt del punt, apuntant avall.
         private void Posar(Vector2 pantalla)
         {
-            if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
-            var pare = (RectTransform)fletxa.parent;
-            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
-            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pantalla, ui, out Vector2 local)) return;
+            if (!ALaFletxa(pantalla, out Vector2 local)) return;
+            fletxa.localEulerAngles = new Vector3(0f, 0f, _angleAvall);
             float bot = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * balanceig;
             fletxa.anchoredPosition = local + Vector2.up * (separacio + fletxa.rect.height / 2f + bot);
+        }
+
+        private bool ALaFletxa(Vector2 pantalla, out Vector2 local)
+        {
+            local = Vector2.zero;
+            if (fletxa == null) return false;
+            if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
+            fletxa.localScale = _escalaDeLaFletxa;
+            var pare = (RectTransform)fletxa.parent;
+            Camera ui = _canvas != null && _canvas.renderMode != RenderMode.ScreenSpaceOverlay ? _canvas.worldCamera : null;
+            return RectTransformUtility.ScreenPointToLocalPointInRectangle(pare, pantalla, ui, out local);
+        }
+
+        // El mig d'una peça d'un panell, en píxels de pantalla.
+        private static Vector2 Mig(RectTransform r, int a, int b)
+        {
+            var cantonades = new Vector3[4];
+            r.GetWorldCorners(cantonades);
+            Canvas c = r.GetComponentInParent<Canvas>();
+            Camera cam = c != null && c.renderMode != RenderMode.ScreenSpaceOverlay ? c.worldCamera : null;
+            return RectTransformUtility.WorldToScreenPoint(cam, (cantonades[a] + cantonades[b]) / 2f);
+        }
+
+        // Ensenya el gest d'arrossegar: la fletxa (apuntant avall) va de la
+        // peça 'des' a la peça 'fins', s'hi espera i torna a començar.
+        private void Arrossegant(RectTransform des, RectTransform fins)
+        {
+            SenseFletxaAlMon();
+            _onHaAnatLaCamera = null;
+            if (Saltat || des == null || fins == null) { if (fins == null) AlPanell(des); else SenseFletxa(); return; }
+            Vector2 a = (Mig(des, 0, 2)), b = (Mig(fins, 0, 2));   // el centre de cada peça
+            const float cicle = 2f;
+            float t = Mathf.Repeat(Time.unscaledTime, cicle) / cicle;
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.2f, 0.75f, t));
+            if (!ALaFletxa(Vector2.Lerp(a, b, u), out Vector2 local)) return;
+            fletxa.localEulerAngles = new Vector3(0f, 0f, _angleAvall);
+            fletxa.anchoredPosition = local + Vector2.up * (fletxa.rect.height / 2f);
+        }
+
+        // Al costat esquerre d'una peça, sense girar (el dibuix apunta a la dreta): la creu.
+        private void AlCostat(RectTransform objectiu)
+        {
+            SenseFletxaAlMon();
+            _onHaAnatLaCamera = null;
+            if (Saltat || objectiu == null) { SenseFletxa(); return; }
+            if (!ALaFletxa(Mig(objectiu, 0, 1), out Vector2 local)) return;
+            fletxa.localEulerAngles = Vector3.zero;
+            float bot = Mathf.Abs(Mathf.Sin(Time.unscaledTime * 4f)) * balanceig;
+            fletxa.anchoredPosition = local + Vector2.left * (separacio * 0.5f + fletxa.rect.width / 2f + bot);
         }
     }
 }

@@ -53,6 +53,16 @@ namespace IdleFrogs.UI
             }
         }
         public RectTransform Mosques => contingut != null ? (RectTransform)contingut.parent.parent : null;
+        // La fila de la primera mosca que aquest pantà pot caçar (la guia hi porta la granota).
+        public RectTransform FilaDeLaPrimeraMosca
+        {
+            get
+            {
+                foreach (FilaDeMosca f in _files)
+                    if (f != null && f.gameObject.activeSelf && f.Permes && f.Id.Length > 0) return (RectTransform)f.transform;
+                return null;
+            }
+        }
         public RectTransform Tancament => botoTancar != null ? (RectTransform)botoTancar.transform : null;
 
         private void Awake()
