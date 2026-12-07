@@ -107,9 +107,9 @@ namespace IdleFrogs.EditorTools
                 ("ing_blat", "Corn fly", "Mosca de maíz", "Mosca de blat", new Color(0.96f, 0.76f, 0.15f), 0, 1, 60),
                 // La mosca d'ou (art de Krita) substitueix la vermella. Des del cinquè pantà.
                 ("ing_ou", "Egg fly", "Mosca de huevo", "Mosca d'ou", new Color(0.93f, 0.66f, 0.36f), 0, 4, 3 * 60),
-                ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 8, 5 * 60),   // des del novè pantà
-                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 9, 12 * 60),
-                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 14, 25 * 60),
+                ("ing_verda", "Green fly", "Mosca verde", "Mosca verda", new Color(0.27f, 0.7f, 0.27f), 0, 9, 5 * 60),   // des del pantà 10
+                ("ing_mosquit", "Mosquito", "Mosquito", "Mosquit", new Color(0.6f, 0.6f, 0.63f), 0, 14, 12 * 60),   // des del pantà 15
+                ("ing_libellula", "Dragonfly", "Libélula", "Libèl·lula", new Color(0.16f, 0.78f, 0.82f), 0, 21, 25 * 60),   // des del pantà 22
                 ("ing_escarabat", "Beetle", "Escarabajo", "Escarabat", new Color(0.47f, 0.31f, 0.16f), 1, 0, 8 * 60),
                 ("ing_cuc_llum", "Firefly", "Luciérnaga", "Cuc de llum", new Color(0.94f, 0.86f, 0.24f), 1, 4, 40 * 60),
                 ("ing_papallona", "Butterfly", "Mariposa", "Papallona", new Color(0.94f, 0.51f, 0.78f), 1, 8, 90 * 60),
