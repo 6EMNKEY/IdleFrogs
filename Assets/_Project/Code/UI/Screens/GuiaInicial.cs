@@ -52,6 +52,10 @@ namespace IdleFrogs.UI
         [Header("Final")]
         [SerializeField] private float segonsDelMissatgeFinal = 4f;
 
+        [Header("Bombolla apartada")]
+        [Tooltip("Als passos que ensenyen un pantà (comprar el segon), la bombolla s'aparta això perquè es vegi")]
+        [SerializeField] private Vector2 desplacamentAlPanta = new Vector2(-320f, 0f);
+
         private struct Pas
         {
             public Func<string> text;
@@ -59,6 +63,7 @@ namespace IdleFrogs.UI
             public Func<bool> enCurs;        // null = el pas no té espera
             public Func<string> textEnCurs;  // null = mentre espera, la bombolla s'amaga
             public Func<Transform> objectiu;
+            public bool apartada;            // la bombolla s'aparta (desplacamentAlPanta)
         }
 
         private Pas[] _passos;
@@ -298,7 +303,8 @@ namespace IdleFrogs.UI
                         ? Falten(SegonPanta.PreuDeCompra, Textos.T("guia.segon"))
                         : Textos.T("guia.segon"),
                     fet = () => SegonPanta != null && SegonPanta.EstaComprat,
-                    objectiu = () => Fill<BotoDeCompra>(SegonPanta)
+                    objectiu = () => Fill<BotoDeCompra>(SegonPanta),
+                    apartada = true
                 },
             };
 
@@ -391,6 +397,7 @@ namespace IdleFrogs.UI
             _ensenyantElClient = true;
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.client_nou");
+            Desplacar(Vector2.zero);
             AmagarFletxaDeUI();
             if (fletxa == null) return true;
             if (!fletxa.gameObject.activeSelf) fletxa.gameObject.SetActive(true);
@@ -418,6 +425,7 @@ namespace IdleFrogs.UI
             _ensenyantAutoRecollir = true;
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.auto");
+            Desplacar(Vector2.zero);
             AmagarFletxaDelMon();
             FletxaAlPanell((RectTransform)casella.transform);
             return true;
@@ -530,6 +538,7 @@ namespace IdleFrogs.UI
             if (esperant && pas.textEnCurs == null) { Amagar(); return; }
 
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
+            Desplacar(pas.apartada ? desplacamentAlPanta : Vector2.zero);
             if (text != null)
                 text.text = esperant && pas.textEnCurs != null ? pas.textEnCurs() : pas.text();
 
@@ -562,6 +571,7 @@ namespace IdleFrogs.UI
         {
             if (arrel != null) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.final");
+            Desplacar(Vector2.zero);
             AmagarFletxa();
             _finalFins = Time.unscaledTime + segonsDelMissatgeFinal;
         }

@@ -357,6 +357,13 @@ namespace IdleFrogs.Game
             c.iniciUtc[k] = DateTime.FromBinary(c.iniciUtc[k]).AddSeconds(segons).ToBinary();
         }
 
+        // Fa córrer el rellotge d'una caça més de pressa: l'inici es mou enrere.
+        public static void Avancar(ControlDePanta c, int k, double segons)
+        {
+            if (!Comencada(c, k) || segons <= 0) return;
+            c.iniciUtc[k] = DateTime.FromBinary(c.iniciUtc[k]).AddSeconds(-segons).ToBinary();
+        }
+
         // Acabar-la ara (anunci o gemes).
         public static void Acabar(ControlDePanta c, int k, double segons, DateTime ara)
         {
@@ -494,13 +501,41 @@ namespace IdleFrogs.Game
 
         // Treu un plat de la cua i torna els ingredients.
         // El primer (el que ja es cuina) no es pot treure: només els que esperen.
-        public static bool Desencuar(DadesDeCuina d, ReceptariDeCuina r, int index, DateTime ara)
+        // Treu el plat i de la cua i torna els ingredients al rebost, fins on
+        // hi càpiguen (els que no, es perden: PerdutsEnDesencuar).
+        public static bool Desencuar(DadesDeCuina d, ReceptariDeCuina r, int index, DateTime ara, int capacitat = int.MaxValue)
         {
             if (index <= 0 || index >= d.cua.Count) return false;
             DefPlat plat = r.Plat(d.cua[index]);
-            if (plat != null) foreach ((string id, int q) in plat.ingredients) d.Sumar(id, q);
+            if (plat != null)
+            {
+                int lloc = Math.Max(0, capacitat - d.Total);
+                foreach ((string id, int q) in plat.ingredients)
+                {
+                    int cap = Math.Min(q, lloc);
+                    lloc -= cap;
+                    if (cap > 0) d.Sumar(id, cap);
+                }
+            }
             d.cua.RemoveAt(index);
             return true;
+        }
+
+        // El que es perdria en treure'l: els ingredients que no caben al rebost.
+        public static List<(string id, int quants)> PerdutsEnDesencuar(DadesDeCuina d, ReceptariDeCuina r, int index, int capacitat)
+        {
+            var l = new List<(string, int)>();
+            if (index <= 0 || index >= d.cua.Count) return l;
+            DefPlat plat = r.Plat(d.cua[index]);
+            if (plat == null) return l;
+            int lloc = Math.Max(0, capacitat - d.Total);
+            foreach ((string id, int q) in plat.ingredients)
+            {
+                int cap = Math.Min(q, lloc);
+                lloc -= cap;
+                if (q > cap) l.Add((id, q - cap));
+            }
+            return l;
         }
 
         // Els plats que ja haurien d'estar fets: van a l'inventari. Torna quants.

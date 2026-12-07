@@ -489,5 +489,34 @@ namespace IdleFrogs.Tests.EditMode
             ModelDeCuina.Endarrerir(c, 0, 30);
             Assert.AreEqual(0.5, ModelDeCuina.Progres(c, 0, 60, Ara.AddSeconds(60)), 1e-9);
         }
+    
+
+        // Treure un plat de la cua amb el rebost ple: el que no hi cap es perd (i es pot saber abans).
+        [Test]
+        public void DesencuarAmbElRebostPlePerdElQueNoHiCap()
+        {
+            DadesDeCuina d = Amb(("blava", 4), ("vermella", 2));
+            DefPlat broqueta = _r.Plat("broqueta");          // 2 blaves i 1 vermella
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 100, Ara));
+            Assert.IsTrue(ModelDeCuina.Encuar(d, broqueta, 100, Ara));
+            // Queden 0 blaves i 0 vermelles; hi posem 9 coses més en un rebost de 10.
+            d.Sumar("escarabat", 9);
+            var perduts = ModelDeCuina.PerdutsEnDesencuar(d, _r, 1, 10);
+            CollectionAssert.AreEqual(new[] { ("blava", 1), ("vermella", 1) }, perduts);
+            Assert.IsTrue(ModelDeCuina.Desencuar(d, _r, 1, Ara, 10));
+            Assert.AreEqual(1, d.Quantitat("blava"));
+            Assert.AreEqual(0, d.Quantitat("vermella"));
+            Assert.AreEqual(10, d.Total);
+        }
+
+        // L'habilitat de l'encarregat: el rellotge de la caça corre més.
+        [Test]
+        public void AvancarFaCorrerLaCaca()
+        {
+            var c = new ControlDePanta();
+            ModelDeCuina.Comencar(c, 0, Ara);
+            ModelDeCuina.Avancar(c, 0, 15);
+            Assert.AreEqual(0.5, ModelDeCuina.Progres(c, 0, 60, Ara.AddSeconds(15)), 1e-9);
+        }
     }
 }

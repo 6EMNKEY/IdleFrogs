@@ -442,6 +442,7 @@ namespace IdleFrogs.Game
             var ara = System.DateTime.UtcNow;
             double pas = _darreraCaca != default ? (ara - _darreraCaca).TotalSeconds : 0;
             _darreraCaca = ara;
+            double factorDHabilitat = BonusPassiu.treball > 0 ? Bonus.treball / BonusPassiu.treball : 1;
             for (int k = 0; k < GranotesActives && k < slotsGranotes.Length; k++)
             {
                 string id = MoscaDeLaGranota(k, out int triada);
@@ -452,6 +453,9 @@ namespace IdleFrogs.Game
                 if (ModelDeCuina.Progres(c, k, SegonsDeCaca(id), ara) < 1)
                 {
                     if (g.CacesAturades) ModelDeCuina.Endarrerir(c, k, pas);
+                    // L'habilitat de l'encarregat (velocitat de treball) també fa caçar
+                    // més de pressa mentre dura: x2 = el doble de temps per segon.
+                    else if (factorDHabilitat > 1) ModelDeCuina.Avancar(c, k, (factorDHabilitat - 1) * pas);
                     continue;
                 }
                 int index = k;

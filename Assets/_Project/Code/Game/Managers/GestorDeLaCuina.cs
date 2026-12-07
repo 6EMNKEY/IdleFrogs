@@ -487,10 +487,14 @@ namespace IdleFrogs.Game
             return fet;
         }
 
+        // El que es perdria en treure de la cua el plat index (el rebost és ple).
+        public List<(string id, int quants)> PerdutsEnDesencuar(int index) =>
+            Receptari != null ? ModelDeCuina.PerdutsEnDesencuar(_dades, Receptari, index, Capacitat) : new List<(string, int)>();
+
         public bool Desencuar(int index)
         {
             if (Receptari == null) return false;
-            bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, DateTime.UtcNow);
+            bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, DateTime.UtcNow, Capacitat);
             if (fet) EnCanvi?.Invoke();
             return fet;
         }

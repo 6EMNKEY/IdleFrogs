@@ -223,7 +223,28 @@ namespace IdleFrogs.UI
         {
             // El que ja es cuina no es pot treure.
             if (index == 0) { GestorDAudio.Sonar(So.Error); Missatge(Textos.T("cuina.ja_es_cuina")); return; }
-            if (GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.Desencuar(index)) GestorDAudio.Sonar(So.Cancellar);
+            GestorDeLaCuina g = GestorDeLaCuina.Instancia;
+            if (g == null) return;
+            // Amb el rebost ple, els ingredients que no hi caben es perden: es pregunta.
+            var perduts = g.PerdutsEnDesencuar(index);
+            if (perduts.Count == 0) { if (g.Desencuar(index)) GestorDAudio.Sonar(So.Cancellar); return; }
+            string plat = index < g.Cua.Count ? g.Cua[index] : null;
+            var icones = new List<IconaDeConfirmacio>();
+            foreach ((string id, int n) in perduts)
+                icones.Add(new IconaDeConfirmacio(IconesDeCuina.Sprite(id), IconesDeCuina.Color(id), $"x{n}", id));
+            GestorDAudio.Sonar(So.Error);
+            FinestraDeConfirmacio.Preguntar(
+                Textos.T("cuina.rebost_ple_titol"),
+                Textos.T("cuina.es_perdran"),
+                () =>
+                {
+                    // Mentre es pensava, la cua pot haver avançat: el mateix plat, on sigui ara.
+                    int ara = -1;
+                    for (int i = 1; i < g.Cua.Count; i++) if (g.Cua[i] == plat) { ara = i; break; }
+                    if (ara > 0 && g.Desencuar(ara)) GestorDAudio.Sonar(So.Cancellar);
+                },
+                perillosa: true,
+                icones: icones);
         }
 
         private void PerALesComandes()

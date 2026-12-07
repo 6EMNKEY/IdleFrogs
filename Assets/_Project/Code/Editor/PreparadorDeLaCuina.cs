@@ -51,6 +51,7 @@ namespace IdleFrogs.EditorTools
             IconesDHabilitat(informe);
             InventariAUIGlobal(informe);
             CalendariAUIGlobal(informe);
+            CadenaAUIGlobal(informe);
             Escena(tenda, informe);
 
             AssetDatabase.SaveAssets();
@@ -693,6 +694,7 @@ namespace IdleFrogs.EditorTools
                 Undo.AddComponent<RestaurantPerReparar>(tenda.gameObject);
                 informe.Add("Restaurant: espatllat fins que es repara");
             }
+            if (BotoDeLaCadenaAlHUD()) informe.Add("HUD: \"?\" al costat de l'ingrés idle (pantans i tren)");
             if (AutoRecollir()) informe.Add("HUD: \"Recollir sol\" sota els diners");
             else informe.Add("HUD: \"Recollir sol\" es conserva com l'has deixat");
         }
@@ -1478,6 +1480,76 @@ namespace IdleFrogs.EditorTools
                 informe.Add("UIGlobal: inventari amb pestanyes (mosques, menjar, materials, objectes)");
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // ---------------------------------------------------------------
+        // UIGlobal: el panell del "?" de l'ingrés idle (pantans i tren)
+        // ---------------------------------------------------------------
+
+        private static void CadenaAUIGlobal(List<string> informe)
+        {
+            GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
+            try
+            {
+                Transform vell = arrel.transform.Find("CanvasCadena");
+                if (vell != null) Object.DestroyImmediate(vell.gameObject);
+                Transform canvas = NouCanvas("CanvasCadena", 46, arrel.transform);
+                var (ombra, c) = Finestra("PanellDeLaCadena", canvas, 0.28f, 0.22f, 0.72f, 0.78f);
+                Localitzat(Text("TextTitol", c, 0.05f, 0.82f, 0.85f, 0.97f, "Production", LletraTitol, Color.black, TextAlignmentOptions.Left), "cadena.titol");
+                Button tancar = CreuA(c, 0.86f, 0.84f, 0.97f, 0.98f);
+
+                (TMP_Text valor, GameObject marca) Fila_(string nom, string clau, string icona, float y0, float y1)
+                {
+                    Image fons = Caixa(nom, c, 0.04f, y0, 0.96f, y1, Pergami);
+                    fons.raycastTarget = false;
+                    Image ic = Caixa("Icona", fons.transform, 0.02f, 0.1f, 0.17f, 0.9f, Color.white);
+                    ic.preserveAspect = true;
+                    ic.raycastTarget = false;
+                    IconaDeBoto(ic, icona);
+                    Localitzat(Text("TextNom", fons.transform, 0.2f, 0.1f, 0.5f, 0.9f, nom, LletraText, Color.black, TextAlignmentOptions.Left), clau);
+                    TMP_Text v = Text("TextValor", fons.transform, 0.5f, 0.1f, 0.86f, 0.9f, "0/s", LletraSeccio, Color.black, TextAlignmentOptions.Right);
+                    v.fontStyle = FontStyles.Bold;
+                    TMP_Text m = Text("Marca", fons.transform, 0.87f, 0.05f, 0.98f, 0.95f, "!", 70, Vermell);
+                    m.fontStyle = FontStyles.Bold;
+                    return (v, m.gameObject);
+                }
+                var (pantans, marcaPantans) = Fila_("Pantans", "cadena.pantans", "icons/granotes.png", 0.56f, 0.78f);
+                var (tren, marcaTren) = Fila_("Tren", "cadena.tren", "icons/IconaCarrega.png", 0.31f, 0.53f);
+                Localitzat(Text("TextNota", c, 0.05f, 0.03f, 0.95f, 0.28f, "", LletraPetita, Vora), "cadena.nota");
+
+                var p = ombra.gameObject.AddComponent<PanellDeLaCadena>();
+                Assignar(p, "arrel", ombra.gameObject);
+                Assignar(p, "botoTancar", tancar);
+                Assignar(p, "textPantans", pantans);
+                Assignar(p, "textTren", tren);
+                Assignar(p, "marcaPantans", marcaPantans);
+                Assignar(p, "marcaTren", marcaTren);
+                TancarAmbElFons(ombra, p.Tancar);
+                PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
+                informe.Add("UIGlobal: panell de la producció (pantans i tren, el \"!\" al que frena)");
+            }
+            finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // El "?" a la dreta de l'ingrés idle. Només si encara no hi és (si l'has mogut, no es toca).
+        private static bool BotoDeLaCadenaAlHUD()
+        {
+            if (Object.FindFirstObjectByType<BotoDeLaCadena>(FindObjectsInactive.Include) != null) return false;
+            TextDeIngresIdle idle = Object.FindFirstObjectByType<TextDeIngresIdle>(FindObjectsInactive.Include);
+            if (idle == null) return false;
+            Image boto = Caixa("BotoDeLaCadena", idle.transform, 1f, 0.5f, 1f, 0.5f, Taronja);
+            boto.sprite = Rodona;
+            boto.rectTransform.pivot = new Vector2(0f, 0.5f);
+            boto.rectTransform.sizeDelta = new Vector2(56, 56);
+            boto.rectTransform.anchoredPosition = new Vector2(10, 0);
+            boto.gameObject.AddComponent<Outline>().effectColor = Vora;
+            boto.gameObject.AddComponent<Button>();
+            TMP_Text t = Text("Text", boto.transform, 0, 0, 1, 1, "?", 40, Color.white);
+            t.fontStyle = FontStyles.Bold;
+            t.raycastTarget = false;
+            boto.gameObject.AddComponent<BotoDeLaCadena>();
+            Undo.RegisterCreatedObjectUndo(boto.gameObject, "Botó de la producció");
+            return true;
         }
 
         // ---------------------------------------------------------------
