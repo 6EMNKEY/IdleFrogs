@@ -20,5 +20,5 @@ MonoBehaviour:
   icona: {fileID: 4080159004721374580, guid: 6041680bea4fb14e595aceadfde8dafd, type: 3}
   color: {r: 0.27, g: 0.7, b: 0.27, a: 1}
   territori: 0
-  pantaMinim: 5
+  pantaMinim: 8
   segonsDeCaca: 300
