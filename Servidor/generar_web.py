@@ -14,10 +14,10 @@ DATA_ES="7 de diciembre de 2026"; DATA_EN="7 December 2026"
 
 # El que surt entre [claudàtors] a les pàgines. Buit = es queda el text entre claudàtors.
 DADES={
-    "[NOMBRE Y APELLIDOS O RAZÓN SOCIAL]": "", "[FULL NAME OR COMPANY NAME]": "",
-    "[NIF]": "",
-    "[DIRECCIÓN]": "", "[ADDRESS]": "",
-    "[REGIÓN, p. ej. Frankfurt, Alemania]": "", "[REGION, e.g. Frankfurt, Germany]": "",
+    "[NOMBRE Y APELLIDOS O RAZÓN SOCIAL]": "Nicolas Ares", "[FULL NAME OR COMPANY NAME]": "Nicolas Ares",
+    "[NIF]": "25625557S",
+    "[DIRECCIÓN]": "C. Llull 269, 2n, 08005 Barcelona", "[ADDRESS]": "C. Llull 269, 2n, 08005 Barcelona, Spain",
+    "[REGIÓN, p. ej. Frankfurt, Alemania]": "Irlanda", "[REGION, e.g. Frankfurt, Germany]": "Ireland",
 }
 
 def pagina(ruta, lang, titol, desc, actual, cos):
