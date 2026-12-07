@@ -753,20 +753,21 @@ namespace IdleFrogs.Game
             return pais >= 0 && pais < PaisosDesbloquejats && t >= 0 && t < TerritorisOberts(pais);
         }
 
-        // El territori on ets ha arribat a la meitat: s'obre el següent del país (un cop).
+        // S'ha comprat (al mapa) el territori següent d'un país.
         public event Action<int> EnTerritoriObert;
 
-        public void ArribarALaMeitat()
+        // Obre el territori t del país p si és el següent (els territoris es compren en ordre).
+        public bool ObrirTerritori(int p, int t)
         {
-            if (_dades == null || !HiHaPais) return;
-            int p = Pais, seguent = Territori + 1;
+            if (_dades == null || p < 0 || p >= PaisosDesbloquejats) return false;
             PaisSO pais = GestorDePaisos.Instancia != null ? GestorDePaisos.Instancia.PaisDeIndex(p) : null;
             int maxim = pais != null ? pais.territoris : 1;
-            if (seguent >= maxim || _dades.TerritorisOberts(p) > seguent) return;
-            _dades.PosarTerritorisOberts(p, seguent + 1);
+            if (t >= maxim || t != _dades.TerritorisOberts(p)) return false;
+            _dades.PosarTerritorisOberts(p, t + 1);
             SaveGameData();
-            EnTerritoriObert?.Invoke(Territoris.Zona(p, seguent));
+            EnTerritoriObert?.Invoke(Territoris.Zona(p, t));
             if (GestorDePaisos.Instancia != null) GestorDePaisos.Instancia.AvisarCanvi();
+            return true;
         }
 
         // Desa el país i obre l'escena del mapa.

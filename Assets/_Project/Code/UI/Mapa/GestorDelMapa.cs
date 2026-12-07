@@ -108,11 +108,10 @@ namespace IdleFrogs.UI
 
             if (gestor.EstaDesbloquejat(pais))
             {
-                // Un territori tancat s'obre arribant a la meitat de l'anterior.
+                // Un territori tancat es compra (en ordre, amb la moneda del país, sense gemes).
                 if (!gestor.TerritoriObert(pais, boto.Territori))
                 {
-                    GestorDAudio.Sonar(So.Error);
-                    Missatge(Textos.F("mapa.territori_tancat", pais.NomDelTerritori(boto.Territori - 1)));
+                    ComprarTerritori(pais, boto.Territori);
                     return;
                 }
                 GestorDAudio.Sonar(So.Acceptar);
@@ -144,6 +143,43 @@ namespace IdleFrogs.UI
                 Textos.T("conf.pais.titol"),
                 Textos.F("conf.pais.text", pais.NomVisible, FormatadorDeNombres.Doblers(pais.preuDeDesbloqueig) + moneda),
                 () => Comprar(pais));
+        }
+
+        private void ComprarTerritori(PaisSO pais, int t)
+        {
+            GestorDePaisos gestor = GestorDePaisos.Instancia;
+            int seguent = gestor.SeguentTerritori(pais);
+            if (t != seguent)
+            {
+                // N'hi ha un d'abans per comprar.
+                GestorDAudio.Sonar(So.Error);
+                Missatge(Textos.F("mapa.territori_abans", pais.NomDelTerritori(seguent)));
+                return;
+            }
+            if (pais != gestor.PaisActual)
+            {
+                GestorDAudio.Sonar(So.Error);
+                Missatge(Textos.F("mapa.territori_des_de", pais.NomVisible));
+                return;
+            }
+            double preu = gestor.PreuDelTerritori(pais, t);
+            string moneda = Icones.MonedaDe(pais);
+            double tinc = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.doblersActuals : 0;
+            if (tinc < preu)
+            {
+                GestorDAudio.Sonar(So.Error);
+                Missatge(Textos.F("mapa.falten", FormatadorDeNombres.Doblers(preu - tinc) + moneda));
+                return;
+            }
+            FinestraDeConfirmacio.Preguntar(
+                Textos.T("conf.pais.titol"),
+                Textos.F("conf.pais.text", pais.NomDelTerritori(t), FormatadorDeNombres.Doblers(preu) + moneda),
+                () =>
+                {
+                    if (!gestor.ComprarTerritori(pais, t)) { GestorDAudio.Sonar(So.Error); return; }
+                    GestorDAudio.Sonar(So.Desbloquejar);
+                    Refrescar();
+                });
         }
 
         private void Comprar(PaisSO pais)

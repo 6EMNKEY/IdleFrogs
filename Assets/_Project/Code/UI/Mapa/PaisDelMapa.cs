@@ -60,8 +60,10 @@ namespace IdleFrogs.UI
 
             bool ciutat = pais.esCiutatComercial;
             bool obert = ciutat ? g.EstaDesbloquejat(pais) : g.TerritoriObert(pais, territori);
-            // El preu del país següent, al seu primer territori.
+            // El preu del país següent, al seu primer territori; i el del
+            // territori següent d'un país que ja tens.
             bool seguent = g.EsElSeguent(pais) && territori == 0;
+            bool territoriSeguent = !ciutat && territori > 0 && g.SeguentTerritori(pais) == territori;
             int zona = Zona;
             bool actual = !ciutat && gm != null && zona == gm.Zona;
 
@@ -72,9 +74,10 @@ namespace IdleFrogs.UI
 
             if (textPreu != null)
             {
-                Activar(textPreu.gameObject, seguent);
-                // Es paga amb la moneda del país on ets.
+                Activar(textPreu.gameObject, seguent || territoriSeguent);
+                // El país, amb la moneda del país on ets; el territori, amb la del seu país.
                 if (seguent) textPreu.text = FormatadorDeNombres.Doblers(pais.preuDeDesbloqueig) + Icones.MonedaDe(g.PaisActual);
+                else if (territoriSeguent) textPreu.text = FormatadorDeNombres.Doblers(g.PreuDelTerritori(pais, territori)) + Icones.MonedaDe(pais);
             }
 
             double guanys = !ciutat && obert && gm != null ? gm.GuanysPendents(zona) : 0;

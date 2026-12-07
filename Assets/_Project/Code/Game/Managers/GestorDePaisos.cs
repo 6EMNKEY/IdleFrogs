@@ -110,6 +110,34 @@ namespace IdleFrogs.Game
             EsElSeguent(pais) && CurrencyManager.Instancia != null &&
             CurrencyManager.Instancia.doblersActuals >= pais.preuDeDesbloqueig;
 
+        // ---------------------------------------------------------------
+        // Territoris: es compren al mapa, en ordre, amb la moneda del país
+        // (cal ser-hi: és la cartera que es fa servir). Mai amb gemes.
+        // ---------------------------------------------------------------
+
+        // El territori que es pot comprar d'un país desbloquejat (-1 si ja els té tots).
+        public int SeguentTerritori(PaisSO pais)
+        {
+            if (pais == null || !EstaDesbloquejat(pais) || GameManager.Instancia == null) return -1;
+            int t = GameManager.Instancia.TerritorisOberts(IndexDe(pais));
+            return t < pais.territoris ? t : -1;
+        }
+
+        public double PreuDelTerritori(PaisSO pais, int t) => pais != null ? pais.PreuDelTerritori(t) : 0;
+
+        public bool PucComprarTerritori(PaisSO pais, int t) =>
+            t > 0 && t == SeguentTerritori(pais) && pais == PaisActual && CurrencyManager.Instancia != null &&
+            CurrencyManager.Instancia.doblersActuals >= PreuDelTerritori(pais, t);
+
+        public bool ComprarTerritori(PaisSO pais, int t)
+        {
+            if (t <= 0 || t != SeguentTerritori(pais) || pais != PaisActual || CurrencyManager.Instancia == null) return false;
+            if (!CurrencyManager.Instancia.GastarDoblers(PreuDelTerritori(pais, t))) return false;
+            bool fet = GameManager.Instancia.ObrirTerritori(IndexDe(pais), t);
+            if (fet) EnCanviDePaisos?.Invoke();
+            return fet;
+        }
+
         public bool Comprar(PaisSO pais)
         {
             if (!EsElSeguent(pais) || GameManager.Instancia == null || CurrencyManager.Instancia == null) return false;

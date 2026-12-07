@@ -12,6 +12,8 @@ namespace IdleFrogs.UI
     public class AparicioAlHUD : MonoBehaviour
     {
         [SerializeField] private GameManager.BotoDelHUD quan = GameManager.BotoDelHUD.Botiga;
+        [Tooltip("Només per al mapa: surt en comprar aquest pantà")]
+        [Min(1)] [SerializeField] private int pantansPerAlMapa = 5;
 
         private CanvasGroup _grup;
         private float _rellotge;
@@ -41,7 +43,7 @@ namespace IdleFrogs.UI
                 case GameManager.BotoDelHUD.Botiga:
                     return gm.GuiaAcabada || (GestorDEncarregats.Instancia != null && GestorDEncarregats.Instancia.HiHaAlgunAssignat);
                 case GameManager.BotoDelHUD.Mapa:
-                    return gm.SegonaBarreraOberta || gm.PaisosDesbloquejats > 1;
+                    return gm.PantansComprats >= pantansPerAlMapa || gm.PaisosDesbloquejats > 1;
                 default:
                     return GestorDeLaCuina.Instancia != null && GestorDeLaCuina.Instancia.ComandesObertes;
             }

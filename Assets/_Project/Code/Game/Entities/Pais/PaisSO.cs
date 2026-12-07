@@ -47,6 +47,14 @@ namespace IdleFrogs.Game
         [Header("Desbloqueig")]
         [Tooltip("Es paga amb la moneda del país on ets en comprar-lo. El primer país no en té")]
         [Min(0)] public double preuDeDesbloqueig = 1e6;
+        [Tooltip("El que costa el segon territori (es compra al mapa amb la moneda del país, en ordre)")]
+        [Min(0)] public double preuDelSegonTerritori = 5.74e22;
+        [Tooltip("Cada territori següent costa això vegades l'anterior")]
+        [Min(1)] public double multiplicadorDePreuPerTerritori = 1000;
+
+        // El preu del territori t (el primer, 0: ja és obert amb el país).
+        public double PreuDelTerritori(int t) =>
+            t <= 0 ? 0 : preuDelSegonTerritori * System.Math.Pow(System.Math.Max(1, multiplicadorDePreuPerTerritori), t - 1);
 
         [Header("Aspecte")]
         [Tooltip("El color de fons de la càmera (el verd de l'herba al primer país)")]
