@@ -70,3 +70,6 @@ crashlytics-build.properties
 # OS noise
 .DS_Store
 Thumbs.db
+
+# Claus privades (Sign in with Apple, etc.): mai al repositori
+*.p8
