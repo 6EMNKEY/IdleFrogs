@@ -134,7 +134,7 @@ namespace IdleFrogs.Game
             if (t <= 0 || t != SeguentTerritori(pais) || pais != PaisActual || CurrencyManager.Instancia == null) return false;
             if (!CurrencyManager.Instancia.GastarDoblers(PreuDelTerritori(pais, t))) return false;
             bool fet = GameManager.Instancia.ObrirTerritori(IndexDe(pais), t);
-            if (fet) EnCanviDePaisos?.Invoke();
+            if (fet) { Analitica.Registrar("territori_comprat", ("pais", IndexDe(pais)), ("territori", t)); EnCanviDePaisos?.Invoke(); }
             return fet;
         }
 
@@ -153,6 +153,7 @@ namespace IdleFrogs.Game
         {
             int zona = ZonaDe(pais, territori);
             if (zona < 0 || !TerritoriObert(pais, territori) || GameManager.Instancia == null) return;
+            Analitica.Registrar("viatge", ("de", GameManager.Instancia.Zona), ("a", zona));
             GameManager.Instancia.CanviarDeZona(zona);
         }
     }

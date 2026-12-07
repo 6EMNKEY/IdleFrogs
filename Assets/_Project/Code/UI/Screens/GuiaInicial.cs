@@ -332,6 +332,8 @@ namespace IdleFrogs.UI
             Desplacar(desplacament);
         }
 
+        public bool EnsenyaDeFora => _deFora && arrel != null && arrel.activeSelf;
+
         public void AmagarDeFora()
         {
             if (!_deFora) return;
@@ -395,6 +397,7 @@ namespace IdleFrogs.UI
             }
 
             _ensenyantElClient = true;
+            Analitica.Guia("client", 0);
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.client_nou");
             Desplacar(Vector2.zero);
@@ -423,6 +426,7 @@ namespace IdleFrogs.UI
             if (casella == null) return false;
 
             _ensenyantAutoRecollir = true;
+            Analitica.Guia("auto", 0);
             if (arrel != null && !arrel.activeSelf) arrel.SetActive(true);
             if (text != null) text.text = Textos.T("guia.auto");
             Desplacar(Vector2.zero);
@@ -433,6 +437,7 @@ namespace IdleFrogs.UI
 
         private void AutoRecollirFet(GameManager gm)
         {
+            Analitica.Guia("auto", -1);
             gm.GuiaDelAutoRecollirFeta = true;
             gm.SaveGameData();
             AmagarFletxa();
@@ -440,6 +445,7 @@ namespace IdleFrogs.UI
 
         private void ClientVist(GameManager gm)
         {
+            Analitica.Guia("client", -1);
             gm.PrimerClientVist = true;
             gm.SaveGameData();
             _clientEnsenyat = null;
@@ -450,11 +456,15 @@ namespace IdleFrogs.UI
         private void Saltar()
         {
             if (_deFora) { _saltarDeFora?.Invoke(); return; }
-            if (_ensenyantAutoRecollir && GameManager.Instancia != null) { AutoRecollirFet(GameManager.Instancia); Amagar(); return; }
+            if (_ensenyantAutoRecollir && GameManager.Instancia != null) { Analitica.GuiaSaltada("auto", 0); AutoRecollirFet(GameManager.Instancia); Amagar(); return; }
             // Saltar el del client el dona per vist.
-            if (_ensenyantElClient && GameManager.Instancia != null) { ClientVist(GameManager.Instancia); Amagar(); return; }
+            if (_ensenyantElClient && GameManager.Instancia != null) { Analitica.GuiaSaltada("client", 0); ClientVist(GameManager.Instancia); Amagar(); return; }
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
-            if (GameManager.Instancia != null) _pasSaltat = GameManager.Instancia.PasDeLaGuia;
+            if (GameManager.Instancia != null)
+            {
+                _pasSaltat = GameManager.Instancia.PasDeLaGuia;
+                Analitica.GuiaSaltada("inicial", _pasSaltat);
+            }
             Amagar();
         }
 
@@ -501,7 +511,7 @@ namespace IdleFrogs.UI
             if (AutoRecollir(gm)) return;
 
             int pas = gm.PasDeLaGuia;
-            if (pas >= _passos.Length) { Amagar(); return; }
+            if (pas >= _passos.Length) { Analitica.Guia("inicial", -1); Amagar(); return; }
 
             // Si el jugador s'ha avançat, saltem fins al darrer pas ja fet.
             int nou = pas;
@@ -525,6 +535,7 @@ namespace IdleFrogs.UI
             // Amagat amb "Saltar": fins que no s'arribi al pas següent, res.
             if (nou == _pasSaltat) { Amagar(); return; }
 
+            Analitica.Guia("inicial", nou);
             Ensenyar(_passos[nou]);
         }
 

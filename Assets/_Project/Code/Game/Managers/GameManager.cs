@@ -241,6 +241,8 @@ namespace IdleFrogs.Game
         public double CobrarRecompensaOffline(double factor = 1)
         {
             double doblers = _offlinePendent.doblers * factor;
+            Analitica.Registrar("offline_recollit", ("doblers", Analitica.Log10(doblers)), ("x2", factor > 1),
+                                ("segons_fora", System.Math.Round(_offlinePendent.segonsFora)));
             _offlinePendent = default;
             if (doblers > 0 && CurrencyManager.Instancia != null)
                 CurrencyManager.Instancia.AfegirDoblers(doblers);
@@ -909,6 +911,7 @@ namespace IdleFrogs.Game
         public bool CarregarPartidaDeFora(string json)
         {
             if (!ServeiDeGuardat.GuardarText(json)) return false;
+            Analitica.Registrar("compte", ("accio", "carregar_del_nuvol"));
             DeixarElPais();
             _dades = ServeiDeGuardat.Carregar();
             _globalsCarregats = false;

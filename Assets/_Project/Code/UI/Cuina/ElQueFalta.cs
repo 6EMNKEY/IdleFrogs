@@ -31,7 +31,7 @@ namespace IdleFrogs.UI
                 ? () => botiga.VeureAnunci(vist =>
                 {
                     if (!vist) { GestorDAudio.Sonar(So.Error); return; }
-                    Completar(index, numero, enServir);
+                    Completar(index, numero, enServir, "video");
                 })
                 : (Action)null;
 
@@ -59,15 +59,15 @@ namespace IdleFrogs.UI
                 if (PanellDeBotiga.Instancia != null) PanellDeBotiga.Instancia.ObrirA(SeccioDeBotiga.Gemes);
                 return;
             }
-            Completar(index, numero, enServir);
+            Completar(index, numero, enServir, "gemes");
         }
 
         // Mentre es pensava (o mirava l'anunci) la comanda pot haver canviat.
-        private static void Completar(int index, long numero, Action<double> enServir)
+        private static void Completar(int index, long numero, Action<double> enServir, string amb)
         {
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (g == null || index < 0 || index >= g.Comandes.Count || g.Comandes[index].numero != numero) return;
-            double diners = g.ServirCompletant(index);
+            double diners = g.ServirCompletant(index, amb);
             if (diners > 0) enServir?.Invoke(diners);
         }
     }

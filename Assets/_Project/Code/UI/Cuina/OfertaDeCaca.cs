@@ -27,7 +27,7 @@ namespace IdleFrogs.UI
                 ? () => botiga.VeureAnunci(vist =>
                 {
                     if (!vist) { GestorDAudio.Sonar(So.Error); return; }
-                    Acabar(panta, k, id);
+                    Acabar(panta, k, id, "video");
                 })
                 : (Action)null;
 
@@ -39,7 +39,7 @@ namespace IdleFrogs.UI
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("caca.titol"),
                 Textos.F("caca.text", IconesDeCuina.Nom(id)),
-                gratis ? () => Acabar(panta, k, id) : gemes > 0 ? () => PagarAmbGemes(panta, k, id) : (Action)null,
+                gratis ? () => Acabar(panta, k, id, "gratis") : gemes > 0 ? () => PagarAmbGemes(panta, k, id) : (Action)null,
                 textAcceptar: gratis ? Textos.T("botiga.preu_gratis") : gemes > 0 ? EnGemes(gemes) : null,
                 siAnunci: ambAnunci,
                 icones: icones,
@@ -74,12 +74,13 @@ namespace IdleFrogs.UI
                 if (PanellDeBotiga.Instancia != null) PanellDeBotiga.Instancia.ObrirA(SeccioDeBotiga.Gemes);
                 return;
             }
-            Acabar(panta, k, id);
+            Acabar(panta, k, id, "gemes");
         }
 
-        private static void Acabar(Panta panta, int k, string id)
+        private static void Acabar(Panta panta, int k, string id, string via)
         {
             if (panta.MoscaDeLaGranota(k) != id) return;
+            Analitica.Registrar("caca_accelerada", ("id", id), ("via", via), ("segons", System.Math.Round(panta.SegonsQueFalten(k))));
             GestorDeLaCuina.Instancia?.AcabarLaCaca(panta.Index, k, id);
             GestorDAudio.Sonar(So.Recompensa);
         }

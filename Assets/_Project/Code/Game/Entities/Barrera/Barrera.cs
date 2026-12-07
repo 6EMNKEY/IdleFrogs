@@ -120,6 +120,7 @@ namespace IdleFrogs.Game
 
             iniciada = true;
             _venciment = DateTime.UtcNow.AddSeconds(SegonsTotals);
+            Analitica.Registrar("barrera", ("nom", name), ("accio", "inicia"), ("segons", Math.Round(SegonsTotals)));
             EnCanviDeTemps?.Invoke();
             return true;
         }
@@ -143,6 +144,7 @@ namespace IdleFrogs.Game
         {
             if (!EsPotReduirAmbAnunci) return false;
             _anuncisFets++;
+            Analitica.Registrar("barrera", ("nom", name), ("accio", "video"), ("segons", Math.Round(SegonsRestants)));
             ReduirTemps(SegonsPerAnunci);
             return true;
         }
@@ -155,7 +157,10 @@ namespace IdleFrogs.Game
         public bool AcabarAmbGemes()
         {
             if (!EsPotAcabarAmbGemes || CurrencyManager.Instancia == null) return false;
-            if (!CurrencyManager.Instancia.GastarGemes(GemesPerAcabar)) return false;
+            int gemes = GemesPerAcabar;
+            double quedaven = SegonsRestants;
+            if (!CurrencyManager.Instancia.GastarGemes(gemes)) return false;
+            Analitica.Registrar("barrera", ("nom", name), ("accio", "gemes"), ("segons", Math.Round(quedaven)), ("gemes_pagades", gemes));
             ObrirAlInstant();
             return true;
         }
@@ -170,6 +175,7 @@ namespace IdleFrogs.Game
 
         private void Obrir()
         {
+            if (!oberta) Analitica.Registrar("barrera", ("nom", name), ("accio", "oberta"));
             oberta = true;
             Refrescar();
             EnCanviDeTemps?.Invoke();

@@ -188,6 +188,8 @@ namespace IdleFrogs.Game
             });
 
             _compratsPerTipus[(int)lloc]++;
+            Analitica.Registrar("encarregat_contractat", ("lloc", lloc), ("raresa", triat.raresa), ("efecte", triat.efecte),
+                                ("preu", Analitica.Log10(preu)));
             EnCanviDEncarregats?.Invoke();
             return triat;
         }
@@ -260,6 +262,7 @@ namespace IdleFrogs.Game
 
             encarregat.assignat = true;
             encarregat.ranura = ranura;
+            Analitica.Registrar("encarregat_assignat", ("lloc", ranura.tipus), ("index", ranura.index), ("treure", false));
 
             // La ranura d'on venia també canvia: es queda sense encarregat.
             Recalcular(anteriorRanura);
@@ -274,6 +277,7 @@ namespace IdleFrogs.Game
 
             Ranura ranura = encarregat.ranura;
             encarregat.assignat = false;
+            Analitica.Registrar("encarregat_assignat", ("lloc", ranura.tipus), ("index", ranura.index), ("treure", true));
             Recalcular(ranura);
             EnCanviDEncarregats?.Invoke();
             return true;
@@ -430,6 +434,7 @@ namespace IdleFrogs.Game
             // 20% d'ús i no un 1/6.
             e.fiDeRecarrega = ara.AddSeconds(e.definicio.segonsDeRecarrega * Recerca.Factor(TipusDEfecteDeRecerca.RecarregaDHabilitats));
             e.caducitatAvisada = false;
+            Analitica.Registrar("habilitat", ("lloc", e.definicio.lloc), ("efecte", e.definicio.efecte), ("raresa", e.definicio.raresa));
 
             Recalcular(e.ranura);
             EnCanviDEncarregats?.Invoke();

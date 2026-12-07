@@ -83,10 +83,12 @@ namespace IdleFrogs.UI
             GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
             GestorDeLaCuina.Instancia.EnCanvi += Refrescar;
             Refrescar();
+            Analitica.Panell("Comandes", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Comandes", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
             if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;

@@ -62,6 +62,7 @@ namespace IdleFrogs.Game
         {
             if (quantitat < 0 || gemesActuals < quantitat) return false;
             gemesActuals -= quantitat;
+            if (quantitat > 0) Analitica.Registrar("gemes", ("quantes", quantitat));
             EnCanviDeGemes?.Invoke(gemesActuals);
             return true;
         }

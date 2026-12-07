@@ -69,10 +69,12 @@ namespace IdleFrogs.UI
             Canvas.ForceUpdateCanvases();
             AjustarLaGraella();
             Pintar();
+            Analitica.Panell("Calendari", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Calendari", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
             if (PanellDeBotiga.Instancia != null) PanellDeBotiga.Instancia.Refrescar();

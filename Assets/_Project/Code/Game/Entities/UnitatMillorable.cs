@@ -178,6 +178,9 @@ namespace IdleFrogs.Game
             return Mathf.Clamp(k, 0, NivellMaxim - nivell);
         }
 
+        // Com surt a l'analítica: "panta_3", "tren"...
+        protected virtual string NomDAnalitica => GetType().Name.ToLowerInvariant();
+
         public bool Millorar(int quantitat)
         {
             if (!EstaComprat) return false;
@@ -190,7 +193,9 @@ namespace IdleFrogs.Game
             // tornar a pagar les fites que ja tenies.
             int gemes = Fites.GemesEntre(FitesDeMillora, nivell, nivell + quantitat);
 
+            int abans = nivell;
             nivell += quantitat;
+            Analitica.Registrar("millora", ("unitat", NomDAnalitica), ("de", abans), ("a", nivell));
             if (gemes > 0) gemes = (int)System.Math.Round(gemes * Recerca.Factor(TipusDEfecteDeRecerca.GemesDeFites));
             if (gemes > 0) CurrencyManager.Instancia.AfegirGemes(gemes);
             DespresDeCanviDeNivell();

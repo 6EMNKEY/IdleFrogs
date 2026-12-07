@@ -76,6 +76,7 @@ namespace IdleFrogs.Game
             Instancia = this;
             Application.deepLinkActivated += EnllacDeTornada;
             ServeiDeGuardat.EnGuardar += EnDesar;
+            Application.logMessageReceived += EnLog;
         }
 
         private void OnDestroy()
@@ -84,12 +85,22 @@ namespace IdleFrogs.Game
             Instancia = null;
             Application.deepLinkActivated -= EnllacDeTornada;
             ServeiDeGuardat.EnGuardar -= EnDesar;
+            Application.logMessageReceived -= EnLog;
+        }
+
+        // Els errors del joc, a l'analítica (els del servidor mateix, no: farien voltes).
+        private static void EnLog(string missatge, string pila, LogType tipus)
+        {
+            if (tipus != LogType.Exception && tipus != LogType.Error) return;
+            if (missatge != null && missatge.StartsWith("Servidor")) return;
+            Analitica.Error(missatge, pila);
         }
 
         private IEnumerator Start()
         {
             // El joc s'ha obert des de l'enllaç de tornada (iOS/Android el passen aquí).
             string obert = Application.absoluteURL;
+            RegistrarLInici();
             string refresc = PlayerPrefs.GetString(ClauDelRefresc, "");
             if (!string.IsNullOrEmpty(refresc)) yield return Refrescar(refresc);
             if (!TeSessio) yield return EntrarAnonim();
@@ -99,12 +110,68 @@ namespace IdleFrogs.Game
         private void Update()
         {
             if (_pujadaPendent && Time.unscaledTime >= _properaPujada && !Ocupat) StartCoroutine(PujarPartida());
+            if (Time.unscaledTime >= _properEnviament && !_enviant && TeSessio && Analitica.Pendents > 0)
+                StartCoroutine(EnviarEsdeveniments());
         }
 
-        // En sortir (o passar a segon pla), la partida al núvol.
+        // En sortir (o passar a segon pla), la partida al núvol i els esdeveniments.
+        private float _pausaDes;
         private void OnApplicationPause(bool pausa)
         {
-            if (pausa && TeSessio) StartCoroutine(PujarPartida());
+            if (pausa)
+            {
+                _pausaDes = Time.realtimeSinceStartup;
+                Analitica.Registrar("sessio_pausa", ("segons_de_sessio", Math.Round(Time.realtimeSinceStartup, 1)));
+                Analitica.Desar();
+                if (TeSessio) { StartCoroutine(PujarPartida()); StartCoroutine(EnviarEsdeveniments()); }
+            }
+            else if (_pausaDes > 0)
+                Analitica.Registrar("sessio_represa", ("segons_fora", Math.Round(Time.realtimeSinceStartup - _pausaDes, 1)));
+        }
+
+        private void OnApplicationQuit()
+        {
+            Analitica.Registrar("sessio_pausa", ("segons_de_sessio", Math.Round(Time.realtimeSinceStartup, 1)), ("tancat", true));
+            Analitica.Desar();
+        }
+
+        // ---------------------------------------------------------------
+        // Analítica: els esdeveniments, en lots (cada 30 s i en sortir)
+        // ---------------------------------------------------------------
+
+        private const float SegonsEntreEnviaments = 30f;
+        private const int MidaDelLot = 200;
+        private float _properEnviament;
+        private bool _enviant;
+
+        private static void RegistrarLInici()
+        {
+            const string clau = "IdleFrogs.Analitica.JaHiHaJugat";
+            bool primera = PlayerPrefs.GetInt(clau, 0) == 0;
+            PlayerPrefs.SetInt(clau, 1);
+            GameManager gm = GameManager.Instancia;
+            Analitica.Registrar("sessio_inici",
+                ("primera_vegada", primera),
+                ("segons_fora", gm != null ? Math.Round(gm.RecompensaOfflinePendent.segonsFora) : 0),
+                ("dispositiu", SystemInfo.deviceModel),
+                ("so", SystemInfo.operatingSystem),
+                ("idioma", Application.systemLanguage.ToString()));
+        }
+
+        private IEnumerator EnviarEsdeveniments()
+        {
+            if (_enviant || !TeSessio) yield break;
+            _enviant = true;
+            _properEnviament = Time.unscaledTime + SegonsEntreEnviaments;
+            yield return TokenVigent();
+            string lot = Analitica.Lot(MidaDelLot, out int quants);
+            if (lot != null)
+                yield return Peticio("POST", "/rest/v1/esdeveniments", lot, true, (ok, text) =>
+                {
+                    if (ok) Analitica.Enviats(quants);
+                    else Debug.LogWarning("Servidor: no s'han pogut enviar els esdeveniments: " + text);
+                }, "return=minimal");
+            _enviant = false;
         }
 
         // ---------------------------------------------------------------
@@ -225,9 +292,13 @@ namespace IdleFrogs.Game
             });
             Ocupat = false;
             if (!TeSessio) yield break;
-            if (!entrant) { Avisar("compte.vinculat", null); yield return PujarPartida(); }
+            if (!entrant) { Analitica.Registrar("compte", ("accio", "vincular")); Avisar("compte.vinculat", null); yield return PujarPartida(); }
             // Un altre compte: si té partida al núvol, s'ofereix carregar-la.
-            else if (IdDelJugador != abans) yield return BaixarPartida();
+            else
+            {
+                Analitica.Registrar("compte", ("accio", "entrar"));
+                if (IdDelJugador != abans) yield return BaixarPartida();
+            }
             EnCanvi?.Invoke();
         }
 

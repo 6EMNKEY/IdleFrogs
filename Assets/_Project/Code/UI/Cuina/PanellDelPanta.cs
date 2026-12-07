@@ -111,10 +111,12 @@ namespace IdleFrogs.UI
             g.EnCanvi -= Refrescar;
             g.EnCanvi += Refrescar;
             Refrescar();
+            Analitica.Panell("Panta", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Panta", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
             if (fantasma != null) fantasma.gameObject.SetActive(false);

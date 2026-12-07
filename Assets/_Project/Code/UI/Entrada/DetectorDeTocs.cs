@@ -140,7 +140,14 @@ namespace IdleFrogs.UI
             return _resultatsUI.Count > 0;
         }
 
-        private void Tocar(Vector2 posPantalla) => QueHiHaSota(posPantalla)?.EnTocar();
+        private void Tocar(Vector2 posPantalla)
+        {
+            IEsPotTocar sota = QueHiHaSota(posPantalla);
+            if (sota == null) return;
+            // A l'analítica, com els botons: "mon/" i el camí de l'objecte tocat.
+            if (sota is Component c) Analitica.Registrar("toc", ("boto", "mon/" + RegistreDeTocs.Cami(c.transform)));
+            sota.EnTocar();
+        }
 
         // El que es dibuixa més amunt d'entre el que es pot tocar en aquest punt.
         private IEsPotTocar QueHiHaSota(Vector2 posPantalla)

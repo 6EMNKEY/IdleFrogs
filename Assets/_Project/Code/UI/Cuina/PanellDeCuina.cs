@@ -117,6 +117,7 @@ namespace IdleFrogs.UI
             GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;
             GestorDeLaCuina.Instancia.EnCanvi += Refrescar;
             Refrescar();
+            Analitica.Panell("Cuina", true);
         }
 
         // El plat d'ara: la icona, la barra i el temps que li falta (cada frame).
@@ -143,6 +144,7 @@ namespace IdleFrogs.UI
 
         public void Tancar()
         {
+            Analitica.Panell("Cuina", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
             if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.EnCanvi -= Refrescar;

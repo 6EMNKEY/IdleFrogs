@@ -141,6 +141,7 @@ namespace IdleFrogs.UI
             // Si hi ha alguna cosa gratis per recollir, s'obre allà.
             Canvas.ForceUpdateCanvases();
             AnarA(g != null && g.HiHaGratisPerRecollir ? SeccioDeBotiga.Gratis : SeccioDeBotiga.Ofertes, false);
+            Analitica.Panell("Botiga", true);
         }
 
         public void ObrirA(SeccioDeBotiga seccio)
@@ -151,6 +152,7 @@ namespace IdleFrogs.UI
 
         public void Tancar()
         {
+            Analitica.Panell("Botiga", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }

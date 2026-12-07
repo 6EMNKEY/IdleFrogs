@@ -66,10 +66,12 @@ namespace IdleFrogs.UI
             arrel.transform.SetAsLastSibling();
             if (textMissatge != null) textMissatge.text = string.Empty;
             Refrescar();
+            Analitica.Panell("Compte", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Compte", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }

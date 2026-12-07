@@ -113,6 +113,7 @@ namespace IdleFrogs.UI
             if (panellDeCredits != null) panellDeCredits.SetActive(false);
             if (arrel != null && !arrel.activeSelf) GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) arrel.SetActive(true);
+            Analitica.Panell("Ajustos", true);
         }
 
         private void MostrarCredits(bool si)
@@ -125,6 +126,7 @@ namespace IdleFrogs.UI
 
         public void Tancar()
         {
+            Analitica.Panell("Ajustos", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }

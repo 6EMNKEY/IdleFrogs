@@ -336,6 +336,11 @@ namespace IdleFrogs.UI
             bool aturar = false;
             try { aturar = LateUpdateDeLaGuia(); }
             finally { if (g != null) g.CacesAturades = aturar; }
+            // A l'analítica, el pas que ensenya (o cap, si està amagada).
+            bool visible = GuiaInicial.Instancia != null ? GuiaInicial.Instancia.EnsenyaDeFora : arrel != null && arrel.activeSelf;
+            bool delPa = gm != null && gm.GuiaDeLaCuinaFeta;
+            Analitica.Guia("cuina", visible && !delPa ? (int)_pas : -1);
+            Analitica.Guia("pa", visible && delPa ? (int)_pasDelPa : -1);
         }
 
         // Torna si les caces han d'estar aturades (mentre s'ensenya a caçar-ne una).
@@ -532,6 +537,7 @@ namespace IdleFrogs.UI
             if (_finalFins > 0f) { _finalFins = -1f; Amagar(); return; }
             GameManager gm = GameManager.Instancia;
             bool delPa = gm != null && gm.GuiaDeLaCuinaFeta;
+            Analitica.GuiaSaltada(delPa ? "pa" : "cuina", delPa ? (int)_pasDelPa : (int)_pas);
             if (delPa && _pasDelPa == PasDelPa.Client) { _pasDelPa = PasDelPa.Restaurant; return; }
             // El de tornar a l'or és un recordatori: saltar-lo acaba la guia (si no, s'hi quedaria).
             if (!delPa && (_pas == Pas.Or || _pas == Pas.OrControl)) { _pas = Pas.Final; return; }

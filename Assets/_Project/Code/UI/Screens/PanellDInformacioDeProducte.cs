@@ -67,10 +67,12 @@ namespace IdleFrogs.UI
                 arrel.SetActive(true);
                 arrel.transform.SetAsLastSibling();
             }
+            Analitica.Panell("InfoDeProducte", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("InfoDeProducte", false);
             _targeta = null;
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);

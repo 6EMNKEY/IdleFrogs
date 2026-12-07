@@ -81,10 +81,12 @@ namespace IdleFrogs.UI
             GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) { arrel.SetActive(true); arrel.transform.SetAsLastSibling(); }
             Refrescar();
+            Analitica.Panell("Inventari", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Inventari", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }

@@ -235,6 +235,8 @@ namespace IdleFrogs.Game
             c.vegadesAvui++;
             c.ultimaUtc = DateTime.UtcNow.ToBinary();
 
+            Analitica.Registrar("compra", ("producte", p.id), ("pagament", p.pagament), ("doble", doble),
+                                ("preu", p.pagament == TipusDePagament.Gemes ? p.preuEnGemes : 0));
             var donades = new List<Recompensa>();
             if (p.unaAlAtzar)
             {
@@ -340,9 +342,13 @@ namespace IdleFrogs.Game
         // "Sense anuncis" la recompensa es dona sense veure res.
         public void VeureAnunci(Action<bool> enAcabar)
         {
-            if (SenseAnuncis) { enAcabar?.Invoke(true); return; }
-            if (Anuncis == null) { enAcabar?.Invoke(false); return; }
-            Anuncis.Mostrar(enAcabar);
+            if (SenseAnuncis) { Analitica.Registrar("anunci", ("resultat", "sense_anuncis")); enAcabar?.Invoke(true); return; }
+            if (Anuncis == null) { Analitica.Registrar("anunci", ("resultat", "error")); enAcabar?.Invoke(false); return; }
+            Anuncis.Mostrar(vist =>
+            {
+                Analitica.Registrar("anunci", ("resultat", vist ? "vist" : "tancat"));
+                enAcabar?.Invoke(vist);
+            });
         }
 
         // El vídeo del calendari i del regal: x2, més la recerca d'anuncis.
@@ -408,6 +414,7 @@ namespace IdleFrogs.Game
             foreach (Recompensa r in dia.recompenses)
                 if (r != null) { Donar(r, doble ? FactorDelVideoDeRegal : 1, false); donades.Add(r); }
 
+            Analitica.Registrar("calendari", ("dia", _dades.diesDelCalendariRecollits + 1), ("x2", doble));
             _dades.diesDelCalendariRecollits++;
             _dades.ultimDiaDelCalendari = Avui;
             Desar();

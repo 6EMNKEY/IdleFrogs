@@ -527,13 +527,17 @@ namespace IdleFrogs.Game
             CurrencyManager.Instancia != null &&
             CurrencyManager.Instancia.doblersActuals >= PreuDeCompra;
 
+        protected override string NomDAnalitica => "panta_" + _index;
+
         public bool Comprar()
         {
             if (EstaComprat || _estat != EstatDePanta.EnVenda) return false;
             if (CurrencyManager.Instancia == null) return false;
-            if (!CurrencyManager.Instancia.GastarDoblers(PreuDeCompra)) return false;
+            double preu = PreuDeCompra;
+            if (!CurrencyManager.Instancia.GastarDoblers(preu)) return false;
 
             AplicarNivell(1);
+            Analitica.Registrar("panta_comprat", ("index", _index), ("preu", Analitica.Log10(preu)));
             return true;
         }
 

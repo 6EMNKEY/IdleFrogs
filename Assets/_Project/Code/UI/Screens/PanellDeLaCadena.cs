@@ -49,10 +49,12 @@ namespace IdleFrogs.UI
             arrel.transform.SetAsLastSibling();
             _rellotge = 0f;
             Refrescar();
+            Analitica.Panell("Produccio", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Produccio", false);
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
             if (arrel != null) arrel.SetActive(false);
         }

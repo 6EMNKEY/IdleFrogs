@@ -70,6 +70,7 @@ namespace IdleFrogs.Game
             if (!Activa || _dades.restaurantReparat || CurrencyManager.Instancia == null) return false;
             if (!CurrencyManager.Instancia.GastarDoblers(PreuDelRestaurant)) return false;
             _dades.restaurantReparat = true;
+            Analitica.Registrar("restaurant_reparat");
             Desar();
             EnRestaurantReparat?.Invoke();
             EnCanvi?.Invoke();
@@ -201,8 +202,9 @@ namespace IdleFrogs.Game
             ControlDePanta c = Control(panta);
             ModelDeCuina.Aturar(c, k);
             // Recollida automàtica: directe al rebost, sense bombolla ni animació.
-            if (!(AutoRecollir && ModelDeCuina.Afegir(_dades, id, 1, Capacitat) > 0))
-                ModelDeCuina.PosarPendent(c, k, id);
+            bool sola = AutoRecollir && ModelDeCuina.Afegir(_dades, id, 1, Capacitat) > 0;
+            if (!sola) ModelDeCuina.PosarPendent(c, k, id);
+            Analitica.Registrar("caca_acabada", ("id", id), ("panta", panta), ("granota", k), ("auto", sola));
             Desar();
             EnCanvi?.Invoke();
         }
@@ -229,7 +231,8 @@ namespace IdleFrogs.Game
                 c.pendents[k] = string.Empty;
                 recollits.Add(id);
             }
-            if (recollits.Count == 0) { EnRebostPle?.Invoke(); return false; }
+            if (recollits.Count == 0) { EnRebostPle?.Invoke(); Analitica.Registrar("rebost_ple", ("panta", panta)); return false; }
+            Analitica.Registrar("recollida", ("panta", panta), ("quantes", recollits.Count));
             EnRecollir?.Invoke(panta, recollits, on);
             Desar();
             EnCanvi?.Invoke();
@@ -306,6 +309,7 @@ namespace IdleFrogs.Game
             ControlDePanta c = Control(panta);
             if (ModelDeCuina.Assignacio(c, k) == (id ?? string.Empty)) return false;
             ModelDeCuina.Assignar(c, k, id);
+            Analitica.Registrar("granota_assignada", ("panta", panta), ("granota", k), ("a", string.IsNullOrEmpty(id) ? "or" : id));
             EnAssignar?.Invoke(panta, k);
             EnCanvi?.Invoke();
             return true;
@@ -404,8 +408,12 @@ namespace IdleFrogs.Game
 
         // Hi posa el que falta (pagat amb gemes o un anunci) i la serveix. Va
         // directe a la comanda: no compta per a la capacitat del rebost.
-        public double ServirCompletant(int i)
+        // Com s'ha completat la que se serveix ara ("gemes" o "video"), per a l'analítica.
+        private string _completadaAmb;
+
+        public double ServirCompletant(int i, string amb = null)
         {
+            _completadaAmb = amb;
             if (i < 0 || i >= _dades.comandes.Count || !_dades.comandes[i].activa) return 0;
             foreach ((string id, int falta) in QueFalta(i)) _dades.Sumar(id, falta);
             return Servir(i);
@@ -419,6 +427,9 @@ namespace IdleFrogs.Game
             double diners = Recompensa(c);
             ModelDeCuina.Servir(_dades, c);
             CurrencyManager.Instancia.AfegirDoblers(diners);
+            Analitica.Registrar("comanda_servida", ("rang", c.rang), ("linies", c.linies.Count), ("diners", Analitica.Log10(diners)),
+                                ("guiada", c.guiada > 0), ("completada_amb", _completadaAmb ?? "res"));
+            _completadaAmb = null;
             EnComandaServida?.Invoke(diners, c);
             // Una de fixa de la guia, ja feta: no torna.
             if (c.guiada > 0 && !_dades.guiadesFetes.Contains(c.guiada)) _dades.guiadesFetes.Add(c.guiada);
@@ -436,6 +447,7 @@ namespace IdleFrogs.Game
         public bool Rebutjar(int i)
         {
             if (i < 0 || i >= _dades.comandes.Count || !_dades.comandes[i].activa) return false;
+            Analitica.Registrar("comanda_rebutjada", ("rang", _dades.comandes[i].rang), ("guiada", _dades.comandes[i].guiada > 0));
             Buidar(_dades.comandes[i], Config.segonsDespresDeRebutjar);
             return true;
         }
@@ -483,7 +495,7 @@ namespace IdleFrogs.Game
             PlatSO so = Config.Plat(platId);
             if (plat == null || !PlatDesbloquejat(so)) return false;
             bool fet = ModelDeCuina.Encuar(_dades, plat, CuaMaxima, DateTime.UtcNow);
-            if (fet) EnCanvi?.Invoke();
+            if (fet) { Analitica.Registrar("plat_encuat", ("id", platId)); EnCanvi?.Invoke(); }
             return fet;
         }
 
@@ -494,7 +506,11 @@ namespace IdleFrogs.Game
         public bool Desencuar(int index)
         {
             if (Receptari == null) return false;
+            string plat = index >= 0 && index < _dades.cua.Count ? _dades.cua[index] : null;
+            int perduts = 0;
+            foreach ((string _, int n) in PerdutsEnDesencuar(index)) perduts += n;
             bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, DateTime.UtcNow, Capacitat);
+            if (fet) Analitica.Registrar("plat_cancellat", ("id", plat), ("perduts", perduts));
             if (fet) EnCanvi?.Invoke();
             return fet;
         }

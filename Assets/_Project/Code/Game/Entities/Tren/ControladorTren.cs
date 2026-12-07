@@ -8,6 +8,8 @@ namespace IdleFrogs.Game
 
     public class ControladorTren : UnitatMillorable, IEsPotTocar
     {
+        protected override string NomDAnalitica => "tren";
+
         [Header("Configuració")]
         [SerializeField] private TrenConfigSO config;
 

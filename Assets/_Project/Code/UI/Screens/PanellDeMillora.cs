@@ -136,10 +136,12 @@ namespace IdleFrogs.UI
             if (arrel != null && !arrel.activeSelf) GestorDAudio.Sonar(So.Obrir);
             if (arrel != null) arrel.SetActive(true);
             Refrescar();
+            Analitica.Panell("Millora", true);
         }
 
         public void Tancar()
         {
+            Analitica.Panell("Millora", false);
             Desubscriure();
             _unitat = null;
             if (arrel != null && arrel.activeSelf) GestorDAudio.Sonar(So.Tancar);
