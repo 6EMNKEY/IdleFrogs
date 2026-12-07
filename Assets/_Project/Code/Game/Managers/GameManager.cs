@@ -904,6 +904,21 @@ namespace IdleFrogs.Game
 
         private void MigrarAPaisos() => MigracioDePartida.PassarAPaisos(_dades);
 
+        // Carrega una partida que ve de fora (la del núvol, en entrar amb un compte
+        // en un altre mòbil): substitueix la d'aquí i torna a obrir el país.
+        public bool CarregarPartidaDeFora(string json)
+        {
+            if (!ServeiDeGuardat.GuardarText(json)) return false;
+            DeixarElPais();
+            _dades = ServeiDeGuardat.Carregar();
+            _globalsCarregats = false;
+            _paisDeLaMoneda = -1;
+            zona = _dades != null && EsObert(_dades.zonaActual) ? _dades.zonaActual : 0;
+            CarregarGlobals();
+            CarregarEscena(escenaDelPais);
+            return true;
+        }
+
         // Esborra la partida i torna a començar al primer país.
         public void ReiniciarPartida()
         {

@@ -52,6 +52,7 @@ namespace IdleFrogs.EditorTools
             InventariAUIGlobal(informe);
             CalendariAUIGlobal(informe);
             CadenaAUIGlobal(informe);
+            CompteAUIGlobal(informe);
             Escena(tenda, informe);
 
             AssetDatabase.SaveAssets();
@@ -1496,6 +1497,87 @@ namespace IdleFrogs.EditorTools
                 informe.Add("UIGlobal: inventari amb pestanyes (mosques, menjar, materials, objectes)");
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // ---------------------------------------------------------------
+        // UIGlobal: el compte (vincular amb Apple o Google, entrar en un altre mòbil)
+        // ---------------------------------------------------------------
+
+        private static void CompteAUIGlobal(List<string> informe)
+        {
+            GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
+            try
+            {
+                bool canvi = false;
+                if (arrel.transform.Find("CanvasCompte") == null)
+                {
+                    Transform canvas = NouCanvas("CanvasCompte", 47, arrel.transform);
+                    var (ombra, c) = Finestra("PanellDelCompte", canvas, 0.27f, 0.12f, 0.73f, 0.88f);
+                    Localitzat(Text("TextTitol", c, 0.05f, 0.86f, 0.85f, 0.97f, "Account", LletraTitol, Color.black, TextAlignmentOptions.Left), "compte.titol");
+                    Button tancar = CreuA(c, 0.86f, 0.87f, 0.97f, 0.985f);
+                    TMP_Text estat = Text("TextEstat", c, 0.06f, 0.68f, 0.94f, 0.85f, "", LletraText, Color.black);
+                    Button vApple = BotoA("BotoVincularApple", c, 0.1f, 0.55f, 0.9f, 0.66f, Color.black, "Link with Apple", LletraBoto);
+                    vApple.image.color = Color.black;
+                    TMP_Text tApple = vApple.GetComponentInChildren<TMP_Text>(true);
+                    if (tApple != null) tApple.color = Color.white;
+                    Button vGoogle = BotoA("BotoVincularGoogle", c, 0.1f, 0.42f, 0.9f, 0.53f, Color.white, "Link with Google", LletraBoto);
+                    vGoogle.gameObject.AddComponent<Outline>().effectColor = Vora;
+                    RectTransform entrar = Buit("SeccioDEntrar", c, 0.05f, 0.1f, 0.95f, 0.38f);
+                    Localitzat(Text("TextEntrar", entrar, 0, 0.66f, 1, 1, "", LletraText, Vora), "compte.entrar_titol");
+                    Button eApple = BotoA("BotoEntrarApple", entrar, 0.02f, 0.2f, 0.49f, 0.62f, Pergami, "Sign in with Apple", LletraPetita, "compte.entrar_apple");
+                    Button eGoogle = BotoA("BotoEntrarGoogle", entrar, 0.51f, 0.2f, 0.98f, 0.62f, Pergami, "Sign in with Google", LletraPetita, "compte.entrar_google");
+                    TMP_Text missatge = Text("TextMissatge", c, 0.05f, 0.01f, 0.95f, 0.1f, "", LletraPetita, Vermell);
+
+                    var p = ombra.gameObject.AddComponent<PanellDelCompte>();
+                    Assignar(p, "arrel", ombra.gameObject);
+                    Assignar(p, "botoTancar", tancar);
+                    Assignar(p, "textEstat", estat);
+                    Assignar(p, "botoVincularApple", vApple);
+                    Assignar(p, "textVincularApple", tApple);
+                    Assignar(p, "botoVincularGoogle", vGoogle);
+                    Assignar(p, "textVincularGoogle", vGoogle.GetComponentInChildren<TMP_Text>(true));
+                    Assignar(p, "seccioDEntrar", entrar.gameObject);
+                    Assignar(p, "botoEntrarApple", eApple);
+                    Assignar(p, "botoEntrarGoogle", eGoogle);
+                    Assignar(p, "textMissatge", missatge);
+                    TancarAmbElFons(ombra, p.Tancar);
+                    canvi = true;
+                    informe.Add("UIGlobal: panell del compte (vincular amb Apple o Google)");
+                }
+                // El botó "Compte" als ajustos, a baix a l'esquerra (mou-lo on vulguis).
+                var ajustos = arrel.GetComponentInChildren<PanellDeConfiguracio>(true);
+                var arrelDAjustos = ajustos != null ? new SerializedObject(ajustos).FindProperty("arrel").objectReferenceValue as GameObject : null;
+                if (arrelDAjustos != null && arrelDAjustos.GetComponentInChildren<BotoDelCompte>(true) == null)
+                {
+                    Button b = BotoA("BotoCompte", arrelDAjustos.transform, 0.03f, 0.03f, 0.3f, 0.12f, Taronja, "Account", LletraBoto, "compte.boto");
+                    b.gameObject.AddComponent<BotoDelCompte>();
+                    canvi = true;
+                    informe.Add("Ajustos: botó \"Compte\" (a baix a l'esquerra)");
+                }
+                if (canvi) PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // La configuració del servidor (Resources/Servidor) i l'esquema de tornada a iOS.
+        [MenuItem("IdleFrogs/Servidor/Preparar la configuració")]
+        public static void PrepararElServidor()
+        {
+            const string ruta = "Assets/_Project/Resources/Servidor.asset";
+            var c = AssetDatabase.LoadAssetAtPath<ConfiguracioDelServidor>(ruta);
+            if (c == null)
+            {
+                c = ScriptableObject.CreateInstance<ConfiguracioDelServidor>();
+                AssetDatabase.CreateAsset(c, ruta);
+            }
+            var esquemes = new List<string>(PlayerSettings.iOS.iOSUrlSchemes ?? new string[0]);
+            if (!esquemes.Contains(c.esquema)) { esquemes.Add(c.esquema); PlayerSettings.iOS.iOSUrlSchemes = esquemes.ToArray(); }
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = c;
+            EditorUtility.DisplayDialog("Servidor",
+                "Posa la URL i la clau anon del projecte de Supabase a Resources/Servidor.\n\n" +
+                $"iOS: l'esquema \"{c.esquema}\" ja és a Player Settings → Supported URL schemes.\n" +
+                "Android: cal l'intent-filter al manifest (mira Servidor/CONFIGURAR.md).", "D'acord");
         }
 
         // ---------------------------------------------------------------

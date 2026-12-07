@@ -1,0 +1,42 @@
+-- IdleFrogs: les taules del servidor (Supabase → SQL Editor → enganxa-ho i Run).
+-- Cada jugador només pot llegir i escriure el que és seu (RLS amb auth.uid()).
+
+-- La partida al núvol: una fila per jugador (el joc hi puja el JSON de la partida).
+create table if not exists public.partides (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  dades       text not null,
+  versio      text,
+  actualitzat timestamptz not null default now()
+);
+alter table public.partides enable row level security;
+
+drop policy if exists "partides: llegir la meva" on public.partides;
+create policy "partides: llegir la meva" on public.partides
+  for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "partides: crear la meva" on public.partides;
+create policy "partides: crear la meva" on public.partides
+  for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "partides: actualitzar la meva" on public.partides;
+create policy "partides: actualitzar la meva" on public.partides
+  for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Els esdeveniments de joc (per a l'analítica: on abandonen, què toquen...).
+-- El joc només hi pot afegir; llegir-los, des del panell de Supabase o SQL.
+create table if not exists public.esdeveniments (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  sessio      uuid not null,
+  moment      timestamptz not null,
+  nom         text not null,
+  dades       jsonb not null default '{}'::jsonb,
+  versio      text,
+  plataforma  text,
+  rebut       timestamptz not null default now()
+);
+create index if not exists esdeveniments_jugador on public.esdeveniments (user_id, moment);
+create index if not exists esdeveniments_nom on public.esdeveniments (nom, moment);
+alter table public.esdeveniments enable row level security;
+
+drop policy if exists "esdeveniments: afegir els meus" on public.esdeveniments;
+create policy "esdeveniments: afegir els meus" on public.esdeveniments
+  for insert to authenticated with check (auth.uid() = user_id);
