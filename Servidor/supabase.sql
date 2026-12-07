@@ -47,3 +47,22 @@ create policy "esdeveniments: afegir els meus" on public.esdeveniments
 grant select, insert, update on public.partides to authenticated;
 grant insert on public.esdeveniments to authenticated;
 grant usage on all sequences in schema public to authenticated;
+
+-- Els comentaris dels testers (botó "Opinió" dels ajustos), amb el context de la partida.
+create table if not exists public.comentaris (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  sessio      uuid not null,
+  moment      timestamptz not null,
+  text        text not null check (char_length(text) between 1 and 2000),
+  dades       jsonb not null default '{}'::jsonb,
+  versio      text,
+  plataforma  text,
+  rebut       timestamptz not null default now()
+);
+alter table public.comentaris enable row level security;
+drop policy if exists "comentaris: afegir els meus" on public.comentaris;
+create policy "comentaris: afegir els meus" on public.comentaris
+  for insert to authenticated with check (auth.uid() = user_id);
+grant insert on public.comentaris to authenticated;
+grant usage on all sequences in schema public to authenticated;

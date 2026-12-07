@@ -34,7 +34,7 @@ namespace IdleFrogs.Game
             get
             {
                 ConfiguracioDelServidor c = ConfiguracioDelServidor.Actual;
-                return c != null && c.EstaConfigurat;
+                return c != null && c.EstaConfigurat && Privacitat.Acceptada;
             }
         }
 
@@ -63,6 +63,22 @@ namespace IdleFrogs.Game
 
             _cua.Add(json.ToString());
             if (_cua.Count > Maxim) _cua.RemoveRange(0, _cua.Count - Maxim);
+        }
+
+        // Un comentari del jugador (taula comentaris), amb el mateix context.
+        public static string FilaDeComentari(string text)
+        {
+            var json = new StringBuilder(256 + (text?.Length ?? 0));
+            json.Append("{\"sessio\":").Append(Cadena(Sessio));
+            json.Append(",\"moment\":").Append(Cadena(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)));
+            json.Append(",\"text\":").Append(Cadena(text ?? string.Empty));
+            json.Append(",\"versio\":").Append(Cadena(Application.version));
+            json.Append(",\"plataforma\":").Append(Cadena(Application.platform.ToString()));
+            json.Append(",\"dades\":{");
+            bool primer = true;
+            Context(json, ref primer);
+            json.Append("}}");
+            return json.ToString();
         }
 
         // El context de cada esdeveniment: on és el jugador.

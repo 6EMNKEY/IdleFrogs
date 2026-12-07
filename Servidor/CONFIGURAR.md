@@ -52,8 +52,18 @@ d'Apple i Google. Sense configurar, el joc funciona igual però tot queda al mò
      <data android:scheme="idlefrogs" android:host="auth" />
    </intent-filter>
    ```
-3. **IdleFrogs → Cuina → Muntar la cuina i les comandes**: crea el panell del compte
-   i el botó **Compte** als ajustos (només si no hi són).
+3. **IdleFrogs → Cuina → Muntar la cuina i les comandes**: crea el panell del compte,
+   l'avís de privacitat, el panell de comentaris i els botons **Compte** i **Opinió**
+   als ajustos (només si no hi són).
+4. A `Resources/Servidor`, **Url De Privacitat**: la pàgina amb la política (el botó
+   de l'avís i el dels ajustos hi porten). Fins que el jugador no accepta l'avís,
+   no es crea el compte ni s'envia res.
+
+## Comentaris dels testers
+
+Supabase → **Table Editor → comentaris**: el text, quan i, a `dades`, on era el jugador
+(zona, pas de la guia, pantans, diners...). Si ja tenies el projecte, torna a executar
+la part de `comentaris` de `supabase.sql`.
 
 ## Com es prova
 

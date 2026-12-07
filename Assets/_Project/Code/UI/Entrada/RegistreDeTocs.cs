@@ -18,7 +18,9 @@ namespace IdleFrogs.UI
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Crear()
         {
-            if (!Analitica.Activa) return;
+            // Es crea sempre: comença a escoltar quan l'analítica és activa (avís acceptat).
+            ConfiguracioDelServidor c = ConfiguracioDelServidor.Actual;
+            if (c == null || !c.EstaConfigurat) return;
             var go = new GameObject("RegistreDeTocs");
             DontDestroyOnLoad(go);
             go.AddComponent<RegistreDeTocs>();
@@ -26,7 +28,7 @@ namespace IdleFrogs.UI
 
         private void Update()
         {
-            if (Time.unscaledTime < _properaCerca) return;
+            if (Time.unscaledTime < _properaCerca || !Analitica.Activa) return;
             _properaCerca = Time.unscaledTime + 2f;
             foreach (Button b in FindObjectsByType<Button>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {

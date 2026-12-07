@@ -70,7 +70,10 @@ namespace IdleFrogs.UI
             if (botoRestaurar != null) botoRestaurar.onClick.AddListener(Restaurar);
             if (botoPrivacitat != null) botoPrivacitat.onClick.AddListener(() =>
             {
-                if (!string.IsNullOrEmpty(urlDePrivacitat) && urlDePrivacitat != "https://") Application.OpenURL(urlDePrivacitat);
+                // La de Resources/Servidor, si n'hi ha; si no, la d'aquí.
+                ConfiguracioDelServidor c = ConfiguracioDelServidor.Actual;
+                string url = c != null && !string.IsNullOrEmpty(c.urlDePrivacitat) ? c.urlDePrivacitat : urlDePrivacitat;
+                if (!string.IsNullOrEmpty(url) && url != "https://") Application.OpenURL(url);
                 else Debug.LogWarning("PanellDeConfiguracio: falta la URL de la política de privacitat");
             });
             if (botoCredits != null) botoCredits.onClick.AddListener(() => MostrarCredits(true));

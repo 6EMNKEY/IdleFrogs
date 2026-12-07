@@ -61,8 +61,16 @@ namespace IdleFrogs.Game
         // ---------------------------------------------------------------
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Arrencar()
+        {
+            // Fins que no s'accepta l'avís de privacitat, res: ni compte ni dades.
+            if (Privacitat.Acceptada) Crear();
+            else Privacitat.EnAcceptar += Crear;
+        }
+
         private static void Crear()
         {
+            Privacitat.EnAcceptar -= Crear;
             ConfiguracioDelServidor c = ConfiguracioDelServidor.Actual;
             if (c == null || !c.EstaConfigurat || Instancia != null) return;
             var go = new GameObject("ClientDelServidor");
@@ -344,6 +352,33 @@ namespace IdleFrogs.Game
                 if (f?.files != null && f.files.Length > 0 && !string.IsNullOrEmpty(f.files[0].dades))
                     EnPartidaAlNuvol?.Invoke(f.files[0].dades);
             });
+        }
+
+        // ---------------------------------------------------------------
+        // Comentaris dels testers (taula comentaris)
+        // ---------------------------------------------------------------
+
+        public const int LlargadaMaximaDelComentari = 2000;
+
+        public void EnviarComentari(string text, Action<bool> enAcabar)
+        {
+            text = (text ?? string.Empty).Trim();
+            if (text.Length == 0 || !TeSessio) { enAcabar?.Invoke(false); return; }
+            if (text.Length > LlargadaMaximaDelComentari) text = text.Substring(0, LlargadaMaximaDelComentari);
+            StartCoroutine(EnviarComentariCo(text, enAcabar));
+        }
+
+        private IEnumerator EnviarComentariCo(string text, Action<bool> enAcabar)
+        {
+            yield return TokenVigent();
+            bool fet = false;
+            yield return Peticio("POST", "/rest/v1/comentaris", Analitica.FilaDeComentari(text), true, (ok, resposta) =>
+            {
+                fet = ok;
+                if (!ok) Debug.LogWarning("Servidor: no s'ha pogut enviar el comentari: " + resposta);
+            }, "return=minimal");
+            if (fet) Analitica.Registrar("comentari", ("lletres", text.Length));
+            enAcabar?.Invoke(fet);
         }
 
         // ---------------------------------------------------------------

@@ -53,6 +53,7 @@ namespace IdleFrogs.EditorTools
             CalendariAUIGlobal(informe);
             CadenaAUIGlobal(informe);
             CompteAUIGlobal(informe);
+            PrivacitatIComentarisAUIGlobal(informe);
             Escena(tenda, informe);
 
             AssetDatabase.SaveAssets();
@@ -1553,6 +1554,82 @@ namespace IdleFrogs.EditorTools
                     b.gameObject.AddComponent<BotoDelCompte>();
                     canvi = true;
                     informe.Add("Ajustos: botó \"Compte\" (a baix a l'esquerra)");
+                }
+                if (canvi) PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(arrel); }
+        }
+
+        // L'avís de privacitat (a sobre de tot, la primera vegada) i el panell de
+        // comentaris amb el botó "Opinió" als ajustos. Només si no hi són.
+        private static void PrivacitatIComentarisAUIGlobal(List<string> informe)
+        {
+            GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
+            try
+            {
+                bool canvi = false;
+                if (arrel.transform.Find("CanvasPrivacitat") == null)
+                {
+                    Transform canvas = NouCanvas("CanvasPrivacitat", 120, arrel.transform);
+                    // Fons opac: tapa el joc fins que s'accepta (sense tocar fora per tancar).
+                    Image fons = Caixa("AvisDePrivacitat", canvas, 0, 0, 1, 1, new Color(0, 0, 0, 0.75f));
+                    Image caixa = Caixa("Caixa", fons.transform, 0.2f, 0.12f, 0.8f, 0.88f, EinesDEscenes.Panell);
+                    caixa.gameObject.AddComponent<Outline>().effectColor = Vora;
+                    Localitzat(Text("TextTitol", caixa.transform, 0.05f, 0.84f, 0.95f, 0.97f, "Before you play", LletraTitol, Color.black), "privacitat.titol");
+                    Localitzat(Text("Text", caixa.transform, 0.06f, 0.24f, 0.94f, 0.83f, "", LletraText, Color.black, TextAlignmentOptions.TopLeft), "privacitat.text");
+                    Button llegir = BotoA("BotoLlegir", caixa.transform, 0.06f, 0.05f, 0.46f, 0.18f, Pergami, "Privacy policy", LletraPetita, "privacitat.llegir");
+                    Button acceptar = BotoA("BotoAcceptar", caixa.transform, 0.52f, 0.05f, 0.94f, 0.18f, BotoVerd, "Accept", LletraBoto, "privacitat.acceptar");
+                    var a = fons.gameObject.AddComponent<AvisDePrivacitat>();
+                    Assignar(a, "arrel", fons.gameObject);
+                    Assignar(a, "botoAcceptar", acceptar);
+                    Assignar(a, "botoLlegir", llegir);
+                    canvi = true;
+                    informe.Add("UIGlobal: avís de privacitat (la primera vegada)");
+                }
+                if (arrel.transform.Find("CanvasComentaris") == null)
+                {
+                    Transform canvas = NouCanvas("CanvasComentaris", 48, arrel.transform);
+                    var (ombra, c) = Finestra("PanellDeComentaris", canvas, 0.22f, 0.1f, 0.78f, 0.9f);
+                    Localitzat(Text("TextTitol", c, 0.05f, 0.86f, 0.85f, 0.97f, "Tell us", LletraTitol, Color.black, TextAlignmentOptions.Left), "comentari.titol");
+                    Button tancar = CreuA(c, 0.86f, 0.87f, 0.97f, 0.985f);
+                    GameObject go = TMP_DefaultControls.CreateInputField(new TMP_DefaultControls.Resources());
+                    go.name = "CampDelComentari";
+                    var rt = (RectTransform)go.transform;
+                    rt.SetParent(c, false);
+                    rt.anchorMin = new Vector2(0.05f, 0.22f); rt.anchorMax = new Vector2(0.95f, 0.84f);
+                    rt.offsetMin = rt.offsetMax = Vector2.zero;
+                    var camp = go.GetComponent<TMP_InputField>();
+                    camp.lineType = TMP_InputField.LineType.MultiLineNewline;
+                    camp.pointSize = LletraText;
+                    if (camp.textComponent != null) { camp.textComponent.alignment = TextAlignmentOptions.TopLeft; camp.textComponent.enableWordWrapping = true; }
+                    if (camp.placeholder is TMP_Text pista)
+                    {
+                        Localitzat(pista, "comentari.pista");
+                        pista.alignment = TextAlignmentOptions.TopLeft;
+                        pista.enableWordWrapping = true;
+                    }
+                    Button enviar = BotoA("BotoEnviar", c, 0.55f, 0.05f, 0.95f, 0.18f, BotoVerd, "Send", LletraBoto, "comentari.enviar");
+                    TMP_Text missatge = Text("TextMissatge", c, 0.05f, 0.05f, 0.53f, 0.18f, "", LletraPetita, Vora, TextAlignmentOptions.Left);
+
+                    var p = ombra.gameObject.AddComponent<PanellDeComentaris>();
+                    Assignar(p, "arrel", ombra.gameObject);
+                    Assignar(p, "botoTancar", tancar);
+                    Assignar(p, "camp", camp);
+                    Assignar(p, "botoEnviar", enviar);
+                    Assignar(p, "textMissatge", missatge);
+                    TancarAmbElFons(ombra, p.Tancar);
+                    canvi = true;
+                    informe.Add("UIGlobal: panell de comentaris (Opinió)");
+                }
+                // El botó "Opinió" als ajustos, al costat del de Compte (mou-lo on vulguis).
+                var ajustos = arrel.GetComponentInChildren<PanellDeConfiguracio>(true);
+                var arrelDAjustos = ajustos != null ? new SerializedObject(ajustos).FindProperty("arrel").objectReferenceValue as GameObject : null;
+                if (arrelDAjustos != null && arrelDAjustos.GetComponentInChildren<BotoDeComentaris>(true) == null)
+                {
+                    Button b = BotoA("BotoOpinio", arrelDAjustos.transform, 0.32f, 0.03f, 0.59f, 0.12f, Taronja, "Feedback", LletraBoto, "comentari.boto");
+                    b.gameObject.AddComponent<BotoDeComentaris>();
+                    canvi = true;
+                    informe.Add("Ajustos: botó \"Opinió\"");
                 }
                 if (canvi) PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
             }
