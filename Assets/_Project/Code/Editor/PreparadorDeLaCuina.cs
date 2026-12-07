@@ -398,9 +398,6 @@ namespace IdleFrogs.EditorTools
                 Barrera barrera = arrel.GetComponent<Barrera>();
                 BotoDeBarrera boto = arrel.GetComponentInChildren<BotoDeBarrera>(true);
                 if (barrera == null || boto == null) return;
-                var sb = new SerializedObject(barrera);
-                sb.FindProperty("minutsPerAnunci").floatValue = 15f;
-                sb.ApplyModifiedPropertiesWithoutUndo();
 
                 bool canvi = false;
                 Transform pare = boto.transform.parent != null ? boto.transform.parent : arrel.transform;
@@ -414,11 +411,14 @@ namespace IdleFrogs.EditorTools
                 }
                 if (arrel.GetComponentInChildren<BotoDAnunciDeBarrera>(true) == null)
                 {
+                    var sb = new SerializedObject(barrera);
+                    sb.FindProperty("minutsPerAnunci").floatValue = 15f;
+                    sb.ApplyModifiedPropertiesWithoutUndo();
                     BotoDeBarreraAlMon<BotoDAnunciDeBarrera>("BotoVideoBarrera", pare, centre + new Vector3(0.95f, -0.9f, 0f),
                         ArtDePanell("Buttons/Boto Millora.png"), BotoVerd, "Video -15m", model);
                     canvi = true;
                 }
-                PrefabUtility.SaveAsPrefabAsset(arrel, PrefabDeLaBarrera);
+                if (canvi) PrefabUtility.SaveAsPrefabAsset(arrel, PrefabDeLaBarrera);
                 if (canvi) informe.Add("Barrera: botons d'acabar amb gemes i de vídeo (-15 min) sota el compte enrere");
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }
@@ -581,13 +581,17 @@ namespace IdleFrogs.EditorTools
         // L'escena del país
         // ---------------------------------------------------------------
 
+        // Congelat: el que ja hi és no es toca mai (s'hi pot posar l'art a mà).
+        // Només es crea el que falta; per refer-ne una peça, esborra-la i torna-hi.
+        private static GameObject ALEscena(string nom)
+        {
+            foreach (GameObject g in SceneManager.GetActiveScene().GetRootGameObjects())
+                if (g.name == nom) return g;
+            return null;
+        }
+
         private static void Escena(Tenda tenda, List<string> informe)
         {
-            foreach (string nom in new[] { "CanvasCuina", "CanvasGuiaCuina", "EfecteDIngredient", "VisorDeCaces" })
-            {
-                GameObject vell = GameObject.Find(nom);
-                if (vell != null) Undo.DestroyObjectImmediate(vell);
-            }
             // La fila es conserva (els seus punts els has col·locat tu), menys
             // la d'abans, que era una filera de llocs i no una corba.
             GameObject filaVella = GameObject.Find("TaulellDeComandes");
@@ -597,12 +601,16 @@ namespace IdleFrogs.EditorTools
                 filaVella = null;
             }
 
-            Transform canvas = NouCanvas("CanvasCuina", 10, null);
-            Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Cuina");
-            PanellDelPanta(canvas);
-            PanellDeCuina(canvas);
-            PanellDeComandes(canvas);
-            informe.Add("CanvasCuina: panell del pantà, cuina i comandes");
+            if (ALEscena("CanvasCuina") == null)
+            {
+                Transform canvas = NouCanvas("CanvasCuina", 10, null);
+                Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Cuina");
+                PanellDelPanta(canvas);
+                PanellDeCuina(canvas);
+                PanellDeComandes(canvas);
+                informe.Add("CanvasCuina: panell del pantà, cuina i comandes");
+            }
+            else informe.Add("CanvasCuina: es conserva com l'has deixat");
             // El ventall, al seu canvas: si ja hi és (i potser l'has retocat), no es toca.
             if (Object.FindFirstObjectByType<VentallDeComanda>(FindObjectsInactive.Include) == null)
             {
@@ -613,19 +621,25 @@ namespace IdleFrogs.EditorTools
             }
             else informe.Add("CanvasVentall: el ventall es conserva com l'has deixat");
             LlocsDelVentall(informe);
-            Guia();
-            informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
+            if (ALEscena("CanvasGuiaCuina") == null)
+            {
+                Guia();
+                informe.Add("CanvasGuiaCuina: la guia del panell del pantà i del primer client");
+            }
 
             // El botó de comandes, al costat del de la botiga.
             var botiga = Object.FindObjectsByType<BotoDePanellGlobal>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(b => new SerializedObject(b).FindProperty("accio").enumValueIndex == (int)AccioDeBoto.Botiga);
             if (botiga != null)
             {
-                Transform anterior = botiga.transform.parent.Find("BotoComandes");
-                if (anterior != null) Undo.DestroyObjectImmediate(anterior.gameObject);
                 var ref_ = (RectTransform)botiga.transform;
+                Transform anterior = botiga.transform.parent.Find("BotoComandes");
+                RectTransform r;
+                if (anterior != null) r = (RectTransform)anterior;
+                else
+                {
                 Image img = Caixa("BotoComandes", ref_.parent, 0, 0, 0, 0, Taronja);
-                var r = img.rectTransform;
+                r = img.rectTransform;
                 r.anchorMin = ref_.anchorMin; r.anchorMax = ref_.anchorMax; r.pivot = ref_.pivot;
                 r.sizeDelta = ref_.sizeDelta;
                 r.anchoredPosition = ref_.anchoredPosition - new Vector2(ref_.sizeDelta.x * 1.15f, 0);
@@ -641,10 +655,11 @@ namespace IdleFrogs.EditorTools
                 Assignar(b, "textNombre", nombre);
                 Undo.RegisterCreatedObjectUndo(img.gameObject, "Botó de comandes");
                 informe.Add("HUD: botó de comandes al costat de la botiga");
+                }
 
                 // I l'inventari, a l'altre costat del de comandes.
-                Transform anticInv = botiga.transform.parent.Find("BotoInventari");
-                if (anticInv != null) Undo.DestroyObjectImmediate(anticInv.gameObject);
+                if (botiga.transform.parent.Find("BotoInventari") == null)
+                {
                 Image inv = Caixa("BotoInventari", ref_.parent, 0, 0, 0, 0, Pergami);
                 var ri = inv.rectTransform;
                 ri.anchorMin = ref_.anchorMin; ri.anchorMax = ref_.anchorMax; ri.pivot = ref_.pivot;
@@ -657,6 +672,7 @@ namespace IdleFrogs.EditorTools
                 Localitzat(Text("Text", ri, -0.1f, -0.4f, 1.1f, 0, "Inventory", 32, Color.black), "inventari.objectes");
                 Undo.RegisterCreatedObjectUndo(inv.gameObject, "Botó d'inventari");
                 informe.Add("HUD: botó d'inventari");
+                }
             }
 
             // Tocar el restaurant obre la cuina: el dibuix necessita un collider
@@ -686,8 +702,8 @@ namespace IdleFrogs.EditorTools
                 informe.Add("TaulellDeComandes: la fila de clients (mou els punts per fer la corba)");
             }
             else informe.Add("TaulellDeComandes: es conserva la teva corba");
-            new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
-            new GameObject("VisorDeCaces").AddComponent<VisorDeCaces>();
+            if (ALEscena("EfecteDIngredient") == null) new GameObject("EfecteDIngredient").AddComponent<EfecteDIngredient>();
+            if (ALEscena("VisorDeCaces") == null) new GameObject("VisorDeCaces").AddComponent<VisorDeCaces>();
             // El restaurant, espatllat fins que es repara (gris i amb el preu).
             if (tenda.GetComponent<RestaurantPerReparar>() == null)
             {
@@ -1433,8 +1449,8 @@ namespace IdleFrogs.EditorTools
             GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
             try
             {
-                Transform vell = arrel.transform.Find("CanvasInventari");
-                if (vell != null) Object.DestroyImmediate(vell.gameObject);
+                // Si ja hi és (i potser l'has retocat), no es toca.
+                if (arrel.transform.Find("CanvasInventari") != null) { informe.Add("UIGlobal: CanvasInventari es conserva"); return; }
                 Transform canvas = NouCanvas("CanvasInventari", 43, arrel.transform);
                 var (ombra, c) = Finestra("PanellDInventari", canvas, 0.17f, 0.05f, 0.83f, 0.95f);
                 TMP_Text titol = Text("TextTitol", c, 0.04f, 0.905f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
@@ -1491,8 +1507,8 @@ namespace IdleFrogs.EditorTools
             GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
             try
             {
-                Transform vell = arrel.transform.Find("CanvasCadena");
-                if (vell != null) Object.DestroyImmediate(vell.gameObject);
+                // Si ja hi és (i potser l'has retocat), no es toca.
+                if (arrel.transform.Find("CanvasCadena") != null) { informe.Add("UIGlobal: CanvasCadena es conserva"); return; }
                 Transform canvas = NouCanvas("CanvasCadena", 46, arrel.transform);
                 var (ombra, c) = Finestra("PanellDeLaCadena", canvas, 0.28f, 0.22f, 0.72f, 0.78f);
                 Localitzat(Text("TextTitol", c, 0.05f, 0.82f, 0.85f, 0.97f, "Production", LletraTitol, Color.black, TextAlignmentOptions.Left), "cadena.titol");
@@ -1561,8 +1577,8 @@ namespace IdleFrogs.EditorTools
             GameObject arrel = PrefabUtility.LoadPrefabContents(UIGlobal);
             try
             {
-                Transform vell = arrel.transform.Find("CanvasCalendari");
-                if (vell != null) Object.DestroyImmediate(vell.gameObject);
+                // Si ja hi és (i potser l'has retocat), no es toca.
+                if (arrel.transform.Find("CanvasCalendari") != null) { informe.Add("UIGlobal: CanvasCalendari es conserva"); return; }
                 // Per sobre de la botiga (40) i per sota de la informació (45).
                 Transform canvas = NouCanvas("CanvasCalendari", 44, arrel.transform);
                 var (ombra, c) = Finestra("PanellDelCalendari", canvas, 0.12f, 0.03f, 0.88f, 0.97f);
