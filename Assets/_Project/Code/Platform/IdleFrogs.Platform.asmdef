@@ -1,7 +1,10 @@
 {
     "name": "IdleFrogs.Platform",
     "rootNamespace": "IdleFrogs.Platform",
-    "references": ["IdleFrogs.Game"],
+    "references": [
+        "IdleFrogs.Game",
+        "Unity.Purchasing"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

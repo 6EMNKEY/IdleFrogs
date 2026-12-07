@@ -213,6 +213,21 @@ namespace IdleFrogs.Game
             }
         }
 
+        // Una compra de diners de debò que la botiga lliura sense que l'hagi
+        // demanat ara (es va pagar i el joc es va tancar abans de donar-la).
+        public void LliurarCompraPendent(string idDeCompra)
+        {
+            if (cataleg == null || string.IsNullOrEmpty(idDeCompra)) return;
+            foreach (ProducteDeBotiga p in cataleg.productes)
+                if (p != null && p.pagament == TipusDePagament.DinerReal && p.idDeCompra == idDeCompra)
+                {
+                    Lliurar(p);
+                    EnCanvi?.Invoke();
+                    return;
+                }
+            Debug.LogWarning($"GestorDeBotiga: compra pendent d'un producte que no és al catàleg ({idDeCompra})");
+        }
+
         // El regal gratis, doblat per un anunci (si el producte ho permet).
         public void ComprarDoblantAmbAnunci(ProducteDeBotiga p, Action<List<Recompensa>> enAcabar = null)
         {
