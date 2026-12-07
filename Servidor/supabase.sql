@@ -40,3 +40,10 @@ alter table public.esdeveniments enable row level security;
 drop policy if exists "esdeveniments: afegir els meus" on public.esdeveniments;
 create policy "esdeveniments: afegir els meus" on public.esdeveniments
   for insert to authenticated with check (auth.uid() = user_id);
+
+-- Permisos del rol dels jugadors (authenticated, també els anònims). Els projectes
+-- nous no en donen sols a les taules creades per SQL: sense això, "permission denied".
+-- Les polítiques de dalt continuen limitant cada jugador a les seves files.
+grant select, insert, update on public.partides to authenticated;
+grant insert on public.esdeveniments to authenticated;
+grant usage on all sequences in schema public to authenticated;

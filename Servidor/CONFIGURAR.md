@@ -8,7 +8,8 @@ d'Apple i Google. Sense configurar, el joc funciona igual però tot queda al mò
 
 1. Crea un projecte a supabase.com (regió a la UE, p. ex. Frankfurt: les dades
    dels testers queden a Europa).
-2. **SQL Editor** → enganxa `Servidor/supabase.sql` → **Run**.
+2. **SQL Editor** → enganxa `Servidor/supabase.sql` → **Run**. (inclou els `grant`: sense, la partida
+   no es pot pujar i surt "permission denied for table partides").
 3. **Authentication → Sign In / Providers**:
    - activa **Allow anonymous sign-ins**;
    - activa **Allow manual linking** (per vincular el compte anònim amb Apple o Google).
