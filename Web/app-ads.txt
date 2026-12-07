@@ -1,0 +1,2 @@
+# Substitueix pub-0000000000000000 pel teu Publisher ID d'AdMob (AdMob → Settings → Account information).
+google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
