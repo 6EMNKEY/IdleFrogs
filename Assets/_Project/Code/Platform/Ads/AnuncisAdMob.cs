@@ -13,6 +13,7 @@ namespace IdleFrogs.Platform
     // obligatori i el formulari surt sol si cal (es configura a AdMob →
     // Privacy & messaging). Després s'inicialitza AdMob i se'n carrega un;
     // en veure'l se'n carrega el següent, perquè sempre n'hi hagi un a punt.
+    // Als ajustos, el BotoDePrivacitatDAnuncis torna a obrir el formulari.
     public class AnuncisAdMob : IServeiDAnuncis
     {
         private readonly string _bloc;
@@ -65,6 +66,20 @@ namespace IdleFrogs.Platform
                     return;
                 }
                 _anunci = anunci;
+            });
+        }
+
+        // Google diu si cal (a la UE, un cop actualitzat el consentiment).
+        public bool CalOpcionsDePrivacitat =>
+            ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
+
+        public void ObrirOpcionsDePrivacitat(Action enAcabar)
+        {
+            ConsentForm.ShowPrivacyOptionsForm(error =>
+            {
+                if (error != null) Debug.LogWarning("AnuncisAdMob: opcions de privacitat: " + error.Message);
+                if (ConsentInformation.CanRequestAds()) Inicialitzar();
+                enAcabar?.Invoke();
             });
         }
 

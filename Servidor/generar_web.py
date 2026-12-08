@@ -104,7 +104,7 @@ Contacto: <a href="mailto:{CORREU}">{CORREU}</a></p>
 <h2>3. Base legal</h2>
 <ul>
 <li><strong>Prestarte el servicio</strong> que pides (cuenta, partida en la nube, compras): art. 6.1.b del RGPD.</li>
-<li><strong>Tu consentimiento</strong>: al aceptar el aviso del inicio (datos de uso y errores de esta versión de pruebas) y en el formulario de Google (publicidad personalizada). Puedes retirarlo cuando quieras pidiéndonos que borremos tus datos (ver el punto 7); la publicidad personalizada también se puede cambiar desde el formulario de Google.</li>
+<li><strong>Tu consentimiento</strong>: al aceptar el aviso del inicio (datos de uso y errores de esta versión de pruebas) y en el formulario de Google (publicidad personalizada). Puedes retirarlo cuando quieras pidiéndonos que borremos tus datos (ver el punto 7); la publicidad personalizada la puedes cambiar cuando quieras en el juego, en <strong>Ajustes → Privacidad de anuncios</strong>.</li>
 <li><strong>Interés legítimo</strong> en la seguridad del juego y en corregir errores.</li>
 </ul>
 
@@ -250,7 +250,7 @@ Contact: <a href="mailto:{CORREU}">{CORREU}</a></p>
 <h2>3. Legal basis</h2>
 <ul>
 <li><strong>Providing the service</strong> you ask for (account, cloud save, purchases): Art. 6(1)(b) GDPR.</li>
-<li><strong>Your consent</strong>: when you accept the notice at the start (gameplay data and errors in this test version) and in Google's form (personalised ads). You can withdraw it at any time by asking us to delete your data (see section 7); personalised ads can also be changed in Google's form.</li>
+<li><strong>Your consent</strong>: when you accept the notice at the start (gameplay data and errors in this test version) and in Google's form (personalised ads). You can withdraw it at any time by asking us to delete your data (see section 7); you can change personalised ads at any time in the game, in <strong>Settings → Ad privacy</strong>.</li>
 <li><strong>Legitimate interest</strong> in the game's security and fixing errors.</li>
 </ul>
 

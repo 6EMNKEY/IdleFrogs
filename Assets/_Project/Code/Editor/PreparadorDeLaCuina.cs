@@ -1631,6 +1631,14 @@ namespace IdleFrogs.EditorTools
                     canvi = true;
                     informe.Add("Ajustos: botó \"Opinió\"");
                 }
+                // "Privacitat dels anuncis": només es veu quan Google ho demana (UE).
+                if (arrelDAjustos != null && arrelDAjustos.GetComponentInChildren<BotoDePrivacitatDAnuncis>(true) == null)
+                {
+                    Button b = BotoA("BotoPrivacitatAnuncis", arrelDAjustos.transform, 0.61f, 0.03f, 0.97f, 0.12f, Taronja, "Ad privacy", LletraPetita, "config.privacitat_anuncis");
+                    b.gameObject.AddComponent<BotoDePrivacitatDAnuncis>();
+                    canvi = true;
+                    informe.Add("Ajustos: botó \"Privacitat dels anuncis\" (només surt a la UE)");
+                }
                 if (canvi) PrefabUtility.SaveAsPrefabAsset(arrel, UIGlobal);
             }
             finally { PrefabUtility.UnloadPrefabContents(arrel); }

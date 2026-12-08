@@ -439,6 +439,7 @@ namespace IdleFrogs.Game
             ["config.musica"]         = new[] { "Music",                    "Música",                     "Música" },
             ["config.efectes"]        = new[] { "Sound effects",            "Efectos de sonido",          "Efectes de so" },
             ["config.privacitat"] = new[] { "Privacy policy", "Política de privacidad", "Política de privacitat" },
+            ["config.privacitat_anuncis"] = new[] { "Ad privacy", "Privacidad de anuncios", "Privacitat dels anuncis" },
             ["config.credits"] = new[] { "Credits", "Créditos", "Crèdits" },
             ["config.credits_text"] = new[] { "idleFrogs\n\nMade by the idleFrogs team\n\nThanks for playing!", "idleFrogs\n\nHecho por el equipo de idleFrogs\n\n¡Gracias por jugar!", "idleFrogs\n\nFet per l'equip d'idleFrogs\n\nGràcies per jugar!" },
             ["config.versio"] = new[] { "Version {0}", "Versión {0}", "Versió {0}" },

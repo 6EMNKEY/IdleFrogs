@@ -18,6 +18,10 @@ namespace IdleFrogs.Game
     public interface IServeiDAnuncis
     {
         void Mostrar(Action<bool> enAcabar);
+        // A la UE el jugador ha de poder tornar a obrir el formulari de
+        // consentiment de Google per canviar el que va triar.
+        bool CalOpcionsDePrivacitat { get; }
+        void ObrirOpcionsDePrivacitat(Action enAcabar);
     }
 
     // Dona la compra per feta a l'editor i a les versions de prova. En una
@@ -47,5 +51,8 @@ namespace IdleFrogs.Game
             Debug.Log("Botiga: anunci de prova vist");
             enAcabar?.Invoke(true);
         }
+
+        public bool CalOpcionsDePrivacitat => false;
+        public void ObrirOpcionsDePrivacitat(Action enAcabar) => enAcabar?.Invoke();
     }
 }

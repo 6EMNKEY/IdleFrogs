@@ -19,6 +19,9 @@ es donen per fets com fins ara.
    - **Privacy & messaging**:
      - crea el missatge del **RGPD** (Europa), que és el formulari de consentiment que mostra el joc;
      - a iOS, el missatge **IDFA** (Apple el demana per a la publicitat).
+   - El joc ja porta el botó **Ajustos → Privacitat dels anuncis**, que torna a obrir el formulari
+     (Google exigeix que es pugui canviar). Només es veu quan Google diu que cal (a la UE).
+     Surt amb *Muntar la cuina i les comandes* si encara no hi és.
 3. A Unity, **Assets → Google Mobile Ads → Settings**: posa-hi els dos **App ID**.
    ⚠️ Sense l'App ID, el joc **es tanca en obrir-lo** a Android. Fes-ho abans de compilar.
 4. A `Assets/_Project/Resources/` fes **Create → IdleFrogs → Anuncis** (es dirà `Anuncis`)
