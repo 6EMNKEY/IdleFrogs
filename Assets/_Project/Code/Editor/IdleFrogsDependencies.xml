@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Les llibreries d'Android que el joc fa servir directament (les resol l'External
+     Dependency Manager, com les de Google Mobile Ads):
+     androidx.browser, per obrir la web d'entrar amb Apple o Google en una pestanya
+     del joc (Platform/Inici/IniciNatiu.cs). -->
+<dependencies>
+  <androidPackages>
+    <androidPackage spec="androidx.browser:browser:1.8.0" />
+  </androidPackages>
+</dependencies>

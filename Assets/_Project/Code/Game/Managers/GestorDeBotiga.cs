@@ -353,12 +353,24 @@ namespace IdleFrogs.Game
         // Anuncis
         // ---------------------------------------------------------------
 
+        // Es volia veure un vídeo i no n'hi havia cap de carregat (la UI ho diu).
+        public static event Action EnAnunciNoDisponible;
+
         // Un anunci amb recompensa: enAcabar(true) si s'ha vist sencer. Amb
         // "Sense anuncis" la recompensa es dona sense veure res.
         public void VeureAnunci(Action<bool> enAcabar)
         {
             if (SenseAnuncis) { Analitica.Registrar("anunci", ("resultat", "sense_anuncis")); enAcabar?.Invoke(true); return; }
             if (Anuncis == null) { Analitica.Registrar("anunci", ("resultat", "error")); enAcabar?.Invoke(false); return; }
+            // Encara no n'hi ha cap de carregat: s'avisa el jugador i se'n demana un.
+            if (!Anuncis.EstaLlest)
+            {
+                Anuncis.Preparar();
+                Analitica.Registrar("anunci", ("resultat", "no_disponible"));
+                EnAnunciNoDisponible?.Invoke();
+                enAcabar?.Invoke(false);
+                return;
+            }
             Anuncis.Mostrar(vist =>
             {
                 Analitica.Registrar("anunci", ("resultat", vist ? "vist" : "tancat"));

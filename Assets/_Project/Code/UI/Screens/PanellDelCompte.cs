@@ -7,7 +7,8 @@ namespace IdleFrogs.UI
 {
     // El compte: la partida és anònima (només en aquest mòbil) fins que es
     // vincula amb Apple o Google; i, en un mòbil nou, entrar amb el compte
-    // per recuperar-la. L'obre el botó "Compte" dels ajustos.
+    // per recuperar-la. Amb el compte vinculat es pot tancar la sessió, i
+    // sempre es pot eliminar el compte. L'obre el botó "Compte" dels ajustos.
     public class PanellDelCompte : MonoBehaviour
     {
         public static PanellDelCompte Instancia { get; private set; }
@@ -21,6 +22,9 @@ namespace IdleFrogs.UI
         [Tooltip("\"Ja tens partida en un altre mòbil?\" i els dos botons d'entrar")]
         [SerializeField] private GameObject seccioDEntrar;
         [SerializeField] private Button botoEntrarApple, botoEntrarGoogle;
+        [Tooltip("Només amb el compte vinculat")]
+        [SerializeField] private Button botoTancarSessio;
+        [SerializeField] private Button botoEliminarCompte;
         [SerializeField] private TMP_Text textMissatge;
 
         public bool EstaObert => arrel != null && arrel.activeSelf;
@@ -34,6 +38,12 @@ namespace IdleFrogs.UI
             Lligar(botoVincularGoogle, c => c.Vincular(ClientDelServidor.Proveidor.Google));
             Lligar(botoEntrarApple, c => c.Entrar(ClientDelServidor.Proveidor.Apple));
             Lligar(botoEntrarGoogle, c => c.Entrar(ClientDelServidor.Proveidor.Google));
+            Lligar(botoTancarSessio, c => FinestraDeConfirmacio.Preguntar(
+                Textos.T("compte.tancar_titol"), Textos.T("compte.tancar_text"), c.TancarSessio,
+                textAcceptar: Textos.T("compte.tancar_sessio"), perillosa: true));
+            Lligar(botoEliminarCompte, c => FinestraDeConfirmacio.Preguntar(
+                Textos.T("compte.eliminar_titol"), Textos.T("compte.eliminar_text"), c.EliminarCompte,
+                textAcceptar: Textos.T("compte.eliminar"), perillosa: true));
             ClientDelServidor.EnCanvi += Refrescar;
             ClientDelServidor.EnMissatge += Missatge;
             ClientDelServidor.EnPartidaAlNuvol += OferirLaPartida;
@@ -94,6 +104,16 @@ namespace IdleFrogs.UI
             if (seccioDEntrar != null) seccioDEntrar.SetActive(hiHa && !apple && !google);
             if (botoEntrarApple != null) botoEntrarApple.interactable = hiHa && !c.Ocupat;
             if (botoEntrarGoogle != null) botoEntrarGoogle.interactable = hiHa && !c.Ocupat;
+            if (botoTancarSessio != null)
+            {
+                botoTancarSessio.gameObject.SetActive(hiHa && (apple || google));
+                botoTancarSessio.interactable = hiHa && !c.Ocupat;
+            }
+            if (botoEliminarCompte != null)
+            {
+                botoEliminarCompte.gameObject.SetActive(hiHa);
+                botoEliminarCompte.interactable = hiHa && !c.Ocupat;
+            }
         }
 
         private static void Boto(Button b, TMP_Text t, bool actiu, string clau)
@@ -105,10 +125,13 @@ namespace IdleFrogs.UI
         private void Missatge(string text)
         {
             if (textMissatge != null) textMissatge.text = text;
+            // Amb el panell tancat (p. ex. després d'eliminar el compte), a baix de la pantalla.
+            if (!EstaObert) AvisBreu.Mostrar(text);
             Refrescar();
         }
 
-        // Has entrat amb un compte que té partida: carregar-la substitueix la d'aquí.
+        // Has entrat amb un compte que té partida: carregar-la substitueix la d'aquí;
+        // si no, es continua amb la d'aquí (sense vincular) i la del compte no es toca.
         private void OferirLaPartida(string json)
         {
             FinestraDeConfirmacio.Preguntar(
@@ -117,8 +140,11 @@ namespace IdleFrogs.UI
                 () =>
                 {
                     Tancar();
-                    if (GameManager.Instancia == null || !GameManager.Instancia.CarregarPartidaDeFora(json))
-                        Missatge(Textos.T("compte.error"));
+                    if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.CarregarLaPartidaDelNuvol(json);
+                },
+                siCancella: () =>
+                {
+                    if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.QuedarseLaDAqui();
                 },
                 perillosa: true);
         }

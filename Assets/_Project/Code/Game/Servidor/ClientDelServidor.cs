@@ -11,11 +11,14 @@ namespace IdleFrogs.Game
     //
     //  · En obrir el joc, un compte anònim (sense demanar res). La sessió es
     //    recorda al mòbil i es renova sola.
-    //  · Vincular-lo amb Apple o Google (per no perdre la partida): s'obre el
-    //    navegador, es tria el compte i l'enllaç de tornada (idlefrogs://auth)
-    //    porta el codi que es canvia per la sessió (PKCE).
+    //  · Vincular-lo amb Apple o Google (per no perdre la partida). A l'iPhone,
+    //    Apple amb la finestra del sistema (dona un id_token); la resta, una
+    //    web dins del joc (o el navegador) i l'enllaç de tornada
+    //    (idlefrogs://auth) porta el codi que es canvia per la sessió (PKCE).
     //  · Entrar amb Apple o Google en un altre mòbil: el mateix, i després
     //    s'ofereix carregar la partida del núvol.
+    //  · Tancar la sessió (la partida queda al compte) i eliminar el compte
+    //    (Apple ho exigeix): en tots dos casos, aquest mòbil torna a començar.
     //  · La partida es puja al núvol en desar (com a molt cada minut) i en
     //    sortir del joc.
     //
@@ -26,11 +29,26 @@ namespace IdleFrogs.Game
 
         public enum Proveidor { Apple, Google }
 
+        // El que la plataforma sap fer sense sortir del joc (Platform/IniciNatiu).
+        public interface IIniciNatiu
+        {
+            // Sign in with Apple del sistema (iPhone).
+            bool AppleNatiu { get; }
+            // enAcabar(idToken, error); error "cancel" si el jugador l'ha tancat.
+            void EntrarAmbApple(string nonceAmbHash, Action<string, string> enAcabar);
+            // Obre la web d'entrar. true: tornarà l'adreça de tornada a enAcabar
+            // (iPhone); false: tornarà per l'enllaç idlefrogs:// (Android).
+            bool ObrirWeb(string url, string esquema, Action<string, string> enAcabar);
+        }
+
+        public static IIniciNatiu Natiu { get; set; }
+
         // Quan canvia l'estat del compte (sessió, vinculat...): el panell es repinta.
         public static event Action EnCanvi;
         // Missatges per al jugador (errors i avisos), ja traduïts.
         public static event Action<string> EnMissatge;
-        // Has entrat amb un compte que té una partida al núvol: es pot carregar.
+        // Has entrat amb un compte que té una partida al núvol: el jugador tria
+        // (CarregarLaPartidaDelNuvol o QuedarseLaDAqui).
         public static event Action<string> EnPartidaAlNuvol;
 
         public bool TeSessio => _sessio != null && !string.IsNullOrEmpty(_sessio.access_token);
@@ -51,10 +69,19 @@ namespace IdleFrogs.Game
         private double _caducaA;                 // segons Unix
         private string _verificador;             // PKCE pendent
         private bool _entrant;                   // entrar (true) o vincular (false)
+        private bool _esperantNavegador;         // s'ha obert fora i torna per l'enllaç
+        // Entrant en un compte que té partida: fins que el jugador no tria si la
+        // carrega, la d'aquest mòbil no s'hi puja (la xafaria).
+        private bool _pujadesAturades;
         private float _properaPujada;
         private bool _pujadaPendent;
 
         private const string ClauDelRefresc = "IdleFrogs.Servidor.Refresc";
+        // El verificador i què es feia, per si el sistema tanca el joc mentre és al navegador.
+        private const string ClauDelVerificador = "IdleFrogs.Servidor.Verificador";
+        private const string ClauDEntrar = "IdleFrogs.Servidor.Entrant";
+        // S'ha entrat en un compte amb partida i el jugador encara no ha triat (ha tancat el joc).
+        private const string ClauDeDecisioPendent = "IdleFrogs.Servidor.DecisioPendent";
 
         // ---------------------------------------------------------------
         // Arrencada
@@ -112,12 +139,13 @@ namespace IdleFrogs.Game
             string refresc = PlayerPrefs.GetString(ClauDelRefresc, "");
             if (!string.IsNullOrEmpty(refresc)) yield return Refrescar(refresc);
             if (!TeSessio) yield return EntrarAnonim();
+            else if (PlayerPrefs.GetInt(ClauDeDecisioPendent, 0) == 1) yield return TornarAOferirLaPartida();
             if (!string.IsNullOrEmpty(obert) && obert.StartsWith(_config.esquema + "://")) EnllacDeTornada(obert);
         }
 
         private void Update()
         {
-            if (_pujadaPendent && Time.unscaledTime >= _properaPujada && !Ocupat) StartCoroutine(PujarPartida());
+            if (_pujadaPendent && !_pujadesAturades && Time.unscaledTime >= _properaPujada && !Ocupat) StartCoroutine(PujarPartida());
             if (Time.unscaledTime >= _properEnviament && !_enviant && TeSessio && Analitica.Pendents > 0)
                 StartCoroutine(EnviarEsdeveniments());
         }
@@ -133,8 +161,22 @@ namespace IdleFrogs.Game
                 Analitica.Desar();
                 if (TeSessio) { StartCoroutine(PujarPartida()); StartCoroutine(EnviarEsdeveniments()); }
             }
-            else if (_pausaDes > 0)
-                Analitica.Registrar("sessio_represa", ("segons_fora", Math.Round(Time.realtimeSinceStartup - _pausaDes, 1)));
+            else
+            {
+                if (_pausaDes > 0)
+                    Analitica.Registrar("sessio_represa", ("segons_fora", Math.Round(Time.realtimeSinceStartup - _pausaDes, 1)));
+                if (_esperantNavegador) StartCoroutine(TornatDelNavegador());
+            }
+        }
+
+        // Ha tornat del navegador sense l'enllaç (l'ha tancat): els botons, actius un altre cop.
+        private IEnumerator TornatDelNavegador()
+        {
+            yield return new WaitForSecondsRealtime(2f);
+            if (!_esperantNavegador) yield break;
+            _esperantNavegador = false;
+            Ocupat = false;
+            EnCanvi?.Invoke();
         }
 
         private void OnApplicationQuit()
@@ -229,22 +271,60 @@ namespace IdleFrogs.Game
         }
 
         // ---------------------------------------------------------------
-        // Apple i Google (navegador + PKCE)
+        // Apple i Google
         // ---------------------------------------------------------------
 
         // Vincula el compte d'ara (anònim) amb Apple o Google: la partida es queda.
         public void Vincular(Proveidor p)
         {
             if (Ocupat || !TeSessio) return;
-            StartCoroutine(VincularCo(p));
+            if (p == Proveidor.Apple && Natiu != null && Natiu.AppleNatiu) StartCoroutine(AppleNatiu(false));
+            else StartCoroutine(VincularAmbLaWeb(p));
         }
 
-        private IEnumerator VincularCo(Proveidor p)
+        // Entra amb un compte d'Apple o Google que ja té partida (un altre mòbil).
+        public void Entrar(Proveidor p)
+        {
+            if (Ocupat) return;
+            if (p == Proveidor.Apple && Natiu != null && Natiu.AppleNatiu) { StartCoroutine(AppleNatiu(true)); return; }
+            Ocupat = true;
+            EnCanvi?.Invoke();
+            PrepararPkce(true);
+            ObrirLaWeb(_config.url.TrimEnd('/') + "/auth/v1/authorize?provider=" + NomDe(p) +
+                       "&redirect_to=" + Uri.EscapeDataString(_config.Tornada) +
+                       "&code_challenge=" + Pkce.Repte(_verificador) + "&code_challenge_method=s256");
+        }
+
+        // Sign in with Apple del sistema: l'id_token es canvia per la sessió
+        // (vincular: amb link_identity, sobre el compte d'ara).
+        private IEnumerator AppleNatiu(bool entrant)
         {
             Ocupat = true;
+            EnCanvi?.Invoke();
+            string nonce = Pkce.Verificador();
+            string token = null, error = null;
+            bool fet = false;
+            Natiu.EntrarAmbApple(Pkce.Sha256Hex(nonce), (t, e) => { token = t; error = e; fet = true; });
+            while (!fet) yield return null;
+            if (string.IsNullOrEmpty(token))
+            {
+                Ocupat = false;
+                if (error != "cancel") { Avisar("compte.error", error); Analitica.Registrar("compte_error", ("fase", "apple"), ("detall", error ?? "")); }
+                EnCanvi?.Invoke();
+                yield break;
+            }
+            if (!entrant) yield return TokenVigent();
+            string cos = "{\"provider\":\"apple\",\"id_token\":\"" + token + "\",\"nonce\":\"" + nonce + "\"" +
+                         (entrant ? "" : ",\"link_identity\":true") + "}";
+            yield return AcabarDEntrar(entrant, "/auth/v1/token?grant_type=id_token", cos, !entrant);
+        }
+
+        private IEnumerator VincularAmbLaWeb(Proveidor p)
+        {
+            Ocupat = true;
+            EnCanvi?.Invoke();
             yield return TokenVigent();
-            _verificador = Pkce.Verificador();
-            _entrant = false;
+            PrepararPkce(false);
             string ruta = "/auth/v1/user/identities/authorize?provider=" + NomDe(p) +
                           "&redirect_to=" + Uri.EscapeDataString(_config.Tornada) +
                           "&code_challenge=" + Pkce.Repte(_verificador) + "&code_challenge_method=s256" +
@@ -252,61 +332,251 @@ namespace IdleFrogs.Game
             yield return Peticio("GET", ruta, null, true, (ok, text) =>
             {
                 Adreca a = ok ? JsonUtility.FromJson<Adreca>(text) : null;
-                if (a != null && !string.IsNullOrEmpty(a.url)) Application.OpenURL(a.url);
-                else { Ocupat = false; Avisar("compte.error", text); }
+                if (a != null && !string.IsNullOrEmpty(a.url)) ObrirLaWeb(a.url);
+                else { Ocupat = false; AvisarDeLError("web", text); EnCanvi?.Invoke(); }
             });
         }
 
-        // Entra amb un compte d'Apple o Google que ja té partida (un altre mòbil).
-        public void Entrar(Proveidor p)
+        private void PrepararPkce(bool entrant)
         {
-            if (Ocupat) return;
             _verificador = Pkce.Verificador();
-            _entrant = true;
-            Ocupat = true;
-            Application.OpenURL(_config.url.TrimEnd('/') + "/auth/v1/authorize?provider=" + NomDe(p) +
-                                "&redirect_to=" + Uri.EscapeDataString(_config.Tornada) +
-                                "&code_challenge=" + Pkce.Repte(_verificador) + "&code_challenge_method=s256");
+            _entrant = entrant;
+            PlayerPrefs.SetString(ClauDelVerificador, _verificador);
+            PlayerPrefs.SetInt(ClauDEntrar, entrant ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
+        // Dins del joc si la plataforma pot (iPhone: torna l'adreça aquí mateix);
+        // si no, al navegador, i torna per l'enllaç idlefrogs://.
+        private void ObrirLaWeb(string url)
+        {
+            bool tornaAqui = Natiu != null && Natiu.ObrirWeb(url, _config.esquema, (tornada, error) =>
+            {
+                if (!string.IsNullOrEmpty(tornada)) { EnllacDeTornada(tornada); return; }
+                Ocupat = false;
+                OblidarPkce();
+                if (error != "cancel") { Avisar("compte.error", error); Analitica.Registrar("compte_error", ("fase", "web"), ("detall", error ?? "")); }
+                EnCanvi?.Invoke();
+            });
+            if (tornaAqui) return;
+            _esperantNavegador = true;
+            if (Natiu == null) Application.OpenURL(url);
+        }
+
+        private void OblidarPkce()
+        {
+            _verificador = null;
+            PlayerPrefs.DeleteKey(ClauDelVerificador);
+            PlayerPrefs.DeleteKey(ClauDEntrar);
         }
 
         // idlefrogs://auth?code=... (o amb l'error): es canvia el codi per la sessió.
         private void EnllacDeTornada(string url)
         {
             if (string.IsNullOrEmpty(url) || !url.StartsWith(_config.esquema + "://")) return;
+            _esperantNavegador = false;
+            // Si el sistema ha tancat el joc mentre era al navegador, es recupera del disc.
+            if (string.IsNullOrEmpty(_verificador))
+            {
+                _verificador = PlayerPrefs.GetString(ClauDelVerificador, null);
+                _entrant = PlayerPrefs.GetInt(ClauDEntrar, 0) == 1;
+            }
             string codi = Pkce.Parametre(url, "code");
             string error = Pkce.Parametre(url, "error_description") ?? Pkce.Parametre(url, "error");
             if (string.IsNullOrEmpty(codi) || string.IsNullOrEmpty(_verificador))
             {
                 Ocupat = false;
-                // El compte de Google/Apple ja és d'una altra partida: es pot entrar-hi.
-                if (error != null && error.IndexOf("already", StringComparison.OrdinalIgnoreCase) >= 0) Avisar("compte.ja_vinculat", null);
-                else if (error != null) Avisar("compte.error", error);
+                OblidarPkce();
+                if (error != null) AvisarDeLError("tornada", error);
                 EnCanvi?.Invoke();
                 return;
             }
-            StartCoroutine(Canviar(codi));
+            string cos = "{\"auth_code\":\"" + codi + "\",\"code_verifier\":\"" + _verificador + "\"}";
+            bool entrant = _entrant;
+            OblidarPkce();
+            StartCoroutine(AcabarDEntrar(entrant, "/auth/v1/token?grant_type=pkce", cos, false));
         }
 
-        private IEnumerator Canviar(string codi)
+        // La sessió nova (codi PKCE o id_token d'Apple) i el que ve després:
+        // vincular → es puja la partida d'aquí; entrar → es mira la del compte.
+        private IEnumerator AcabarDEntrar(bool entrant, string ruta, string cos, bool ambUsuari)
         {
-            string cos = "{\"auth_code\":\"" + codi + "\",\"code_verifier\":\"" + _verificador + "\"}";
-            _verificador = null;
+            Ocupat = true;
             string abans = IdDelJugador;
-            bool entrant = _entrant;
-            yield return Peticio("POST", "/auth/v1/token?grant_type=pkce", cos, false, (ok, text) =>
+            // Abans de canviar de sessió: que cap pujada pendent no xafi la partida del compte.
+            if (entrant) _pujadesAturades = true;
+            bool ok = false;
+            string resposta = null;
+            yield return Peticio("POST", ruta, cos, ambUsuari, (fet, text) => { ok = fet; resposta = text; });
+            if (ok) PosarSessio(resposta);
+            if (!ok || !TeSessio)
             {
-                if (ok) PosarSessio(text);
-                else Avisar("compte.error", text);
-            });
-            Ocupat = false;
-            if (!TeSessio) yield break;
-            if (!entrant) { Analitica.Registrar("compte", ("accio", "vincular")); Avisar("compte.vinculat", null); yield return PujarPartida(); }
-            // Un altre compte: si té partida al núvol, s'ofereix carregar-la.
-            else
-            {
-                Analitica.Registrar("compte", ("accio", "entrar"));
-                if (IdDelJugador != abans) yield return BaixarPartida();
+                _pujadesAturades = false;
+                Ocupat = false;
+                AvisarDeLError(entrant ? "entrar" : "vincular", resposta);
+                EnCanvi?.Invoke();
+                yield break;
             }
+            if (!entrant)
+            {
+                Ocupat = false;
+                Analitica.Registrar("compte", ("accio", "vincular"));
+                Avisar("compte.vinculat", null);
+                yield return PujarPartida();
+                EnCanvi?.Invoke();
+                yield break;
+            }
+
+            bool nou = IdDelJugador != abans;
+            Analitica.Registrar("compte", ("accio", "entrar"), ("mateix", !nou));
+            if (!nou) { _pujadesAturades = false; Ocupat = false; EnCanvi?.Invoke(); yield break; }
+            yield return MirarLaPartidaDelCompte();
+        }
+
+        // Un altre compte: si té partida al núvol, el jugador tria (EnPartidaAlNuvol);
+        // si no en té (no s'havia vinculat mai), s'hi guarda la d'aquest mòbil; si no
+        // s'ha pogut mirar, se'n surt sense tocar-lo.
+        private IEnumerator MirarLaPartidaDelCompte()
+        {
+            Ocupat = true;
+            bool hiHavia = false, baixada = false;
+            string partida = null;
+            yield return BaixarPartida((h, b, json) => { hiHavia = h; baixada = b; partida = json; });
+            if (baixada && hiHavia)
+            {
+                PlayerPrefs.SetInt(ClauDeDecisioPendent, 1);
+                PlayerPrefs.Save();
+                Ocupat = false;
+                EnCanvi?.Invoke();
+                EnPartidaAlNuvol?.Invoke(partida);
+                yield break;
+            }
+            if (baixada)
+            {
+                _pujadesAturades = false;
+                Ocupat = false;
+                Avisar("compte.sense_partida", null);
+                yield return PujarPartida();
+                EnCanvi?.Invoke();
+                yield break;
+            }
+            Avisar("compte.error", null);
+            yield return SortirDelCompte();
+        }
+
+        // El joc es va tancar abans de triar: es torna a preguntar.
+        private IEnumerator TornarAOferirLaPartida()
+        {
+            _pujadesAturades = true;
+            yield return MirarLaPartidaDelCompte();
+        }
+
+        // El jugador carrega la partida del compte: substitueix la d'aquí.
+        public void CarregarLaPartidaDelNuvol(string json)
+        {
+            PlayerPrefs.DeleteKey(ClauDeDecisioPendent);
+            if (GameManager.Instancia != null && GameManager.Instancia.CarregarPartidaDeFora(json))
+            {
+                _pujadesAturades = false;
+                EnCanvi?.Invoke();
+                return;
+            }
+            Avisar("compte.error", null);
+            StartCoroutine(SortirDelCompte());
+        }
+
+        // El jugador es queda la partida d'aquí: es surt del compte sense tocar-lo
+        // i aquesta continua en un compte anònim nou (sense vincular).
+        public void QuedarseLaDAqui()
+        {
+            if (Ocupat) return;
+            StartCoroutine(SortirDelCompte());
+        }
+
+        private IEnumerator SortirDelCompte()
+        {
+            Ocupat = true;
+            EnCanvi?.Invoke();
+            PlayerPrefs.DeleteKey(ClauDeDecisioPendent);
+            yield return TokenVigent();
+            yield return Peticio("POST", "/auth/v1/logout?scope=local", null, true, (ok, text) =>
+            {
+                if (!ok) Debug.LogWarning("Servidor: no s'ha pogut tancar la sessió al servidor: " + text);
+            });
+            yield return CompteNou(false);
+        }
+
+        // ---------------------------------------------------------------
+        // Tancar la sessió i eliminar el compte
+        // ---------------------------------------------------------------
+
+        // Només amb el compte vinculat: la partida queda al núvol i aquest mòbil
+        // torna a començar amb un compte anònim nou. Per tornar-hi, Entrar.
+        public void TancarSessio()
+        {
+            if (Ocupat || !TeSessio || EsAnonim || _pujadesAturades) return;
+            StartCoroutine(TancarSessioCo());
+        }
+
+        private IEnumerator TancarSessioCo()
+        {
+            Ocupat = true;
+            EnCanvi?.Invoke();
+            yield return PujarPartida();
+            Analitica.Registrar("compte", ("accio", "tancar_sessio"));
+            yield return EnviarEsdeveniments();
+            yield return TokenVigent();
+            yield return Peticio("POST", "/auth/v1/logout?scope=local", null, true, (ok, text) =>
+            {
+                if (!ok) Debug.LogWarning("Servidor: no s'ha pogut tancar la sessió al servidor: " + text);
+            });
+            yield return CompteNou(true);
+        }
+
+        // Esborra el compte i tot el que és seu (la funció eliminar_el_meu_compte
+        // de Servidor/supabase.sql: partida, esdeveniments i comentaris, en cascada).
+        public void EliminarCompte()
+        {
+            if (Ocupat || !TeSessio) return;
+            StartCoroutine(EliminarCompteCo());
+        }
+
+        private IEnumerator EliminarCompteCo()
+        {
+            Ocupat = true;
+            EnCanvi?.Invoke();
+            yield return TokenVigent();
+            bool fet = false;
+            string resposta = null;
+            yield return Peticio("POST", "/rest/v1/rpc/eliminar_el_meu_compte", "{}", true, (ok, text) => { fet = ok; resposta = text; });
+            if (!fet)
+            {
+                Ocupat = false;
+                Avisar("compte.error_eliminar", resposta);
+                Analitica.Registrar("compte_error", ("fase", "eliminar"), ("detall", Tallar(resposta)));
+                EnCanvi?.Invoke();
+                yield break;
+            }
+            Analitica.Buidar();
+            yield return CompteNou(true);
+            Avisar("compte.eliminat", null);
+        }
+
+        // Un compte anònim nou en aquest mòbil: amb partida nova (reiniciar) o
+        // amb la d'ara, que s'hi puja.
+        private IEnumerator CompteNou(bool reiniciar)
+        {
+            _sessio = null;
+            _pujadaPendent = false;
+            _pujadesAturades = false;
+            PlayerPrefs.DeleteKey(ClauDelRefresc);
+            PlayerPrefs.DeleteKey(ClauDeDecisioPendent);
+            PlayerPrefs.Save();
+            EnCanvi?.Invoke();
+            if (reiniciar && GameManager.Instancia != null) GameManager.Instancia.ReiniciarPartida();
+            yield return EntrarAnonim();
+            Ocupat = false;
+            if (!reiniciar) EnDesar();
             EnCanvi?.Invoke();
         }
 
@@ -323,7 +593,7 @@ namespace IdleFrogs.Game
 
         public IEnumerator PujarPartida()
         {
-            if (!TeSessio) yield break;
+            if (!TeSessio || _pujadesAturades) yield break;
             string dades = ServeiDeGuardat.LlegirText();
             if (string.IsNullOrEmpty(dades)) yield break;
             _pujadaPendent = false;
@@ -342,15 +612,22 @@ namespace IdleFrogs.Game
             }, "resolution=merge-duplicates,return=minimal");
         }
 
-        private IEnumerator BaixarPartida()
+        // enAcabar(hiHavia, baixada, partida): si el compte tenia partida, si s'ha pogut mirar, i la partida.
+        private IEnumerator BaixarPartida(Action<bool, bool, string> enAcabar)
         {
             yield return TokenVigent();
             yield return Peticio("GET", "/rest/v1/partides?select=dades,actualitzat&user_id=eq." + IdDelJugador, null, true, (ok, text) =>
             {
-                if (!ok) { Debug.LogWarning("Servidor: no s'ha pogut baixar la partida: " + text); return; }
+                if (!ok)
+                {
+                    Debug.LogWarning("Servidor: no s'ha pogut baixar la partida: " + text);
+                    Analitica.Registrar("compte_error", ("fase", "baixar"), ("detall", Tallar(text)));
+                    enAcabar?.Invoke(false, false, null);
+                    return;
+                }
                 Files f = JsonUtility.FromJson<Files>("{\"files\":" + text + "}");
-                if (f?.files != null && f.files.Length > 0 && !string.IsNullOrEmpty(f.files[0].dades))
-                    EnPartidaAlNuvol?.Invoke(f.files[0].dades);
+                bool hiHa = f?.files != null && f.files.Length > 0 && !string.IsNullOrEmpty(f.files[0].dades);
+                enAcabar?.Invoke(hiHa, true, hiHa ? f.files[0].dades : null);
             });
         }
 
@@ -412,6 +689,18 @@ namespace IdleFrogs.Game
             if (!string.IsNullOrEmpty(detall)) Debug.LogWarning($"Servidor ({clau}): {detall}");
             EnMissatge?.Invoke(text);
         }
+
+        // Un error d'entrar o vincular: al jugador (el compte ja és d'una altra
+        // partida, o un error) i a l'analítica.
+        private void AvisarDeLError(string fase, string detall)
+        {
+            bool jaVinculat = detall != null && (detall.IndexOf("already", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                                 detall.IndexOf("identity_already_exists", StringComparison.OrdinalIgnoreCase) >= 0);
+            Avisar(jaVinculat ? "compte.ja_vinculat" : "compte.error", detall);
+            Analitica.Registrar("compte_error", ("fase", fase), ("detall", Tallar(detall)));
+        }
+
+        private static string Tallar(string s) => s == null ? "" : s.Length <= 300 ? s : s.Substring(0, 300);
 
         private static string NomDe(Proveidor p) => p == Proveidor.Apple ? "apple" : "google";
 

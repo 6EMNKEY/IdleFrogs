@@ -72,7 +72,8 @@ Sense connexió s'acumulen (fins a 1000) i surten quan torna.
 |---|---|---|
 | `compra` | compra a la botiga | `producte`, `pagament`, `doble`, `preu` (gemes) |
 | `calendari` | recull el dia | `dia`, `x2` |
-| `anunci` | li surt un vídeo | `resultat` (`vist` / `tancat` / `error` / `sense_anuncis`) |
+| `anunci` | prem un vídeo | `resultat` (`vist` / `tancat` / `no_disponible`: encara no n'hi havia cap de carregat / `error` / `sense_anuncis`) |
+| `anunci_error` | AdMob falla (com a molt 30 per sessió) | `fase` (`consentiment` / `formulari` / `sense_consentiment` / `carrega` / `mostrar` / `opcions_de_privacitat`), `codi`, `missatge` |
 | `gemes` | gasta gemes | `quantes` (on: l'esdeveniment del costat, p. ex. `caca_accelerada` o `barrera`) |
 
 ## Interfície
@@ -86,7 +87,8 @@ Sense connexió s'acumulen (fins a 1000) i surten quan torna.
 
 | nom | quan | dades |
 |---|---|---|
-| `compte` | vincula, entra o carrega del núvol | `accio` (`vincular` / `entrar` / `carregar_del_nuvol`) |
+| `compte` | vincula, entra, carrega del núvol o tanca la sessió | `accio` (`vincular` / `entrar` / `carregar_del_nuvol` / `tancar_sessio`); a `entrar`, `mateix` (era el mateix compte) |
+| `compte_error` | entrar, vincular o eliminar falla | `fase` (`apple` / `web` / `tornada` / `entrar` / `vincular` / `baixar` / `eliminar`), `detall` |
 | `error` | una excepció o un error del joc | `missatge`, `on` (les 3 primeres línies), com a molt 20 per sessió |
 
 ## Consultes (SQL Editor)
@@ -135,4 +137,11 @@ Errors:
 select dades->>'missatge' as missatge, versio, count(*) as vegades, count(distinct user_id) as jugadors
 from esdeveniments where nom = 'error'
 group by 1, 2 order by vegades desc;
+```
+
+Per què fallen els vídeos:
+
+```sql
+select moment, plataforma, dades->>'fase' as fase, dades->>'codi' as codi, dades->>'missatge' as missatge
+from esdeveniments where nom = 'anunci_error' order by moment desc limit 50;
 ```

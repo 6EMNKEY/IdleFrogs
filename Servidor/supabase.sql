@@ -66,3 +66,22 @@ create policy "comentaris: afegir els meus" on public.comentaris
   for insert to authenticated with check (auth.uid() = user_id);
 grant insert on public.comentaris to authenticated;
 grant usage on all sequences in schema public to authenticated;
+
+-- Eliminar el compte des del joc (Apple ho exigeix: Compte → Eliminar el compte).
+-- Esborra l'usuari i, en cascada, la seva partida, els esdeveniments i els comentaris.
+-- security definer: el jugador no pot tocar auth.users, la funció sí (només la seva fila).
+create or replace function public.eliminar_el_meu_compte()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'cal haver entrat';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.eliminar_el_meu_compte() from public, anon;
+grant execute on function public.eliminar_el_meu_compte() to authenticated;

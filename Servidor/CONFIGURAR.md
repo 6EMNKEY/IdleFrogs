@@ -35,6 +35,10 @@ d'Apple i Google. Sense configurar, el joc funciona igual però tot queda al mò
 3. **Keys** → una clau amb Sign in with Apple → descarrega el `.p8`.
 4. Supabase → Providers → **Apple**: Client ID = el Services ID, i el secret que
    es genera amb el `.p8` (segueix la guia d'Apple de Supabase; caduca cada 6 mesos).
+   Als **Client IDs** hi ha d'anar també el bundle id de l'app (`com.nares2410.idlefrogs`):
+   a l'iPhone s'entra amb la finestra d'Apple del sistema, que dona un token per a l'app.
+5. A l'iPhone, l'entrar natiu (`Assets/Plugins/iOS/IdleFrogsInici.mm`) necessita la capacitat
+   Sign in with Apple al projecte de Xcode: la posa sola `Editor/DespresDelBuildDIos.cs`.
 
 ## 4. Unity
 
@@ -52,9 +56,11 @@ d'Apple i Google. Sense configurar, el joc funciona igual però tot queda al mò
      <data android:scheme="idlefrogs" android:host="auth" />
    </intent-filter>
    ```
-3. **IdleFrogs → Cuina → Muntar la cuina i les comandes**: crea el panell del compte,
-   l'avís de privacitat, el panell de comentaris i els botons **Compte** i **Opinió**
-   als ajustos (només si no hi són).
+3. **IdleFrogs → Cuina → Muntar la cuina i les comandes**: crea el panell del compte
+   (amb **Tancar la sessió** i **Eliminar el compte**), l'avís de privacitat, el panell
+   de comentaris i els botons **Compte** i **Opinió** als ajustos (només si no hi són).
+   Eliminar el compte crida la funció `eliminar_el_meu_compte` de `supabase.sql`:
+   si el projecte ja existia, torna a executar el fitxer (es pot fer tantes vegades com calgui).
 4. A `Resources/Servidor`, **Url De Privacitat**: la pàgina amb la política (el botó
    de l'avís i el dels ajustos hi porten). Fins que el jugador no accepta l'avís,
    no es crea el compte ni s'envia res.

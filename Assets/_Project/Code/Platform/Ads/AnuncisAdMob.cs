@@ -13,12 +13,17 @@ namespace IdleFrogs.Platform
     // obligatori i el formulari surt sol si cal (es configura a AdMob →
     // Privacy & messaging). Després s'inicialitza AdMob i se'n carrega un;
     // en veure'l se'n carrega el següent, perquè sempre n'hi hagi un a punt.
+    // Si la càrrega falla es torna a provar (5 s, 10, 20... fins a 2 minuts)
+    // i el motiu va a l'analítica (anunci_error).
     // Als ajustos, el BotoDePrivacitatDAnuncis torna a obrir el formulari.
     public class AnuncisAdMob : IServeiDAnuncis
     {
+        private const int MaximDErrorsPerSessio = 30;
+
         private readonly string _bloc;
         private RewardedAd _anunci;
-        private bool _carregant, _inicialitzat;
+        private bool _carregant, _inicialitzat, _demanantConsentiment;
+        private int _fallades, _errors;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Installar()
@@ -27,6 +32,7 @@ namespace IdleFrogs.Platform
             ConfiguracioDAnuncis c = ConfiguracioDAnuncis.Actual;
             GestorDeBotiga g = GestorDeBotiga.Instancia;
             if (c == null || g == null) { Debug.LogWarning("AnuncisAdMob: falta Resources/Anuncis o la botiga"); return; }
+            FilPrincipal.Crear();
             g.Anuncis = new AnuncisAdMob(c.Bloc);
         }
 
@@ -34,62 +40,84 @@ namespace IdleFrogs.Platform
         {
             _bloc = bloc;
             MobileAds.RaiseAdEventsOnUnityMainThread = true;
-            // El consentiment (si cal, el formulari) i després AdMob.
-            ConsentInformation.Update(new ConsentRequestParameters(), errorDActualitzar =>
+            // El consentiment d'una altra vegada ja val: no cal esperar el formulari.
+            if (ConsentInformation.CanRequestAds()) Inicialitzar();
+            DemanarConsentiment();
+        }
+
+        // ---------------------------------------------------------------
+        // Consentiment i inicialització
+        // ---------------------------------------------------------------
+
+        // Actualitza el consentiment i, si cal (UE, o encara no s'ha respost),
+        // mostra el formulari de Google. Després, AdMob.
+        private void DemanarConsentiment()
+        {
+            if (_demanantConsentiment) return;
+            _demanantConsentiment = true;
+            ConsentInformation.Update(new ConsentRequestParameters(), errorDActualitzar => FilPrincipal.Fer(() =>
             {
-                if (errorDActualitzar != null) Debug.LogWarning("AnuncisAdMob: consentiment: " + errorDActualitzar.Message);
-                ConsentForm.LoadAndShowConsentFormIfRequired(errorDelFormulari =>
+                if (errorDActualitzar != null) Error("consentiment", errorDActualitzar.ErrorCode, errorDActualitzar.Message);
+                ConsentForm.LoadAndShowConsentFormIfRequired(errorDelFormulari => FilPrincipal.Fer(() =>
                 {
-                    if (errorDelFormulari != null) Debug.LogWarning("AnuncisAdMob: formulari: " + errorDelFormulari.Message);
+                    _demanantConsentiment = false;
+                    if (errorDelFormulari != null) Error("formulari", errorDelFormulari.ErrorCode, errorDelFormulari.Message);
                     if (ConsentInformation.CanRequestAds()) Inicialitzar();
-                });
-            });
+                    else Error("sense_consentiment", -1, ConsentInformation.ConsentStatus.ToString());
+                }));
+            }));
         }
 
         private void Inicialitzar()
         {
             if (_inicialitzat) return;
             _inicialitzat = true;
-            MobileAds.Initialize(_ => Carregar());
+            MobileAds.Initialize(_ => FilPrincipal.Fer(Carregar));
+        }
+
+        // ---------------------------------------------------------------
+        // Carregar
+        // ---------------------------------------------------------------
+
+        public bool EstaLlest => _anunci != null && _anunci.CanShowAd();
+
+        public void Preparar()
+        {
+            if (!ConsentInformation.CanRequestAds()) { DemanarConsentiment(); return; }
+            Inicialitzar();
+            Carregar();
         }
 
         private void Carregar()
         {
-            if (_carregant || (_anunci != null && _anunci.CanShowAd())) return;
+            if (!_inicialitzat || _carregant || EstaLlest) return;
             _carregant = true;
-            RewardedAd.Load(_bloc, new AdRequest(), (anunci, error) =>
+            RewardedAd.Load(_bloc, new AdRequest(), (anunci, error) => FilPrincipal.Fer(() =>
             {
                 _carregant = false;
                 if (error != null || anunci == null)
                 {
-                    Debug.LogWarning("AnuncisAdMob: no s'ha pogut carregar: " + error?.GetMessage());
+                    _fallades++;
+                    Error("carrega", error != null ? error.GetCode() : -1, error?.GetMessage());
+                    // Es torna a provar, cada cop esperant més (sense passar de 2 minuts).
+                    float espera = Mathf.Min(120f, 5f * Mathf.Pow(2f, Mathf.Min(_fallades - 1, 5)));
+                    FilPrincipal.Despres(espera, Carregar);
                     return;
                 }
+                _fallades = 0;
                 _anunci = anunci;
-            });
+            }));
         }
 
-        // Google diu si cal (a la UE, un cop actualitzat el consentiment).
-        public bool CalOpcionsDePrivacitat =>
-            ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
-
-        public void ObrirOpcionsDePrivacitat(Action enAcabar)
-        {
-            ConsentForm.ShowPrivacyOptionsForm(error =>
-            {
-                if (error != null) Debug.LogWarning("AnuncisAdMob: opcions de privacitat: " + error.Message);
-                if (ConsentInformation.CanRequestAds()) Inicialitzar();
-                enAcabar?.Invoke();
-            });
-        }
+        // ---------------------------------------------------------------
+        // Mostrar
+        // ---------------------------------------------------------------
 
         public void Mostrar(Action<bool> enAcabar)
         {
-            if (!_inicialitzat && ConsentInformation.CanRequestAds()) Inicialitzar();
-            if (_anunci == null || !_anunci.CanShowAd())
+            if (!EstaLlest)
             {
-                // Encara no n'hi ha cap de carregat (o no hi ha connexió).
-                Carregar();
+                Preparar();
                 enAcabar?.Invoke(false);
                 return;
             }
@@ -108,10 +136,37 @@ namespace IdleFrogs.Platform
             anunci.OnAdFullScreenContentClosed += Acabar;
             anunci.OnAdFullScreenContentFailed += error =>
             {
-                Debug.LogWarning("AnuncisAdMob: no s'ha pogut mostrar: " + error?.GetMessage());
+                Error("mostrar", error != null ? error.GetCode() : -1, error?.GetMessage());
                 Acabar();
             };
             anunci.Show(_ => recompensa = true);
+        }
+
+        // ---------------------------------------------------------------
+        // Privacitat
+        // ---------------------------------------------------------------
+
+        // Google diu si cal (a la UE, un cop actualitzat el consentiment).
+        public bool CalOpcionsDePrivacitat =>
+            ConsentInformation.PrivacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.Required;
+
+        public void ObrirOpcionsDePrivacitat(Action enAcabar)
+        {
+            ConsentForm.ShowPrivacyOptionsForm(error => FilPrincipal.Fer(() =>
+            {
+                if (error != null) Error("opcions_de_privacitat", error.ErrorCode, error.Message);
+                if (ConsentInformation.CanRequestAds()) { Inicialitzar(); Carregar(); }
+                enAcabar?.Invoke();
+            }));
+        }
+
+        // Al registre i a l'analítica (com a molt 30 per sessió, que els reintents no l'omplin).
+        private void Error(string fase, int codi, string missatge)
+        {
+            Debug.LogWarning($"AnuncisAdMob ({fase}): {codi} {missatge}");
+            if (_errors >= MaximDErrorsPerSessio) return;
+            _errors++;
+            Analitica.Registrar("anunci_error", ("fase", fase), ("codi", codi), ("missatge", missatge ?? string.Empty));
         }
     }
 }

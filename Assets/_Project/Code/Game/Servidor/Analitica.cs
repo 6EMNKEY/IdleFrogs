@@ -174,6 +174,15 @@ namespace IdleFrogs.Game
             if (quants > 0) _cua.RemoveRange(0, Math.Min(quants, _cua.Count));
         }
 
+        // El compte s'ha esborrat: les seves dades pendents, fora (també del disc).
+        public static void Buidar()
+        {
+            _cua.Clear();
+            _carregada = true;
+            try { if (File.Exists(Ruta)) File.Delete(Ruta); }
+            catch (IOException e) { Debug.LogWarning("Analitica: no s'ha pogut esborrar la cua: " + e.Message); }
+        }
+
         // Al disc (en passar a segon pla): el que no s'ha enviat sobreviu a tancar el joc.
         public static void Desar()
         {

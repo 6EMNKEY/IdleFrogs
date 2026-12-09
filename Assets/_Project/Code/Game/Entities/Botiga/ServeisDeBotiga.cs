@@ -17,6 +17,10 @@ namespace IdleFrogs.Game
     // Els anuncis amb recompensa. Ara el de prova.
     public interface IServeiDAnuncis
     {
+        // Hi ha un vídeo carregat, a punt per mostrar-lo.
+        bool EstaLlest { get; }
+        // Que en carregui un (i, si cal, que torni a demanar el consentiment).
+        void Preparar();
         void Mostrar(Action<bool> enAcabar);
         // A la UE el jugador ha de poder tornar a obrir el formulari de
         // consentiment de Google per canviar el que va triar.
@@ -46,6 +50,9 @@ namespace IdleFrogs.Game
 
     public class AnuncisDeProva : IServeiDAnuncis
     {
+        public bool EstaLlest => true;
+        public void Preparar() { }
+
         public void Mostrar(Action<bool> enAcabar)
         {
             Debug.Log("Botiga: anunci de prova vist");

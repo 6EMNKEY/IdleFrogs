@@ -21,6 +21,18 @@ namespace IdleFrogs.Game
                 return Base64Url(sha.ComputeHash(Encoding.ASCII.GetBytes(verificador)));
         }
 
+        // El nonce de Sign in with Apple: Apple rep el hash (hex) i Supabase el text.
+        public static string Sha256Hex(string text)
+        {
+            using (var sha = SHA256.Create())
+            {
+                byte[] h = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
+                var sb = new StringBuilder(h.Length * 2);
+                foreach (byte b in h) sb.Append(b.ToString("x2"));
+                return sb.ToString();
+            }
+        }
+
         private static string Base64Url(byte[] b) =>
             Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 

@@ -1545,6 +1545,30 @@ namespace IdleFrogs.EditorTools
                     canvi = true;
                     informe.Add("UIGlobal: panell del compte (vincular amb Apple o Google)");
                 }
+                // Tancar la sessió i eliminar el compte (Apple exigeix poder-lo eliminar des del joc).
+                var compte = arrel.GetComponentInChildren<PanellDelCompte>(true);
+                if (compte != null)
+                {
+                    var so = new SerializedObject(compte);
+                    Transform caixa = (so.FindProperty("textEstat").objectReferenceValue as TMP_Text)?.transform.parent;
+                    if (caixa != null && so.FindProperty("botoTancarSessio").objectReferenceValue == null)
+                    {
+                        // Al lloc d'"Entrar", que només surt quan no està vinculat (mai alhora).
+                        Button b = BotoA("BotoTancarSessio", caixa, 0.2f, 0.2f, 0.8f, 0.3f, Pergami, "Sign out", LletraPetita, "compte.tancar_sessio");
+                        Assignar(compte, "botoTancarSessio", b);
+                        canvi = true;
+                        informe.Add("Compte: botó \"Tancar la sessió\"");
+                    }
+                    if (caixa != null && so.FindProperty("botoEliminarCompte").objectReferenceValue == null)
+                    {
+                        Button b = BotoA("BotoEliminarCompte", caixa, 0.3f, 0.105f, 0.7f, 0.155f, Pergami, "Delete account", LletraPetita - 8, "compte.eliminar");
+                        TMP_Text t = b.GetComponentInChildren<TMP_Text>(true);
+                        if (t != null) t.color = Vermell;
+                        Assignar(compte, "botoEliminarCompte", b);
+                        canvi = true;
+                        informe.Add("Compte: botó \"Eliminar el compte\" (mou-los on vulguis)");
+                    }
+                }
                 // El botó "Compte" als ajustos, a baix a l'esquerra (mou-lo on vulguis).
                 var ajustos = arrel.GetComponentInChildren<PanellDeConfiguracio>(true);
                 var arrelDAjustos = ajustos != null ? new SerializedObject(ajustos).FindProperty("arrel").objectReferenceValue as GameObject : null;
