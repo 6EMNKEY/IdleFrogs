@@ -613,8 +613,11 @@ namespace IdleFrogs.EditorTools
             srFons.sortingOrder = 20;
             // Amb el dibuix posat, el collider agafa la seva mida.
             fons.AddComponent<CircleCollider2D>();
+            // El punxo del dibuix (a l'esquerra, cap a la cistella) cap avall; la moneda, dreta.
+            fons.transform.localRotation = Quaternion.Euler(0, 0, 90);
             var icona = new GameObject("Icona");
             icona.transform.SetParent(fons.transform, false);
+            icona.transform.localRotation = Quaternion.Euler(0, 0, -90);
             var srIcona = icona.AddComponent<SpriteRenderer>();
             srIcona.sprite = moneda;
             srIcona.sortingOrder = 21;
