@@ -20,8 +20,22 @@ MonoBehaviour:
   esCiutatComercial: 0
   territoris: 4
   multiplicadorPerTerritori: 1.5
-  nomsDelsTerritoris: []
+  nomsDelsTerritoris:
+  - angles: 
+    castella: 
+    catala: 
+  - angles: Willow Marsh
+    castella: Marisma de los Sauces
+    catala: Aiguamoll dels Salzes
+  - angles: Lily Lagoon
+    castella: Laguna de los Nenúfares
+    catala: Llacuna dels Nenúfars
+  - angles: Misty Falls
+    castella: Cascadas Brumosas
+    catala: Cascades Boiroses
   preuDeDesbloqueig: 1000000
+  preuDelSegonTerritori: 5.74e+22
+  multiplicadorDePreuPerTerritori: 1000
   colorDeFons: {r: 0.549, g: 0.773, b: 0.165, a: 1}
   aspecteDelsPantans: {fileID: 0}
   decoracio: {fileID: 11400000, guid: 3cb2751285344848ac59064d5bb56a28, type: 2}
