@@ -24,15 +24,15 @@ MonoBehaviour:
   - angles: 
     castella: 
     catala: 
-  - angles: Willow Marsh
-    castella: Marisma de los Sauces
-    catala: Aiguamoll dels Salzes
-  - angles: Lily Lagoon
-    castella: Laguna de los Nenúfares
-    catala: Llacuna dels Nenúfars
-  - angles: Misty Falls
-    castella: Cascadas Brumosas
-    catala: Cascades Boiroses
+  - angles: Pond
+    castella: Charca
+    catala: Bassa
+  - angles: Lagoon
+    castella: Laguna
+    catala: Llacuna
+  - angles: Falls
+    castella: Cascada
+    catala: Cascada
   preuDeDesbloqueig: 1000000
   preuDelSegonTerritori: 5.74e+22
   multiplicadorDePreuPerTerritori: 1000

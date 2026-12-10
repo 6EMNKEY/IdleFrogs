@@ -539,6 +539,105 @@ namespace IdleFrogs.EditorTools
         }
 
         // A l'escena del mapa oberta: les illes de la recerca i de l'arena, si no hi són.
+        // ---------------------------------------------------------------
+        // La bombolla de guanys de cada territori (substitueix el cartellet)
+        // ---------------------------------------------------------------
+
+        private const string RutaDeLaBombolla = "Assets/_Project/Prefabs/Mapa/BombollaDeGuanys.prefab";
+        private const string RutaDelPanta = "Assets/_Project/Prefabs/Game/Panta/Panta_Base.prefab";
+
+        // A l'escena del mapa oberta: el prefab de la bombolla (si no hi és, amb el
+        // dibuix de la de la cistella dels pantans) i una a cada territori que encara
+        // no en té, al lloc del cartellet antic, que s'esborra.
+        [MenuItem("IdleFrogs/Mapa/7. Bombolles de guanys")]
+        public static void BombollesDeGuanys()
+        {
+            PaisDelMapa[] tots = Object.FindObjectsByType<PaisDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(p => p.Pais != null && !p.Pais.esCiutatComercial).ToArray();
+            if (tots.Length == 0)
+            {
+                EditorUtility.DisplayDialog("Mapa", "Obre l'escena Mapa primer (no hi ha cap país).", "D'acord");
+                return;
+            }
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(RutaDeLaBombolla);
+            bool prefabNou = prefab == null;
+            if (prefabNou) prefab = CrearLaBombollaDeGuanys();
+
+            int posades = 0;
+            foreach (PaisDelMapa p in tots)
+            {
+                var so = new SerializedObject(p);
+                if (so.FindProperty("bombollaDeGuanys").objectReferenceValue != null) continue;
+                var vell = so.FindProperty("arrelDeGuanys").objectReferenceValue as GameObject;
+
+                var bombolla = (GameObject)PrefabUtility.InstantiatePrefab(prefab, p.transform);
+                Undo.RegisterCreatedObjectUndo(bombolla, "Bombolla de guanys");
+                bombolla.transform.localPosition = vell != null ? vell.transform.localPosition : new Vector3(0, -1.5f, 0);
+                // La mida del prefab al món, encara que el territori estigui escalat.
+                float escala = Mathf.Abs(p.transform.lossyScale.x);
+                bombolla.transform.localScale = Vector3.one / Mathf.Max(0.0001f, escala);
+                so.FindProperty("bombollaDeGuanys").objectReferenceValue = bombolla.GetComponent<BombollaDeGuanys>();
+                if (vell != null)
+                {
+                    so.FindProperty("arrelDeGuanys").objectReferenceValue = null;
+                    so.FindProperty("textGuanys").objectReferenceValue = null;
+                    so.ApplyModifiedProperties();
+                    Undo.DestroyObjectImmediate(vell);
+                }
+                else so.ApplyModifiedProperties();
+                posades++;
+            }
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Mapa",
+                (prefabNou ? $"Prefab nou: {RutaDeLaBombolla}\n" : "") +
+                (posades > 0 ? $"Bombolles posades: {posades} (al lloc dels cartellets, que s'han esborrat)." : "Tots els territoris ja en tenien.") +
+                "\n\nEl dibuix, la mida, el bot i l'efecte es canvien al prefab. Desa l'escena.", "D'acord");
+        }
+
+        private static GameObject CrearLaBombollaDeGuanys()
+        {
+            // El dibuix de la bombolla de la cistella dels pantans, i la moneda per defecte.
+            Sprite dibuix = null;
+            var panta = AssetDatabase.LoadAssetAtPath<GameObject>(RutaDelPanta);
+            BombollaDeCaca caca = panta != null ? panta.GetComponentInChildren<BombollaDeCaca>(true) : null;
+            if (caca != null) dibuix = (new SerializedObject(caca).FindProperty("fons").objectReferenceValue as SpriteRenderer)?.sprite;
+            Sprite moneda = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/Panels/icons/moneda.png");
+
+            var arrel = new GameObject("BombollaDeGuanys");
+            var cos = new GameObject("Cos");
+            cos.transform.SetParent(arrel.transform, false);
+            var fons = new GameObject("Fons");
+            fons.transform.SetParent(cos.transform, false);
+            var srFons = fons.AddComponent<SpriteRenderer>();
+            srFons.sprite = dibuix;
+            srFons.sortingOrder = 20;
+            // Amb el dibuix posat, el collider agafa la seva mida.
+            fons.AddComponent<CircleCollider2D>();
+            var icona = new GameObject("Icona");
+            icona.transform.SetParent(fons.transform, false);
+            var srIcona = icona.AddComponent<SpriteRenderer>();
+            srIcona.sprite = moneda;
+            srIcona.sortingOrder = 21;
+            // Una bombolla d'1,2 unitats d'alt, sigui quin sigui el dibuix.
+            float alcada = dibuix != null ? dibuix.bounds.size.y : 1f;
+            cos.transform.localScale = Vector3.one * (1.2f / Mathf.Max(0.01f, alcada));
+
+            TMP_Text text = TextMon("TextFlotant", arrel.transform, new Vector3(0, 0.9f, 0), 4f, "+0");
+            text.fontStyle = FontStyles.Bold;
+            text.gameObject.SetActive(false);
+
+            var b = arrel.AddComponent<BombollaDeGuanys>();
+            Assignar(b, "cos", cos.transform);
+            Assignar(b, "fons", srFons);
+            Assignar(b, "icona", srIcona);
+            Assignar(b, "textFlotant", text);
+
+            if (!AssetDatabase.IsValidFolder("Assets/_Project/Prefabs/Mapa")) AssetDatabase.CreateFolder("Assets/_Project/Prefabs", "Mapa");
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(arrel, RutaDeLaBombolla);
+            Object.DestroyImmediate(arrel);
+            return prefab;
+        }
+
         [MenuItem("IdleFrogs/Mapa/3. Afegir les illes de recerca i arena")]
         public static void AfegirIlles()
         {

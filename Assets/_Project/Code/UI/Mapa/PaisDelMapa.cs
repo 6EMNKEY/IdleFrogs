@@ -28,6 +28,9 @@ namespace IdleFrogs.UI
         [SerializeField] private GameObject marcDeLActual;
 
         [Header("El que ha guanyat mentre no hi eres")]
+        [Tooltip("La bombolla amb la moneda del país (prefab BombollaDeGuanys): tocar-la ho recull. " +
+                 "Si hi és, substitueix el cartellet de sota")]
+        [SerializeField] private BombollaDeGuanys bombollaDeGuanys;
         [Tooltip("El cartellet amb els guanys i el botó de recollir (BotoRecollirDelMapa). S'amaga si no hi ha res")]
         [SerializeField] private GameObject arrelDeGuanys;
         [SerializeField] private TMP_Text textGuanys;
@@ -81,8 +84,13 @@ namespace IdleFrogs.UI
             }
 
             double guanys = !ciutat && obert && gm != null ? gm.GuanysPendents(zona) : 0;
-            Activar(arrelDeGuanys, guanys > 0);
-            if (guanys > 0 && textGuanys != null)
+            if (bombollaDeGuanys != null)
+            {
+                Activar(bombollaDeGuanys.gameObject, guanys > 0);
+                if (guanys > 0) bombollaDeGuanys.PosarMoneda(pais.iconaDeMoneda);
+            }
+            Activar(arrelDeGuanys, guanys > 0 && bombollaDeGuanys == null);
+            if (guanys > 0 && textGuanys != null && bombollaDeGuanys == null)
                 textGuanys.text = $"+{FormatadorDeNombres.Doblers(guanys)}{Icones.MonedaDe(pais)}";
         }
 

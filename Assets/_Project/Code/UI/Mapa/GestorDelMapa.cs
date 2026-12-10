@@ -199,16 +199,19 @@ namespace IdleFrogs.UI
         }
 
         // Els guanys d'un país, a la seva cartera.
-        public void Recollir(PaisDelMapa boto)
+        // Recull el que ha guanyat un territori i torna quant (la bombolla en fa
+        // l'efecte; el cartellet antic, el missatge).
+        public double Recollir(PaisDelMapa boto, bool ambMissatge = false)
         {
             GestorDePaisos gestor = GestorDePaisos.Instancia;
-            if (boto == null || gestor == null || GameManager.Instancia == null) return;
+            if (boto == null || gestor == null || GameManager.Instancia == null) return 0;
 
             double guanys = GameManager.Instancia.RecollirDeLaZona(boto.Zona);
-            if (guanys <= 0) return;
+            if (guanys <= 0) return 0;
             GestorDAudio.Sonar(So.Recompensa);
-            Missatge(Textos.F("mapa.recollit", FormatadorDeNombres.Doblers(guanys) + Icones.MonedaDe(boto.Pais)));
+            if (ambMissatge) Missatge(Textos.F("mapa.recollit", FormatadorDeNombres.Doblers(guanys) + Icones.MonedaDe(boto.Pais)));
             Refrescar();
+            return guanys;
         }
 
         // ---------------------------------------------------------------

@@ -14,7 +14,7 @@ namespace IdleFrogs.UI
 
         public void EnTocar()
         {
-            if (_pais != null && GestorDelMapa.Instancia != null) GestorDelMapa.Instancia.Recollir(_pais);
+            if (_pais != null && GestorDelMapa.Instancia != null) GestorDelMapa.Instancia.Recollir(_pais, ambMissatge: true);
         }
     }
 }
