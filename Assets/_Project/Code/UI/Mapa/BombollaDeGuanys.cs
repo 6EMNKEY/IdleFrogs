@@ -24,6 +24,8 @@ namespace IdleFrogs.UI
         [Tooltip("Quant puja i baixa, en unitats del món")]
         [Min(0f)] [SerializeField] private float bot = 0.08f;
         [Min(0f)] [SerializeField] private float velocitatDelBot = 2.5f;
+        [Tooltip("No surt fins que el territori ha guanyat almenys aquests segons de producció")]
+        [Min(0f)] [SerializeField] private float segonsMinims = 30f;
 
         [Header("En recollir")]
         [Min(0)] [SerializeField] private int monedes = 8;
@@ -36,6 +38,8 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textFlotant;
         [Min(0f)] [SerializeField] private float pujadaDelText = 1.4f;
         [Min(0.1f)] [SerializeField] private float segonsDelText = 1.2f;
+
+        public float SegonsMinims => segonsMinims;
 
         private PaisDelMapa _pais;
         private Vector3 _posicioDelCos;

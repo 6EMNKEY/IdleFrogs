@@ -447,6 +447,10 @@ namespace IdleFrogs.Game
             return total;
         }
 
+        // El que guanya per segon una zona mentre no hi ets (0 si no se sap).
+        public double GuanysPerSegon(int z) =>
+            _dades != null && _dades.TeZona(z) ? _dades.zones[z].idlePerSegon * FactorOffline : 0;
+
         // Si algun territori obert ha guanyat prou per valer la pena anar-ho a
         // recollir: almenys aquesta fracció del que té el seu país (el punt
         // vermell del botó del mapa).

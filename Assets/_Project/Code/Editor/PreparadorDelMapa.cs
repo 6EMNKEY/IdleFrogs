@@ -641,6 +641,77 @@ namespace IdleFrogs.EditorTools
             return prefab;
         }
 
+        // ---------------------------------------------------------------
+        // Territoris bloquejats: el cadenat a sobre del nom i el preu en una bombolla fosca
+        // ---------------------------------------------------------------
+
+        private const string RutaDelCadenat = "Assets/_Project/Art/Sprites/Mapa/lock.png";
+        private const string RutaDelFonsDelPreu = "Assets/_Project/Art/Panels/Inventory/Rectangulo Oscuro.png";
+
+        // A l'escena del mapa oberta, a cada territori que encara no en té: el
+        // cadenat (surt mentre és bloquejat) a sobre del nom, i darrere del preu
+        // la bombolla fosca, que s'ajusta sola a la mida del text.
+        [MenuItem("IdleFrogs/Mapa/8. Cadenat i preu dels territoris bloquejats")]
+        public static void CadenatIPreu()
+        {
+            PaisDelMapa[] tots = Object.FindObjectsByType<PaisDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(p => p.Pais != null && !p.Pais.esCiutatComercial).ToArray();
+            if (tots.Length == 0)
+            {
+                EditorUtility.DisplayDialog("Mapa", "Obre l'escena Mapa primer (no hi ha cap país).", "D'acord");
+                return;
+            }
+            Sprite cadenat = AssetDatabase.LoadAssetAtPath<Sprite>(RutaDelCadenat);
+            Sprite fons = AssetDatabase.LoadAssetAtPath<Sprite>(RutaDelFonsDelPreu);
+            int cadenats = 0, fonsos = 0;
+            foreach (PaisDelMapa p in tots)
+            {
+                var so = new SerializedObject(p);
+                var nom = so.FindProperty("textNom").objectReferenceValue as TMP_Text;
+                var preu = so.FindProperty("textPreu").objectReferenceValue as TMP_Text;
+
+                if (so.FindProperty("cadenat").objectReferenceValue == null && cadenat != null)
+                {
+                    var go = new GameObject("Cadenat");
+                    Undo.RegisterCreatedObjectUndo(go, "Cadenat");
+                    go.transform.SetParent(p.transform, false);
+                    // A sobre del nom (o al mig del territori), d'uns 0,9 d'alt al món.
+                    Vector3 sobre = (nom != null ? nom.transform.position : p.transform.position) + Vector3.up * 0.85f;
+                    go.transform.position = sobre;
+                    float escala = Mathf.Max(0.0001f, Mathf.Abs(p.transform.lossyScale.x));
+                    float mida = Mathf.Max(cadenat.bounds.size.x, cadenat.bounds.size.y);
+                    go.transform.localScale = Vector3.one * (0.9f / mida / escala);
+                    var sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = cadenat;
+                    sr.sortingOrder = 25;
+                    so.FindProperty("cadenat").objectReferenceValue = go;
+                    cadenats++;
+                }
+
+                if (so.FindProperty("fonsDelPreu").objectReferenceValue == null && preu != null && fons != null)
+                {
+                    var go = new GameObject("FonsDelPreu");
+                    Undo.RegisterCreatedObjectUndo(go, "Fons del preu");
+                    go.transform.SetParent(preu.transform, false);
+                    var sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = fons;
+                    sr.drawMode = SpriteDrawMode.Sliced;
+                    sr.color = new Color(1f, 1f, 1f, 0.85f);
+                    // Just per sota del text del preu.
+                    sr.sortingOrder = preu is TextMeshPro mon ? mon.sortingOrder - 1 : 29;
+                    so.FindProperty("fonsDelPreu").objectReferenceValue = sr;
+                    fonsos++;
+                }
+                so.ApplyModifiedProperties();
+            }
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Mapa",
+                (cadenats + fonsos > 0 ? $"Cadenats nous: {cadenats}\nBombolles del preu noves: {fonsos}" : "Tots els territoris ja en tenien.") +
+                (cadenat == null ? $"\n\nNo he trobat {RutaDelCadenat}." : "") +
+                "\n\nEl cadenat surt mentre el territori és bloquejat; el preu (amb la bombolla) només al següent que es pot comprar. " +
+                "Mou-los on vulguis i desa l'escena.", "D'acord");
+        }
+
         [MenuItem("IdleFrogs/Mapa/3. Afegir les illes de recerca i arena")]
         public static void AfegirIlles()
         {

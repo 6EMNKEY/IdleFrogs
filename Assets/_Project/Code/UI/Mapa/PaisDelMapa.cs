@@ -22,8 +22,12 @@ namespace IdleFrogs.UI
         [Header("Peces (opcionals; textos del món: TextMeshPro, no UGUI)")]
         [SerializeField] private TMP_Text textNom;
         [SerializeField] private GameObject cadenat;
-        [Tooltip("El preu del següent país, a sobre del cadenat")]
+        [Tooltip("El preu del següent país o territori, a sota del nom")]
         [SerializeField] private TMP_Text textPreu;
+        [Tooltip("La bombolla fosca darrere del preu (fill del text del preu, en mode Sliced): s'ajusta a la mida del text")]
+        [SerializeField] private SpriteRenderer fonsDelPreu;
+        [Tooltip("Espai entre el text del preu i la vora de la bombolla, en unitats del text")]
+        [SerializeField] private Vector2 margeDelPreu = new Vector2(0.3f, 0.12f);
         [Tooltip("S'encén al país on ets")]
         [SerializeField] private GameObject marcDeLActual;
 
@@ -81,17 +85,32 @@ namespace IdleFrogs.UI
                 // El país, amb la moneda del país on ets; el territori, amb la del seu país.
                 if (seguent) textPreu.text = FormatadorDeNombres.Doblers(pais.preuDeDesbloqueig) + Icones.MonedaDe(g.PaisActual);
                 else if (territoriSeguent) textPreu.text = FormatadorDeNombres.Doblers(g.PreuDelTerritori(pais, territori)) + Icones.MonedaDe(pais);
+                if (seguent || territoriSeguent) AjustarElFonsDelPreu();
             }
 
             double guanys = !ciutat && obert && gm != null ? gm.GuanysPendents(zona) : 0;
             if (bombollaDeGuanys != null)
             {
-                Activar(bombollaDeGuanys.gameObject, guanys > 0);
-                if (guanys > 0) bombollaDeGuanys.PosarMoneda(pais.iconaDeMoneda);
+                // Només quan n'hi ha prou: almenys uns segons de producció (SegonsMinims del prefab).
+                double perSegon = gm != null ? gm.GuanysPerSegon(zona) : 0;
+                bool surt = guanys > 0 && (perSegon <= 0 || guanys >= perSegon * bombollaDeGuanys.SegonsMinims);
+                Activar(bombollaDeGuanys.gameObject, surt);
+                if (surt) bombollaDeGuanys.PosarMoneda(pais.iconaDeMoneda);
             }
             Activar(arrelDeGuanys, guanys > 0 && bombollaDeGuanys == null);
             if (guanys > 0 && textGuanys != null && bombollaDeGuanys == null)
                 textGuanys.text = $"+{FormatadorDeNombres.Doblers(guanys)}{Icones.MonedaDe(pais)}";
+        }
+
+        // La bombolla fosca, a la mida del text (els dos en l'espai del text).
+        private void AjustarElFonsDelPreu()
+        {
+            if (fonsDelPreu == null || textPreu == null) return;
+            textPreu.ForceMeshUpdate();
+            Bounds b = textPreu.textBounds;
+            if (b.size.x <= 0f) return;
+            fonsDelPreu.transform.localPosition = new Vector3(b.center.x, b.center.y, 0f);
+            fonsDelPreu.size = new Vector2(b.size.x + margeDelPreu.x * 2f, b.size.y + margeDelPreu.y * 2f);
         }
 
         private static void Activar(GameObject go, bool si)
