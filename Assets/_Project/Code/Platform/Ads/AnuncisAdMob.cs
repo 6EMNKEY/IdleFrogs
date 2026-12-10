@@ -39,6 +39,10 @@ namespace IdleFrogs.Platform
         public AnuncisAdMob(string bloc)
         {
             _bloc = bloc;
+            // Amb RaiseAdEventsOnUnityMainThread, Google posa les respostes (també les del
+            // consentiment) en una cua que buida un objecte seu que només es crea en
+            // inicialitzar AdMob: sense crear-lo abans, el consentiment no tornava mai.
+            GoogleMobileAds.Common.MobileAdsEventExecutor.Initialize();
             MobileAds.RaiseAdEventsOnUnityMainThread = true;
             // El consentiment d'una altra vegada ja val: no cal esperar el formulari.
             if (ConsentInformation.CanRequestAds()) Inicialitzar();
