@@ -722,8 +722,8 @@ namespace IdleFrogs.EditorTools
         private const string NomDelFonsDelMar = "FonsDelMapa";
 
         // A l'escena del mapa oberta: les ones escampades pel mar, de mides
-        // diferents i alguna més clara, sense tocar cap país ni illa (la seva
-        // forma exacta). Les llavors es canvien a l'inspector de l'objecte Ones,
+        // diferents i alguna més clara, sense tocar el dibuix de cap territori ni
+        // illa (la seva forma exacta; no el blau del voltant ni els textos i icones). Les llavors es canvien a l'inspector de l'objecte Ones,
         // com la gespa del país.
         [MenuItem("IdleFrogs/Mapa/9. Ones al mar")]
         public static void OnesAlMar()
@@ -781,7 +781,8 @@ namespace IdleFrogs.EditorTools
                 ones = go.AddComponent<DecoracioDeGespa>();
             }
 
-            // La zona: el mar sencer (o els límits de la càmera); a evitar, tot el que es dibuixa a sobre.
+            // La zona: el mar sencer (o els límits de la càmera); a evitar, el dibuix de
+            // cada territori i de cada illa (només el seu, sense els fills).
             Rect zona = mar != null && mar.sprite != null
                 ? new Rect(mar.bounds.min, mar.bounds.size)
                 : LimitsDeLaCamera();
@@ -791,7 +792,8 @@ namespace IdleFrogs.EditorTools
             so.FindProperty("midaDeLaZona").vector2Value = zona.size;
             so.FindProperty("sempreAquestPerfil").boolValue = true;
             so.FindProperty("formaExacta").boolValue = true;
-            GameObject[] aEvitar = TotElQueNoEsElMar(mar, ones.transform);
+            so.FindProperty("nomesElSeuDibuix").boolValue = true;
+            GameObject[] aEvitar = TerritorisIIlles();
             SerializedProperty llista = so.FindProperty("aEvitar");
             llista.arraySize = aEvitar.Length;
             for (int i = 0; i < aEvitar.Length; i++) llista.GetArrayElementAtIndex(i).objectReferenceValue = aEvitar[i];
@@ -806,29 +808,17 @@ namespace IdleFrogs.EditorTools
                 $"({RutaDeLesOnes}). Si afegeixes països o illes, torna a passar aquest menú. Desa l'escena.", "D'acord");
         }
 
-        // Els objectes de més amunt de l'escena que tenen dibuixos, menys el del mar
-        // (si el mar és dins d'un objecte amb més coses, els seus fills un per un).
-        private static GameObject[] TotElQueNoEsElMar(SpriteRenderer mar, Transform ones)
+        // Els territoris (PaisDelMapa) i les illes (PuntDelMapa) que tenen dibuix propi.
+        private static GameObject[] TerritorisIIlles()
         {
-            var resultat = new List<GameObject>();
-            foreach (GameObject arrel in SceneManager.GetActiveScene().GetRootGameObjects())
-                Afegir(arrel.transform);
-            return resultat.ToArray();
-
-            void Afegir(Transform t)
-            {
-                if (t == ones || t.IsChildOf(ones)) return;
-                if (mar != null && t == mar.transform) return;
-                if (t.GetComponentsInChildren<SpriteRenderer>(true).Length == 0) return;
-                if (mar != null && mar.transform.IsChildOf(t))
-                {
-                    foreach (Transform fill in t) Afegir(fill);
-                    // El dibuix d'aquest mateix objecte (si en té i no és el mar), també.
-                    if (t.TryGetComponent(out SpriteRenderer propi) && propi != mar) resultat.Add(t.gameObject);
-                    return;
-                }
-                resultat.Add(t.gameObject);
-            }
+            IEnumerable<Component> tots = Object.FindObjectsByType<PaisDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Cast<Component>()
+                .Concat(Object.FindObjectsByType<PuntDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None));
+            return tots
+                .Where(c => c.TryGetComponent(out SpriteRenderer sr) && sr.sprite != null)
+                .Select(c => c.gameObject)
+                .Distinct()
+                .ToArray();
         }
 
         private static Rect LimitsDeLaCamera()

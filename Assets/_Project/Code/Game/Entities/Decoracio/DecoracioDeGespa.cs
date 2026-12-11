@@ -57,6 +57,8 @@ namespace IdleFrogs.Game
         [Tooltip("Evitar la forma exacta dels dibuixos (les parts opaques) i no el seu rectangle: " +
                  "per a formes irregulars, com les costes dels països del mapa")]
         [SerializeField] private bool formaExacta;
+        [Tooltip("De cada objecte A Evitar, només el seu propi dibuix, no el dels fills (textos, icones, bombolles...)")]
+        [SerializeField] private bool nomesElSeuDibuix;
 
         public Rect Zona => new Rect(
             (Vector2)transform.position + centreDeLaZona - midaDeLaZona / 2f, midaDeLaZona);
@@ -221,7 +223,7 @@ namespace IdleFrogs.Game
                 if (go == null) continue;
                 // true: també els amagats. Un pantà sense comprar té el
                 // contingut apagat però el lloc ja és seu.
-                foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+                foreach (Renderer r in RenderersDe(go))
                 {
                     if (!CompteAEvitar(r, noms)) continue;
                     // Amb la forma exacta, els dibuixos que en tenen van a Formes.
@@ -240,11 +242,14 @@ namespace IdleFrogs.Game
             foreach (GameObject go in aEvitar)
             {
                 if (go == null) continue;
-                foreach (SpriteRenderer sr in go.GetComponentsInChildren<SpriteRenderer>(true))
-                    if (CompteAEvitar(sr, noms)) formes.Afegir(sr);
+                foreach (Renderer r in RenderersDe(go))
+                    if (r is SpriteRenderer sr && CompteAEvitar(sr, noms)) formes.Afegir(sr);
             }
             return formes;
         }
+
+        private Renderer[] RenderersDe(GameObject go) =>
+            nomesElSeuDibuix ? go.GetComponents<Renderer>() : go.GetComponentsInChildren<Renderer>(true);
 
         private bool CompteAEvitar(Renderer r, string[] noms)
         {
