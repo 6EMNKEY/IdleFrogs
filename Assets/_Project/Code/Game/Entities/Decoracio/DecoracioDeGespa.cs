@@ -51,11 +51,18 @@ namespace IdleFrogs.Game
         [Tooltip("Pantans, restaurant, estació... Cada capa diu quins dibuixos de dins compten (Noms A Evitar)")]
         public GameObject[] aEvitar;
 
+        [Header("Opcions")]
+        [Tooltip("Sempre aquest perfil, sigui quin sigui el país (p. ex. les ones del mapa)")]
+        [SerializeField] private bool sempreAquestPerfil;
+        [Tooltip("Evitar la forma exacta dels dibuixos (les parts opaques) i no el seu rectangle: " +
+                 "per a formes irregulars, com les costes dels països del mapa")]
+        [SerializeField] private bool formaExacta;
+
         public Rect Zona => new Rect(
             (Vector2)transform.position + centreDeLaZona - midaDeLaZona / 2f, midaDeLaZona);
 
         public PerfilDeDecoracio PerfilPer(PaisSO pais) =>
-            pais != null && pais.decoracio != null ? pais.decoracio : perfil;
+            !sempreAquestPerfil && pais != null && pais.decoracio != null ? pais.decoracio : perfil;
 
         // Després de GestorDePaisos i GameManager: ja se sap on som.
         private void Awake()
@@ -131,8 +138,12 @@ namespace IdleFrogs.Game
             Rect zona = Zona;
             int quantitat = Mathf.Min(MaximDElementsPerCapa, Mathf.RoundToInt(capa.densitat * zona.width * zona.height));
 
+            FormesAEvitar formes = formaExacta ? Formes(capa.nomsAEvitar) : null;
+            float marge = capa.marge;
+            System.Func<Rect, bool> tocaUnaForma = formes != null && formes.Quantes > 0 ? (System.Func<Rect, bool>)(r => formes.Toca(r, marge)) : null;
             List<Colocacio> colocacions = PlanificadorDeDecoracio.Planificar(
-                capa.llavor, zona, quantitat, planes, RectanglesAEvitar(capa.nomsAEvitar), capa.marge, capa.distanciaMinima);
+                capa.llavor, zona, quantitat, planes, RectanglesAEvitar(capa.nomsAEvitar), capa.marge, capa.distanciaMinima,
+                tocaUnaForma);
             int[] ordres = PlanificadorDeDecoracio.OrdresDeDibuix(colocacions);
 
             for (int i = 0; i < colocacions.Count; i++)
@@ -212,13 +223,37 @@ namespace IdleFrogs.Game
                 // contingut apagat però el lloc ja és seu.
                 foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (r.transform.IsChildOf(transform)) continue;
-                    if (noms != null && noms.Length > 0 && System.Array.IndexOf(noms, r.gameObject.name) < 0) continue;
+                    if (!CompteAEvitar(r, noms)) continue;
+                    // Amb la forma exacta, els dibuixos que en tenen van a Formes.
+                    if (formaExacta && TeForma(r)) continue;
                     if (TryLimits(r, out Rect rect)) rects.Add(rect);
                 }
             }
             return rects;
         }
+
+        // La forma exacta dels dibuixos dels A Evitar (els que en tenen).
+        public FormesAEvitar Formes(string[] noms)
+        {
+            var formes = new FormesAEvitar();
+            if (aEvitar == null) return formes;
+            foreach (GameObject go in aEvitar)
+            {
+                if (go == null) continue;
+                foreach (SpriteRenderer sr in go.GetComponentsInChildren<SpriteRenderer>(true))
+                    if (CompteAEvitar(sr, noms)) formes.Afegir(sr);
+            }
+            return formes;
+        }
+
+        private bool CompteAEvitar(Renderer r, string[] noms)
+        {
+            if (r.transform.IsChildOf(transform)) return false;
+            return noms == null || noms.Length == 0 || System.Array.IndexOf(noms, r.gameObject.name) >= 0;
+        }
+
+        private static bool TeForma(Renderer r) =>
+            r is SpriteRenderer sr && sr.sprite != null && sr.drawMode == SpriteDrawMode.Simple && sr.sprite.GetPhysicsShapeCount() > 0;
 
         // Els SpriteRenderer es calculen a mà: Renderer.bounds d'un objecte
         // apagat no és fiable.
@@ -262,6 +297,10 @@ namespace IdleFrogs.Game
             Gizmos.color = new Color(1f, 0.3f, 0.3f);
             foreach (Rect r in RectanglesAEvitar(capa != null ? capa.nomsAEvitar : null))
                 Gizmos.DrawWireCube(r.center, new Vector3(r.width + 2 * marge, r.height + 2 * marge));
+            if (!formaExacta) return;
+            foreach (Vector2[] f in Formes(capa != null ? capa.nomsAEvitar : null).Formes)
+                for (int i = 0, j = f.Length - 1; i < f.Length; j = i++)
+                    Gizmos.DrawLine(f[j], f[i]);
         }
 #endif
     }

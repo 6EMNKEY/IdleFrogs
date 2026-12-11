@@ -712,6 +712,136 @@ namespace IdleFrogs.EditorTools
                 "Mou-los on vulguis i desa l'escena.", "D'acord");
         }
 
+        // ---------------------------------------------------------------
+        // Les ones del mar (una DecoracioDeGespa amb el seu perfil, com la gespa del país)
+        // ---------------------------------------------------------------
+
+        private const string RutaDeLesOnes = "Assets/_Project/Data/Decoracio/Decoracio_OnesDelMapa.asset";
+        private const string RutaDeLaOna = "Assets/_Project/Art/Sprites/Mapa/Ona.png";
+        private const string RutaDeLaOnaClara = "Assets/_Project/Art/Sprites/Mapa/Ona_clara.png";
+        private const string NomDelFonsDelMar = "FonsDelMapa";
+
+        // A l'escena del mapa oberta: les ones escampades pel mar, de mides
+        // diferents i alguna més clara, sense tocar cap país ni illa (la seva
+        // forma exacta). Les llavors es canvien a l'inspector de l'objecte Ones,
+        // com la gespa del país.
+        [MenuItem("IdleFrogs/Mapa/9. Ones al mar")]
+        public static void OnesAlMar()
+        {
+            if (Object.FindObjectsByType<PaisDelMapa>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length == 0)
+            {
+                EditorUtility.DisplayDialog("Mapa", "Obre l'escena Mapa primer (no hi ha cap país).", "D'acord");
+                return;
+            }
+            Sprite ona = AssetDatabase.LoadAssetAtPath<Sprite>(RutaDeLaOna);
+            Sprite clara = AssetDatabase.LoadAssetAtPath<Sprite>(RutaDeLaOnaClara);
+            if (ona == null)
+            {
+                EditorUtility.DisplayDialog("Mapa", $"No trobo {RutaDeLaOna} (o no és un Sprite).", "D'acord");
+                return;
+            }
+
+            // El mar: el fons del mapa (tot el que hi ha per sobre s'evita).
+            SpriteRenderer mar = Object.FindObjectsByType<SpriteRenderer>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(r => r.gameObject.name == NomDelFonsDelMar);
+            int ordre = mar != null ? Mathf.Min(mar.sortingOrder + 1, -11) : -50;
+
+            var perfil = AssetDatabase.LoadAssetAtPath<PerfilDeDecoracio>(RutaDeLesOnes);
+            if (perfil == null)
+            {
+                perfil = ScriptableObject.CreateInstance<PerfilDeDecoracio>();
+                var variants = new List<VariantDeDecoracio>
+                {
+                    new VariantDeDecoracio { sprite = ona, pes = 3, escalaMinima = 0.35f, escalaMaxima = 0.9f, girarALAtzar = true },
+                };
+                if (clara != null)
+                    variants.Add(new VariantDeDecoracio { sprite = clara, pes = 1, escalaMinima = 0.35f, escalaMaxima = 0.9f, girarALAtzar = true });
+                perfil.capes.Add(new CapaDeDecoracio
+                {
+                    nom = "Ones",
+                    variants = variants.ToArray(),
+                    llavor = Random.Range(1, 1000000),
+                    densitat = 0.08f,
+                    distanciaMinima = 1.2f,
+                    nomsAEvitar = new string[0],
+                    marge = 0.15f,
+                    ordreDeDibuix = ordre,
+                });
+                AssetDatabase.CreateAsset(perfil, RutaDeLesOnes);
+                AssetDatabase.SaveAssets();
+            }
+
+            DecoracioDeGespa ones = Object.FindObjectsByType<DecoracioDeGespa>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(d => d.perfil == perfil);
+            bool nou = ones == null;
+            if (nou)
+            {
+                var go = new GameObject("Ones");
+                Undo.RegisterCreatedObjectUndo(go, "Ones");
+                ones = go.AddComponent<DecoracioDeGespa>();
+            }
+
+            // La zona: el mar sencer (o els límits de la càmera); a evitar, tot el que es dibuixa a sobre.
+            Rect zona = mar != null && mar.sprite != null
+                ? new Rect(mar.bounds.min, mar.bounds.size)
+                : LimitsDeLaCamera();
+            var so = new SerializedObject(ones);
+            so.FindProperty("perfil").objectReferenceValue = perfil;
+            so.FindProperty("centreDeLaZona").vector2Value = zona.center - (Vector2)ones.transform.position;
+            so.FindProperty("midaDeLaZona").vector2Value = zona.size;
+            so.FindProperty("sempreAquestPerfil").boolValue = true;
+            so.FindProperty("formaExacta").boolValue = true;
+            GameObject[] aEvitar = TotElQueNoEsElMar(mar, ones.transform);
+            SerializedProperty llista = so.FindProperty("aEvitar");
+            llista.arraySize = aEvitar.Length;
+            for (int i = 0; i < aEvitar.Length; i++) llista.GetArrayElementAtIndex(i).objectReferenceValue = aEvitar[i];
+            so.ApplyModifiedProperties();
+
+            int quantes = ones.Generar(perfil);
+            Selection.activeGameObject = ones.gameObject;
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorUtility.DisplayDialog("Mapa",
+                $"Ones: {quantes}\n\nA l'inspector de l'objecte Ones (seleccionat) pots provar llavors i desar les que t'agradin, " +
+                "com amb la gespa del país. La quantitat, la mida i la distància, a la capa del perfil " +
+                $"({RutaDeLesOnes}). Si afegeixes països o illes, torna a passar aquest menú. Desa l'escena.", "D'acord");
+        }
+
+        // Els objectes de més amunt de l'escena que tenen dibuixos, menys el del mar
+        // (si el mar és dins d'un objecte amb més coses, els seus fills un per un).
+        private static GameObject[] TotElQueNoEsElMar(SpriteRenderer mar, Transform ones)
+        {
+            var resultat = new List<GameObject>();
+            foreach (GameObject arrel in SceneManager.GetActiveScene().GetRootGameObjects())
+                Afegir(arrel.transform);
+            return resultat.ToArray();
+
+            void Afegir(Transform t)
+            {
+                if (t == ones || t.IsChildOf(ones)) return;
+                if (mar != null && t == mar.transform) return;
+                if (t.GetComponentsInChildren<SpriteRenderer>(true).Length == 0) return;
+                if (mar != null && mar.transform.IsChildOf(t))
+                {
+                    foreach (Transform fill in t) Afegir(fill);
+                    // El dibuix d'aquest mateix objecte (si en té i no és el mar), també.
+                    if (t.TryGetComponent(out SpriteRenderer propi) && propi != mar) resultat.Add(t.gameObject);
+                    return;
+                }
+                resultat.Add(t.gameObject);
+            }
+        }
+
+        private static Rect LimitsDeLaCamera()
+        {
+            var camera = Object.FindFirstObjectByType<ControladorDeCameraDelMapa>(FindObjectsInactive.Include);
+            if (camera != null)
+            {
+                SerializedProperty limits = new SerializedObject(camera).FindProperty("limits");
+                if (limits != null) return limits.rectValue;
+            }
+            return new Rect(-20, -12, 40, 24);
+        }
+
         [MenuItem("IdleFrogs/Mapa/3. Afegir les illes de recerca i arena")]
         public static void AfegirIlles()
         {

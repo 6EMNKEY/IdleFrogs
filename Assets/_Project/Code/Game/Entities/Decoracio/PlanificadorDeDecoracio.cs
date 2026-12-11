@@ -35,7 +35,8 @@ namespace IdleFrogs.Game
 
         public static List<Colocacio> Planificar(
             int llavor, Rect zona, int quantitat, VariantPlana[] variants,
-            IList<Rect> aEvitar, float marge, float distanciaMinima)
+            IList<Rect> aEvitar, float marge, float distanciaMinima,
+            System.Func<Rect, bool> tambeAEvitar = null)
         {
             var resultat = new List<Colocacio>();
             if (variants == null || variants.Length == 0 || quantitat <= 0) return resultat;
@@ -72,6 +73,7 @@ namespace IdleFrogs.Game
 
                 Rect requadre = Requadre(v.limits, posicio, escala, girada);
                 if (Toca(requadre, evitar)) continue;
+                if (tambeAEvitar != null && tambeAEvitar(requadre)) continue;
                 if (distanciaMinima > 0 && MassaAProp(posicio, graella, cel, distanciaMinima)) continue;
 
                 resultat.Add(new Colocacio { variant = variant, posicio = posicio, escala = escala, girada = girada, requadre = requadre });
