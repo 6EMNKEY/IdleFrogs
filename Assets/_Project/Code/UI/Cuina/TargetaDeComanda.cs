@@ -28,6 +28,9 @@ namespace IdleFrogs.UI
         [SerializeField] private Color colorBuida = new Color(0.82f, 0.78f, 0.66f);
         [Tooltip("Opcional: el balanceig en tocar-la. Buit: el del mateix objecte, si n'hi ha")]
         [SerializeField] private BalanceigDeNota balanceig;
+        [Tooltip("La insígnia es dibuixa per sobre de totes les notes (la medalla en surt i les del costat " +
+                 "la taparien): tants ordres de dibuix per sobre del Canvas del panell")]
+        [Min(1)] [SerializeField] private int insigniaPerSobre = 1;
 
         public int Index { get; set; }
         public Button Boto => boto;
@@ -38,6 +41,21 @@ namespace IdleFrogs.UI
         {
             if (insignia != null) _insigniaPerDefecte = insignia.sprite;
             if (balanceig == null) balanceig = GetComponent<BalanceigDeNota>();
+            PosarLaInsigniaAlDavant();
+        }
+
+        // Un Canvas propi amb un ordre de dibuix més alt: per sobre de les altres
+        // notes, i continua girant amb la seva quan es balanceja.
+        private void PosarLaInsigniaAlDavant()
+        {
+            if (insignia == null) return;
+            Canvas pare = GetComponentInParent<Canvas>();
+            if (pare == null) return;
+            Canvas propi = insignia.GetComponent<Canvas>();
+            if (propi == null) propi = insignia.gameObject.AddComponent<Canvas>();
+            propi.overrideSorting = true;
+            propi.sortingLayerID = pare.rootCanvas.sortingLayerID;
+            propi.sortingOrder = pare.rootCanvas.sortingOrder + insigniaPerSobre;
         }
 
         public void Balancejar()
