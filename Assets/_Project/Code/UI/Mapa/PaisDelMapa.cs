@@ -52,7 +52,14 @@ namespace IdleFrogs.UI
             if (dibuix != null) _colorNormal = dibuix.color;
         }
 
-        public void Inicialitzar(GestorDelMapa mapa) => _mapa = mapa;
+        public void Inicialitzar(GestorDelMapa mapa)
+        {
+            _mapa = mapa;
+            // Els textos, sempre igual de grans a la pantalla (com al zoom màxim).
+            MidaConstantAlMapa.Posar(textNom);
+            MidaConstantAlMapa.Posar(textPreu);
+            MidaConstantAlMapa.Posar(textGuanys);
+        }
 
         public void EnTocar()
         {

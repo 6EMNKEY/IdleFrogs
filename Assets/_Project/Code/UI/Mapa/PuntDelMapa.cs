@@ -27,6 +27,7 @@ namespace IdleFrogs.UI
         public void Inicialitzar(GestorDelMapa mapa)
         {
             _mapa = mapa;
+            MidaConstantAlMapa.Posar(textNom);
             // Les illes de la recerca i de l'arena no hi són si estan apagades.
             if (!Disponible(accio)) gameObject.SetActive(false);
         }

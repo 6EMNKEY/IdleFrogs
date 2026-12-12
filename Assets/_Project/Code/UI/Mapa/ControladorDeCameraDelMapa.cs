@@ -38,8 +38,19 @@ namespace IdleFrogs.UI
 
         public bool HaFetZoom { get; private set; }
 
+        // Per als textos que es veuen sempre igual de grans (MidaConstantAlMapa).
+        public static ControladorDeCameraDelMapa Actual { get; private set; }
+        public float MidaMinima => midaMinima;
+        public float MidaActual => _camera != null ? _camera.orthographicSize : midaMinima;
+
+        private void OnDestroy()
+        {
+            if (Actual == this) Actual = null;
+        }
+
         private void Awake()
         {
+            Actual = this;
             _camera = GetComponent<Camera>();
             if (!_camera.orthographic)
                 Debug.LogWarning("ControladorDeCameraDelMapa: la càmera hauria de ser ortogràfica", this);
