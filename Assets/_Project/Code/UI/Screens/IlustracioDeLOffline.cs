@@ -98,6 +98,11 @@ namespace IdleFrogs.UI
         [Header("Partícules")]
         [Tooltip("La partícula dels emissors que no en tenen una de pròpia")]
         [SerializeField] private Sprite spriteDeParticula;
+        [Tooltip("Fins on baixen com a molt, des del centre, en fracció de l'alçada de la il·lustració " +
+                 "(-0,5: la vora de baix; 0: la meitat de la granota). Per sota s'esvaeixen: no tapen el número")]
+        [Range(-1f, 0.5f)] [SerializeField] private float limitDeBaix = -0.45f;
+        [Tooltip("Unitats del Canvas que triguen a esvair-se un cop passen el límit")]
+        [Min(1f)] [SerializeField] private float esvaimentAlLimit = 30f;
         [Tooltip("Les petites, de darrere de la moneda (per sobre de la granota)")]
         [SerializeField] private EmissorDeParticules deLaMoneda = new EmissorDeParticules
         {
@@ -168,11 +173,15 @@ namespace IdleFrogs.UI
                 p.velocitat *= Mathf.Max(0f, 1f - e.frenada * dt);
                 p.velocitat += Vector2.up * (e.gravetat * dt);
                 p.rt.anchoredPosition += p.velocitat * dt;
+                // Per sota del límit s'esvaeix de pressa (i desapareix): no baixa fins al número.
+                float limit = Limit(p.rt);
+                float sotaElLimit = Mathf.InverseLerp(limit - esvaimentAlLimit, limit, p.rt.anchoredPosition.y);
+                if (sotaElLimit <= 0f) { Alliberar(i); continue; }
                 if (p.gir != 0f) p.rt.Rotate(0f, 0f, p.gir * dt);
                 float alfa = (e.aparicio > 0f ? Mathf.Min(f / e.aparicio, 1f) : 1f) *
                              (1f - Mathf.InverseLerp(e.esvaimentDes, 1f, f));
                 Color c = Color.Lerp(e.color, e.colorFinal, f);
-                c.a *= alfa;
+                c.a *= alfa * sotaElLimit;
                 p.img.color = c;
                 float m = p.mida * Mathf.Lerp(1f, e.midaFinal, f);
                 p.rt.sizeDelta = new Vector2(m, m);
@@ -276,6 +285,13 @@ namespace IdleFrogs.UI
             }
         }
 
+        // L'alçada de baix, en les coordenades de la capa de la partícula (des del seu centre).
+        private float Limit(RectTransform particula)
+        {
+            var capa = particula.parent as RectTransform;
+            return capa != null ? limitDeBaix * capa.rect.height : float.MinValue;
+        }
+
         private void Llancar(EmissorDeParticules e, Sprite sprite, RectTransform capa, RectTransform font)
         {
             // El centre del dibuix d'on surten, en coordenades de la capa.
@@ -286,10 +302,14 @@ namespace IdleFrogs.UI
             float angle = Random.Range(minim, maxim) * Mathf.Deg2Rad;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
 
+            Vector2 naixement = centre + new Vector2(dir.x * mida.x * e.sortida.x, dir.y * mida.y * e.sortida.y);
+            // Cap que neixi per sota del límit.
+            if (naixement.y < limitDeBaix * capa.rect.height) return;
+
             Particula p = Agafar(capa);
             p.emissor = e;
             p.img.sprite = sprite;
-            p.rt.anchoredPosition = centre + new Vector2(dir.x * mida.x * e.sortida.x, dir.y * mida.y * e.sortida.y);
+            p.rt.anchoredPosition = naixement;
             p.rt.localRotation = Quaternion.identity;
             p.velocitat = dir * Random.Range(e.velocitat.x, e.velocitat.y);
             p.vida = Mathf.Max(0.05f, Random.Range(e.vida.x, e.vida.y));

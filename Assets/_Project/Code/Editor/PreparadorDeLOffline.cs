@@ -83,7 +83,8 @@ namespace IdleFrogs.EditorTools
                 rt.pivot = v.pivot;
                 rt.anchoredPosition = v.anchoredPosition;
                 rt.sizeDelta = v.sizeDelta;
-                rt.SetSiblingIndex(v.GetSiblingIndex() + 1);
+                // La primera: per sota dels textos i els botons (el número no queda tapat).
+                rt.SetAsFirstSibling();
                 Undo.RecordObject(vella.gameObject, "Il·lustració de l'offline");
                 vella.gameObject.SetActive(false);
             }
@@ -91,6 +92,7 @@ namespace IdleFrogs.EditorTools
             {
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.6f);
                 rt.sizeDelta = new Vector2(690f, 500f);
+                rt.SetAsFirstSibling();
             }
 
             // A dins, amb la proporció del dibuix: totes les capes l'omplen.
