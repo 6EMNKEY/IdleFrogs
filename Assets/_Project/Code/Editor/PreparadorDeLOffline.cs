@@ -12,7 +12,7 @@ namespace IdleFrogs.EditorTools
     // El panell de l'offline, a l'escena oberta (MainScene):
     //  · La il·lustració animada (IlustracioDeLOffline) al lloc de la imatge
     //    d'abans, que s'apaga: monedes que leviten, partícules, la granota i la
-    //    moneda central (Art/Panels/Offline, tretes d'Offline_ilustracion.png).
+    //    moneda central (Art/Panels/Offline, tretes d'Offline_ilustracion.png, la granota sense les monedes soltes).
     //  · El títol i el subtítol ("Total money earned"), traduïts. Si ja hi eren
     //    (Text titol, Text Separador) només s'hi posa la traducció.
     // Només crea el que falta: el que ja hi és i has retocat no es toca.
@@ -23,9 +23,9 @@ namespace IdleFrogs.EditorTools
         private const string NomDeLaIlustracio = "IlustracioAnimada";
 
         // La granota retallada (amplada / alçada) i on hi ha la moneda central, en fracció.
-        private const float AspecteDeLaGranota = 1.0538f;
-        private static readonly Vector2 MonedaMin = new Vector2(0.4106f, 0.1673f);
-        private static readonly Vector2 MonedaMax = new Vector2(0.6087f, 0.3760f);
+        private const float AspecteDeLaGranota = 0.9753f;
+        private static readonly Vector2 MonedaMin = new Vector2(0.3850f, 0.2032f);
+        private static readonly Vector2 MonedaMax = new Vector2(0.6449f, 0.4567f);
 
         [MenuItem("IdleFrogs/Offline/Il·lustració animada i títols")]
         public static void Preparar()
