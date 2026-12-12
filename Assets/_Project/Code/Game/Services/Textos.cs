@@ -397,7 +397,7 @@ namespace IdleFrogs.Game
             ["botiga.preu_gratis"] = new[] { "Free", "Gratis", "Gratis" },
             ["botiga.anunci"] = new[] { "Watch ad", "Ver anuncio", "Veure anunci" },
             ["anunci.x2"] = new[] { "x2 Video", "x2 Vídeo", "x2 Vídeo" },
-            ["offline.titol"]    = new[] { "While you were away", "Mientras no estabas", "Mentre no hi eres" },
+            ["offline.titol"]    = new[] { "You're back!", "¡Has vuelto!", "Has tornat!" },
             ["offline.subtitol"] = new[] { "Total money earned", "Dinero total ganado", "Diners totals guanyats" },
             ["offline.x2_gemes"] = new[] { "x2 {0}", "x2 {0}", "x2 {0}" },
             ["anunci.barrera"] = new[] { "Video -{0} ({1})", "Vídeo -{0} ({1})", "Vídeo -{0} ({1})" },
