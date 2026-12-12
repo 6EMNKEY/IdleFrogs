@@ -79,6 +79,9 @@ namespace IdleFrogs.UI
         [SerializeField] private Vector2 midaDeLesMonedes = new Vector2(34f, 70f);
         [Tooltip("Fins on van, en fracció de la mida de la il·lustració des del centre")]
         [SerializeField] private Vector2 escampament = new Vector2(0.62f, 0.5f);
+        [Tooltip("Fins on baixen com a molt, des del centre, en fracció de l'alçada de la il·lustració " +
+                 "(0: la meitat de la granota; 0,2: més amunt). Ja hi compta el bot")]
+        [Range(-0.5f, 0.5f)] [SerializeField] private float alcadaMinima = 0f;
         [Tooltip("Una altra llavor, una altra disposició (també el ritme de cada moneda)")]
         [SerializeField] private int llavor = 7;
 
@@ -240,11 +243,15 @@ namespace IdleFrogs.UI
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
                 float mida = Mathf.Lerp(midaDeLesMonedes.x, midaDeLesMonedes.y, (float)atzar.NextDouble());
                 rt.sizeDelta = new Vector2(mida, mida);
-                // Repartides en angles al voltant del centre, perquè no s'amunteguin.
-                float angle = (i + (float)atzar.NextDouble() * 0.6f) / Mathf.Max(1, quantesMonedes) * Mathf.PI * 2f;
+                // Repartides en angles per la meitat de dalt (de dreta a esquerra), perquè
+                // no s'amunteguin; mai per sota de l'alçada mínima, comptant-hi el bot.
+                float angle = (i + 0.2f + (float)atzar.NextDouble() * 0.6f) / Mathf.Max(1, quantesMonedes) * Mathf.PI;
                 float radi = Mathf.Lerp(0.6f, 1f, (float)atzar.NextDouble());
-                rt.anchoredPosition = new Vector2(Mathf.Cos(angle) * zona.width * escampament.x,
-                                                  Mathf.Sin(angle) * zona.height * escampament.y) * radi;
+                float x = Mathf.Cos(angle) * zona.width * escampament.x * radi;
+                float y = Mathf.Sin(angle) * zona.height * escampament.y * radi;
+                float minim = alcadaMinima * zona.height + botDeLesMonedes + mida * 0.5f;
+                if (y < minim) y = minim + (float)atzar.NextDouble() * zona.height * 0.08f;
+                rt.anchoredPosition = new Vector2(x, y);
                 var img = go.GetComponent<Image>();
                 img.sprite = spriteDeMoneda;
                 img.preserveAspect = true;
