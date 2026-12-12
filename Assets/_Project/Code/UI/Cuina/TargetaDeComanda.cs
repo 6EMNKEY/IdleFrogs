@@ -45,11 +45,12 @@ namespace IdleFrogs.UI
         {
             if (insignia != null) _insigniaPerDefecte = insignia.sprite;
             if (balanceig == null) balanceig = GetComponent<BalanceigDeNota>();
-            TreureLaInsignia();
         }
 
         // Al seu lloc de la nota en queda un de buit, idèntic (que gira amb la
-        // nota); la insígnia passa a la capa de dalt de tot del contingut.
+        // nota); la insígnia passa a la capa de dalt de tot del contingut. Es fa
+        // el primer cop que s'omple: la plantilla no s'omple mai, i si ho fes en
+        // activar-se i la plantilla era activa, les còpies compartirien la seva.
         private void TreureLaInsignia()
         {
             if (insignia == null || transform.parent == null) return;
@@ -139,6 +140,7 @@ namespace IdleFrogs.UI
             if (textRecompensa != null)
                 textRecompensa.text = activa && g != null ? $"{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}" : string.Empty;
             if (textNom != null) textNom.text = activa ? IconesDeCuina.NomDelClient(c.numero) : string.Empty;
+            if (_llocDeLaInsignia == null) TreureLaInsignia();
             _insigniaVisible = activa;
             if (insignia != null) insignia.gameObject.SetActive(activa);
             SeguirElLloc();
