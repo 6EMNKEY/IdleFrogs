@@ -36,6 +36,12 @@ namespace IdleFrogs.UI
 
         public bool Visible => _visible;
 
+        // La mida del que es crearà (abans del primer Mostrar; després ja no canvia).
+        public void PosarMida(float m)
+        {
+            if (punt == null) mida = m;
+        }
+
         private GameObject Crear()
         {
             Sprite s = sprite != null ? sprite : PuntVermell.Sprite;

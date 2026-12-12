@@ -16,6 +16,9 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textNom;
         [Tooltip("Opcional: el punt vermell (a la botiga, quan hi ha alguna cosa gratis per recollir)")]
         [SerializeField] private GameObject puntDAvis;
+        [Tooltip("La mida del punt vermell que es crea sol (sense Punt D'Avis posat a mà ni component " +
+                 "PuntDAvis): la part de l'alçada del dibuix del lloc, que és gran (una illa sencera)")]
+        [Range(0.02f, 0.5f)] [SerializeField] private float midaDelPuntDAvis = 0.08f;
 
         private GestorDelMapa _mapa;
 
@@ -59,8 +62,12 @@ namespace IdleFrogs.UI
             }
             else if (avis || GetComponent<PuntDAvis>() != null)
             {
-                // Sense un punt posat a mà, se'n fa un (PuntDAvis).
-                BotoDelMapa.PuntDAvisDe(gameObject).Mostrar(avis);
+                // Sense un punt posat a mà, se'n fa un (PuntDAvis), petit; si el
+                // PuntDAvis ja hi era (posat a mà), mana la seva mida.
+                bool nou = GetComponent<PuntDAvis>() == null;
+                PuntDAvis p = BotoDelMapa.PuntDAvisDe(gameObject);
+                if (nou) p.PosarMida(midaDelPuntDAvis);
+                p.Mostrar(avis);
             }
         }
     }
