@@ -28,34 +28,100 @@ namespace IdleFrogs.UI
         [SerializeField] private Color colorBuida = new Color(0.82f, 0.78f, 0.66f);
         [Tooltip("Opcional: el balanceig en tocar-la. Buit: el del mateix objecte, si n'hi ha")]
         [SerializeField] private BalanceigDeNota balanceig;
-        [Tooltip("La insígnia es dibuixa per sobre de totes les notes (la medalla en surt i les del costat " +
-                 "la taparien): tants ordres de dibuix per sobre del Canvas del panell")]
-        [Min(1)] [SerializeField] private int insigniaPerSobre = 1;
+        // La insígnia (la medalla en surt i les notes del costat la taparien) es
+        // dibuixa en una capa per sobre de totes les notes, dins del scroll
+        // ("Insignies", al final del contingut), i segueix el seu lloc a la nota
+        // (també quan es balanceja).
+        private const string NomDeLaCapaDInsignies = "Insignies";
 
         public int Index { get; set; }
         public Button Boto => boto;
 
         private Sprite _insigniaPerDefecte;
+        private RectTransform _llocDeLaInsignia;
+        private bool _insigniaVisible;
 
         private void Awake()
         {
             if (insignia != null) _insigniaPerDefecte = insignia.sprite;
             if (balanceig == null) balanceig = GetComponent<BalanceigDeNota>();
-            PosarLaInsigniaAlDavant();
+            TreureLaInsignia();
         }
 
-        // Un Canvas propi amb un ordre de dibuix més alt: per sobre de les altres
-        // notes, i continua girant amb la seva quan es balanceja.
-        private void PosarLaInsigniaAlDavant()
+        // Al seu lloc de la nota en queda un de buit, idèntic (que gira amb la
+        // nota); la insígnia passa a la capa de dalt de tot del contingut.
+        private void TreureLaInsignia()
         {
-            if (insignia == null) return;
-            Canvas pare = GetComponentInParent<Canvas>();
-            if (pare == null) return;
-            Canvas propi = insignia.GetComponent<Canvas>();
-            if (propi == null) propi = insignia.gameObject.AddComponent<Canvas>();
-            propi.overrideSorting = true;
-            propi.sortingLayerID = pare.rootCanvas.sortingLayerID;
-            propi.sortingOrder = pare.rootCanvas.sortingOrder + insigniaPerSobre;
+            if (insignia == null || transform.parent == null) return;
+            RectTransform rt = insignia.rectTransform;
+            var lloc = new GameObject("LlocDeLaInsignia", typeof(RectTransform)).GetComponent<RectTransform>();
+            lloc.SetParent(rt.parent, false);
+            lloc.SetSiblingIndex(rt.GetSiblingIndex());
+            lloc.anchorMin = rt.anchorMin;
+            lloc.anchorMax = rt.anchorMax;
+            lloc.pivot = rt.pivot;
+            lloc.anchoredPosition = rt.anchoredPosition;
+            lloc.sizeDelta = rt.sizeDelta;
+            lloc.localRotation = rt.localRotation;
+            lloc.localScale = rt.localScale;
+            _llocDeLaInsignia = lloc;
+
+            rt.SetParent(CapaDInsignies(transform.parent), false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = lloc.pivot;
+            // No ha de tapar el toc de la nota.
+            foreach (UnityEngine.UI.Graphic g in insignia.GetComponentsInChildren<UnityEngine.UI.Graphic>(true)) g.raycastTarget = false;
+            _insigniaVisible = insignia.gameObject.activeSelf;
+        }
+
+        private static RectTransform CapaDInsignies(Transform contingut)
+        {
+            Transform t = contingut.Find(NomDeLaCapaDInsignies);
+            if (t == null)
+            {
+                var go = new GameObject(NomDeLaCapaDInsignies, typeof(RectTransform), typeof(LayoutElement));
+                // Que la graella de les notes no la col·loqui.
+                go.GetComponent<LayoutElement>().ignoreLayout = true;
+                t = go.transform;
+                t.SetParent(contingut, false);
+                var r = (RectTransform)t;
+                r.anchorMin = Vector2.zero;
+                r.anchorMax = Vector2.one;
+                r.offsetMin = r.offsetMax = Vector2.zero;
+            }
+            t.SetAsLastSibling();
+            return (RectTransform)t;
+        }
+
+        private void LateUpdate() => SeguirElLloc();
+
+        private void SeguirElLloc()
+        {
+            if (_llocDeLaInsignia == null || insignia == null) return;
+            RectTransform rt = insignia.rectTransform;
+            Transform capa = rt.parent;
+            // Sempre l'última: les notes noves (que s'hi afegeixen al final) per sota.
+            if (capa.GetSiblingIndex() != capa.parent.childCount - 1) capa.SetAsLastSibling();
+            rt.position = _llocDeLaInsignia.position;
+            rt.rotation = _llocDeLaInsignia.rotation;
+            rt.sizeDelta = _llocDeLaInsignia.rect.size;
+            Vector3 lloc = _llocDeLaInsignia.lossyScale, pare = capa.lossyScale;
+            rt.localScale = new Vector3(lloc.x / Mathf.Max(1e-5f, pare.x), lloc.y / Mathf.Max(1e-5f, pare.y), 1f);
+        }
+
+        private void OnEnable()
+        {
+            if (_llocDeLaInsignia != null && insignia != null) insignia.gameObject.SetActive(_insigniaVisible);
+        }
+
+        private void OnDisable()
+        {
+            if (_llocDeLaInsignia != null && insignia != null) insignia.gameObject.SetActive(false);
+        }
+
+        private void OnDestroy()
+        {
+            if (_llocDeLaInsignia != null && insignia != null) Destroy(insignia.gameObject);
         }
 
         public void Balancejar()
@@ -73,7 +139,9 @@ namespace IdleFrogs.UI
             if (textRecompensa != null)
                 textRecompensa.text = activa && g != null ? $"{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}" : string.Empty;
             if (textNom != null) textNom.text = activa ? IconesDeCuina.NomDelClient(c.numero) : string.Empty;
+            _insigniaVisible = activa;
             if (insignia != null) insignia.gameObject.SetActive(activa);
+            SeguirElLloc();
             if (activa) IconesDeCuina.PosarRang(insignia, textRang, c.rang, _insigniaPerDefecte);
             else if (textRang != null) textRang.text = string.Empty;
             if (marca != null) marca.SetActive(activa && g != null && g.PotServir(Index));
