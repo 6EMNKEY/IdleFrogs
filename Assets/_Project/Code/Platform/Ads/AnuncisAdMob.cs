@@ -39,11 +39,10 @@ namespace IdleFrogs.Platform
         public AnuncisAdMob(string bloc)
         {
             _bloc = bloc;
-            // Amb RaiseAdEventsOnUnityMainThread, Google posa les respostes (també les del
-            // consentiment) en una cua que buida un objecte seu que només es crea en
-            // inicialitzar AdMob: sense crear-lo abans, el consentiment no tornava mai.
-            GoogleMobileAds.Common.MobileAdsEventExecutor.Initialize();
-            MobileAds.RaiseAdEventsOnUnityMainThread = true;
+            // Totes les respostes de Google (consentiment, càrrega, vídeo tancat,
+            // recompensa) passen per FilPrincipal, que les torna al fil del joc. No es
+            // fa servir RaiseAdEventsOnUnityMainThread (obsolet): la seva cua no es
+            // buidava fins a inicialitzar AdMob i el consentiment no tornava mai.
             // El consentiment d'una altra vegada ja val: no cal esperar el formulari.
             if (ConsentInformation.CanRequestAds()) Inicialitzar();
             DemanarConsentiment();
@@ -137,13 +136,14 @@ namespace IdleFrogs.Platform
                 Carregar();
                 enAcabar?.Invoke(recompensa);
             }
-            anunci.OnAdFullScreenContentClosed += Acabar;
-            anunci.OnAdFullScreenContentFailed += error =>
+            // Tancat: un moment de marge, per si la recompensa arriba just després.
+            anunci.OnAdFullScreenContentClosed += () => FilPrincipal.Fer(() => FilPrincipal.Despres(0.25f, Acabar));
+            anunci.OnAdFullScreenContentFailed += error => FilPrincipal.Fer(() =>
             {
                 Error("mostrar", error != null ? error.GetCode() : -1, error?.GetMessage());
                 Acabar();
-            };
-            anunci.Show(_ => recompensa = true);
+            });
+            anunci.Show(_ => FilPrincipal.Fer(() => recompensa = true));
         }
 
         // ---------------------------------------------------------------
