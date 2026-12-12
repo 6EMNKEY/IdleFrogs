@@ -117,6 +117,10 @@ namespace IdleFrogs.EditorTools
             EinesDEscenes.Assignar(il, "moneda", imatgeMoneda);
             EinesDEscenes.Assignar(il, "spriteDeMoneda", monedaQueLevita);
             EinesDEscenes.Assignar(il, "spriteDeParticula", particula);
+            // Les monedes que leviten, ja a l'escena: es poden moure, duplicar o esborrar a mà.
+            Canvas.ForceUpdateCanvases();
+            LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+            il.GenerarLesMonedes();
             return true;
         }
 

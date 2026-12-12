@@ -4,14 +4,65 @@ using UnityEngine.UI;
 
 namespace IdleFrogs.UI
 {
+    // Un emissor de partícules de la il·lustració de l'offline: d'on surten,
+    // cap on van, com són i com s'esvaeixen.
+    [System.Serializable]
+    public class EmissorDeParticules
+    {
+        public bool actiu = true;
+        [Tooltip("Buit: la partícula comuna (Sprite De Particula)")]
+        public Sprite sprite;
+        public Color color = new Color(1f, 0.86f, 0.35f, 1f);
+        [Tooltip("El color al final de la vida (es barreja amb el d'inici)")]
+        public Color colorFinal = new Color(1f, 0.95f, 0.7f, 1f);
+
+        [Header("Quantes i com de grans")]
+        [Min(0f)] public float perSegon = 10f;
+        [Tooltip("Mida en sortir, en unitats del Canvas (mínima i màxima)")]
+        public Vector2 mida = new Vector2(8f, 16f);
+        [Tooltip("La mida al final, en fracció de la d'inici")]
+        [Range(0f, 2f)] public float midaFinal = 0.6f;
+
+        [Header("Moviment")]
+        [Tooltip("Velocitat en sortir (mínima i màxima)")]
+        public Vector2 velocitat = new Vector2(50f, 130f);
+        [Tooltip("Com frenen (0: no frenen)")]
+        [Min(0f)] public float frenada = 0.6f;
+        [Tooltip("Empenta cap amunt (negativa: cauen), unitats per segon²")]
+        public float gravetat = 0f;
+        [Tooltip("Gir de cada partícula, graus per segon (mínim i màxim)")]
+        public Vector2 gir = Vector2.zero;
+
+        [Header("D'on surten i cap on")]
+        [Tooltip("Lluny del centre del dibuix on neixen, en fracció de la seva mida (0: el centre, 0,5: la vora)")]
+        public Vector2 sortida = new Vector2(0.3f, 0.3f);
+        [Tooltip("Mou el punt d'on surten, en fracció del dibuix")]
+        public Vector2 desplacament = Vector2.zero;
+        [Tooltip("Direccions, en graus (0: dreta, 90: amunt). 0 i 360: totes")]
+        [Range(0f, 360f)] public float angleMinim = 0f;
+        [Range(0f, 360f)] public float angleMaxim = 360f;
+
+        [Header("Vida")]
+        [Tooltip("Segons que dura cadascuna (mínim i màxim)")]
+        public Vector2 vida = new Vector2(0.8f, 1.4f);
+        [Tooltip("Part de la vida que triga a aparèixer")]
+        [Range(0f, 1f)] public float aparicio = 0.15f;
+        [Tooltip("A partir de quina part de la vida s'esvaeix")]
+        [Range(0f, 1f)] public float esvaimentDes = 0.45f;
+
+        [System.NonSerialized] public float deute;
+    }
+
     // La il·lustració del panell de l'offline (la granota meditant amb la
     // moneda), animada. De darrere a davant:
-    //   monedes que leviten (moneda.png) → partícules grans → granota →
-    //   partícules petites → la moneda central
-    // Les partícules de la granota surten del seu cos i s'escampen (es veuen pel
-    // voltant del dibuix); les de la moneda surten del seu centre, per sobre del
-    // cos de la granota i per sota de la moneda. Tot amb el temps real (també
-    // amb el joc en pausa) i només mentre el panell és obert.
+    //   monedes que leviten → partícules de la granota → granota →
+    //   partícules de la moneda → la moneda central
+    //
+    // Les monedes que leviten són els fills de Monedes De Fons: a l'escena es
+    // poden moure, fer més grans, duplicar o esborrar. Si no n'hi ha cap, en joc
+    // se'n fan a l'atzar; a l'engranatge del component, "Generar les monedes"
+    // les torna a fer amb la llavor. Tot va amb el temps real i només amb el
+    // panell obert; els valors es poden retocar en joc i es veu a l'acte.
     public class IlustracioDeLOffline : MonoBehaviour
     {
         [Header("Capes (de darrere a davant)")]
@@ -21,90 +72,106 @@ namespace IdleFrogs.UI
         [SerializeField] private RectTransform particulesDeLaMoneda;
         [SerializeField] private RectTransform moneda;
 
-        [Header("Monedes que leviten (darrere de tot)")]
+        [Header("Monedes que leviten: per generar-les")]
         [SerializeField] private Sprite spriteDeMoneda;
         [Min(0)] [SerializeField] private int quantesMonedes = 7;
-        [Tooltip("Mida de les monedes, en unitats del Canvas (mínim i màxim)")]
+        [Tooltip("Mida, en unitats del Canvas (mínima i màxima)")]
         [SerializeField] private Vector2 midaDeLesMonedes = new Vector2(34f, 70f);
+        [Tooltip("Fins on van, en fracció de la mida de la il·lustració des del centre")]
+        [SerializeField] private Vector2 escampament = new Vector2(0.62f, 0.5f);
+        [Tooltip("Una altra llavor, una altra disposició (també el ritme de cada moneda)")]
+        [SerializeField] private int llavor = 7;
+
+        [Header("Monedes que leviten: moviment")]
         [Tooltip("Quant pugen i baixen, en unitats del Canvas")]
         [Min(0f)] [SerializeField] private float botDeLesMonedes = 14f;
         [Tooltip("Velocitat del bot (mínima i màxima)")]
         [SerializeField] private Vector2 velocitatDelBot = new Vector2(0.9f, 1.7f);
-        [Tooltip("Fins on poden anar, en fracció de la mida de la il·lustració des del centre")]
-        [SerializeField] private Vector2 escampament = new Vector2(0.62f, 0.5f);
-        [Tooltip("Canvia-la per una altra disposició de les monedes")]
-        [SerializeField] private int llavor = 7;
+        [Tooltip("Quant es balancegen, en graus (0: gens)")]
+        [Range(0f, 45f)] [SerializeField] private float balanceig = 6f;
+        [Tooltip("Quant creixen i s'encongeixen, en fracció (0: gens)")]
+        [Range(0f, 0.3f)] [SerializeField] private float respiracio = 0.05f;
 
         [Header("Partícules")]
+        [Tooltip("La partícula dels emissors que no en tenen una de pròpia")]
         [SerializeField] private Sprite spriteDeParticula;
-        [SerializeField] private Color colorDeLesParticules = new Color(1f, 0.86f, 0.35f, 1f);
-
-        [Header("De darrere de la moneda (petites)")]
-        [Min(0f)] [SerializeField] private float perSegonMoneda = 16f;
-        [SerializeField] private Vector2 midaMoneda = new Vector2(7f, 15f);
-        [SerializeField] private Vector2 velocitatMoneda = new Vector2(50f, 130f);
-        [SerializeField] private Vector2 vidaMoneda = new Vector2(0.8f, 1.4f);
-
-        [Header("De darrere de la granota (més grans)")]
-        [Min(0f)] [SerializeField] private float perSegonGranota = 7f;
-        [SerializeField] private Vector2 midaGranota = new Vector2(16f, 32f);
-        [SerializeField] private Vector2 velocitatGranota = new Vector2(35f, 85f);
-        [SerializeField] private Vector2 vidaGranota = new Vector2(1.5f, 2.6f);
+        [Tooltip("Les petites, de darrere de la moneda (per sobre de la granota)")]
+        [SerializeField] private EmissorDeParticules deLaMoneda = new EmissorDeParticules
+        {
+            perSegon = 16f, mida = new Vector2(7f, 15f), velocitat = new Vector2(50f, 130f),
+            vida = new Vector2(0.8f, 1.4f), sortida = new Vector2(0.3f, 0.3f),
+        };
+        [Tooltip("Les grans, de darrere de la granota (es veuen pel voltant del dibuix)")]
+        [SerializeField] private EmissorDeParticules deLaGranota = new EmissorDeParticules
+        {
+            perSegon = 7f, mida = new Vector2(16f, 32f), velocitat = new Vector2(35f, 85f), gravetat = 15f,
+            vida = new Vector2(1.5f, 2.6f), sortida = new Vector2(0.3f, 0.3f),
+        };
 
         private class Particula
         {
             public RectTransform rt;
             public Image img;
+            public EmissorDeParticules emissor;
             public Vector2 velocitat;
-            public float vida, edat, mida;
+            public float vida, edat, mida, gir;
         }
 
         private class MonedaQueLevita
         {
             public RectTransform rt;
             public Vector2 base_;
+            public Vector3 escala;
             public float fase, velocitat;
         }
 
         private readonly List<Particula> _vives = new List<Particula>();
         private readonly Stack<Particula> _lliures = new Stack<Particula>();
         private readonly List<MonedaQueLevita> _monedes = new List<MonedaQueLevita>();
-        private float _deuteMoneda, _deuteGranota;
+        private bool _monedesLlestes;
 
         private void OnEnable()
         {
             // Sense les partícules de la vegada anterior.
             for (int i = _vives.Count - 1; i >= 0; i--) Alliberar(i);
-            _deuteMoneda = _deuteGranota = 0f;
+            deLaMoneda.deute = deLaGranota.deute = 0f;
         }
 
         private void Update()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
             float t = Time.unscaledTime;
-            // Les monedes, quan la il·lustració ja té mida (el primer cop que s'obre).
-            if (_monedes.Count == 0 && monedesDeFons != null && monedesDeFons.rect.width > 1f) CrearMonedes();
 
+            if (!_monedesLlestes) PrepararMonedes();
             foreach (MonedaQueLevita m in _monedes)
-                m.rt.anchoredPosition = m.base_ + Vector2.up * (Mathf.Sin(t * m.velocitat + m.fase) * botDeLesMonedes);
+            {
+                if (m.rt == null) continue;
+                float ona = Mathf.Sin(t * m.velocitat + m.fase);
+                m.rt.anchoredPosition = m.base_ + Vector2.up * (ona * botDeLesMonedes);
+                m.rt.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(t * m.velocitat * 0.7f + m.fase * 1.3f) * balanceig);
+                m.rt.localScale = m.escala * (1f + Mathf.Sin(t * m.velocitat * 1.3f + m.fase) * respiracio);
+            }
 
-            Emetre(ref _deuteMoneda, perSegonMoneda * dt, true);
-            Emetre(ref _deuteGranota, perSegonGranota * dt, false);
+            Emetre(deLaMoneda, particulesDeLaMoneda, moneda, dt);
+            Emetre(deLaGranota, particulesDeLaGranota, granota, dt);
 
             for (int i = _vives.Count - 1; i >= 0; i--)
             {
                 Particula p = _vives[i];
+                EmissorDeParticules e = p.emissor;
                 p.edat += dt;
                 float f = p.edat / p.vida;
                 if (f >= 1f) { Alliberar(i); continue; }
+                p.velocitat *= Mathf.Max(0f, 1f - e.frenada * dt);
+                p.velocitat += Vector2.up * (e.gravetat * dt);
                 p.rt.anchoredPosition += p.velocitat * dt;
-                p.velocitat *= 1f - 0.6f * dt;
-                // Apareix de pressa, s'esvaeix a poc a poc i es fa una mica més petita.
-                float alfa = Mathf.Min(f / 0.15f, 1f) * (1f - Mathf.InverseLerp(0.45f, 1f, f));
-                Color c = colorDeLesParticules;
+                if (p.gir != 0f) p.rt.Rotate(0f, 0f, p.gir * dt);
+                float alfa = (e.aparicio > 0f ? Mathf.Min(f / e.aparicio, 1f) : 1f) *
+                             (1f - Mathf.InverseLerp(e.esvaimentDes, 1f, f));
+                Color c = Color.Lerp(e.color, e.colorFinal, f);
                 c.a *= alfa;
                 p.img.color = c;
-                float m = p.mida * Mathf.Lerp(1f, 0.6f, f);
+                float m = p.mida * Mathf.Lerp(1f, e.midaFinal, f);
                 p.rt.sizeDelta = new Vector2(m, m);
             }
         }
@@ -113,14 +180,61 @@ namespace IdleFrogs.UI
         // Monedes que leviten
         // ---------------------------------------------------------------
 
-        private void CrearMonedes()
+        // Les que hi ha a l'escena (fills de Monedes De Fons); si no n'hi ha cap,
+        // se'n fan quan la il·lustració ja té mida.
+        private void PrepararMonedes()
+        {
+            if (monedesDeFons == null) { _monedesLlestes = true; return; }
+            if (monedesDeFons.childCount == 0)
+            {
+                if (monedesDeFons.rect.width <= 1f) return;
+                GenerarLesMonedes();
+            }
+            var atzar = new System.Random(llavor);
+            foreach (RectTransform fill in monedesDeFons)
+            {
+                _monedes.Add(new MonedaQueLevita
+                {
+                    rt = fill,
+                    base_ = fill.anchoredPosition,
+                    escala = fill.localScale,
+                    fase = (float)atzar.NextDouble() * Mathf.PI * 2f,
+                    velocitat = Mathf.Lerp(velocitatDelBot.x, velocitatDelBot.y, (float)atzar.NextDouble()),
+                });
+            }
+            _monedesLlestes = true;
+        }
+
+        // Esborra les monedes que hi hagi i en fa de noves amb la llavor.
+        [ContextMenu("Generar les monedes (amb la llavor)")]
+        public void GenerarLesMonedes()
         {
             if (monedesDeFons == null || spriteDeMoneda == null) return;
+            for (int i = monedesDeFons.childCount - 1; i >= 0; i--)
+            {
+                GameObject vella = monedesDeFons.GetChild(i).gameObject;
+                if (Application.isPlaying) Destroy(vella);
+                else
+                {
+#if UNITY_EDITOR
+                    UnityEditor.Undo.DestroyObjectImmediate(vella);
+#else
+                    DestroyImmediate(vella);
+#endif
+                }
+            }
+            _monedes.Clear();
+            _monedesLlestes = false;
+
             Rect zona = monedesDeFons.rect;
+            if (zona.width <= 1f) zona = new Rect(0f, 0f, 500f, 500f);
             var atzar = new System.Random(llavor);
             for (int i = 0; i < quantesMonedes; i++)
             {
-                var go = new GameObject("Moneda", typeof(RectTransform), typeof(Image));
+                var go = new GameObject($"Moneda {i + 1}", typeof(RectTransform), typeof(Image));
+#if UNITY_EDITOR
+                if (!Application.isPlaying) UnityEditor.Undo.RegisterCreatedObjectUndo(go, "Monedes que leviten");
+#endif
                 var rt = (RectTransform)go.transform;
                 rt.SetParent(monedesDeFons, false);
                 rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
@@ -129,18 +243,12 @@ namespace IdleFrogs.UI
                 // Repartides en angles al voltant del centre, perquè no s'amunteguin.
                 float angle = (i + (float)atzar.NextDouble() * 0.6f) / Mathf.Max(1, quantesMonedes) * Mathf.PI * 2f;
                 float radi = Mathf.Lerp(0.6f, 1f, (float)atzar.NextDouble());
-                var pos = new Vector2(Mathf.Cos(angle) * zona.width * escampament.x, Mathf.Sin(angle) * zona.height * escampament.y) * radi;
+                rt.anchoredPosition = new Vector2(Mathf.Cos(angle) * zona.width * escampament.x,
+                                                  Mathf.Sin(angle) * zona.height * escampament.y) * radi;
                 var img = go.GetComponent<Image>();
                 img.sprite = spriteDeMoneda;
                 img.preserveAspect = true;
                 img.raycastTarget = false;
-                _monedes.Add(new MonedaQueLevita
-                {
-                    rt = rt,
-                    base_ = pos,
-                    fase = (float)atzar.NextDouble() * Mathf.PI * 2f,
-                    velocitat = Mathf.Lerp(velocitatDelBot.x, velocitatDelBot.y, (float)atzar.NextDouble()),
-                });
             }
         }
 
@@ -148,47 +256,43 @@ namespace IdleFrogs.UI
         // Partícules
         // ---------------------------------------------------------------
 
-        private void Emetre(ref float deute, float quantes, bool deLaMoneda)
+        private void Emetre(EmissorDeParticules e, RectTransform capa, RectTransform font, float dt)
         {
-            RectTransform capa = deLaMoneda ? particulesDeLaMoneda : particulesDeLaGranota;
-            RectTransform font = deLaMoneda ? moneda : granota;
-            if (capa == null || font == null || spriteDeParticula == null) return;
-            deute += quantes;
-            while (deute >= 1f)
+            if (e == null || !e.actiu || capa == null || font == null) return;
+            Sprite sprite = e.sprite != null ? e.sprite : spriteDeParticula;
+            if (sprite == null) return;
+            e.deute += e.perSegon * dt;
+            while (e.deute >= 1f)
             {
-                deute -= 1f;
-                Llancar(capa, font, deLaMoneda);
+                e.deute -= 1f;
+                Llancar(e, sprite, capa, font);
             }
         }
 
-        private void Llancar(RectTransform capa, RectTransform font, bool deLaMoneda)
+        private void Llancar(EmissorDeParticules e, Sprite sprite, RectTransform capa, RectTransform font)
         {
-            // El centre del que les fa sortir, en coordenades de la capa.
-            Vector2 centre = capa.InverseTransformPoint(font.TransformPoint(font.rect.center));
+            // El centre del dibuix d'on surten, en coordenades de la capa.
             Vector2 mida = font.rect.size;
-            float angle = Random.value * Mathf.PI * 2f;
+            Vector2 centre = (Vector2)capa.InverseTransformPoint(font.TransformPoint(font.rect.center)) +
+                             Vector2.Scale(e.desplacament, mida);
+            float minim = Mathf.Min(e.angleMinim, e.angleMaxim), maxim = Mathf.Max(e.angleMinim, e.angleMaxim);
+            float angle = Random.Range(minim, maxim) * Mathf.Deg2Rad;
             var dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
 
             Particula p = Agafar(capa);
-            if (deLaMoneda)
-            {
-                // Des de dins de la moneda: surten per la vora.
-                p.rt.anchoredPosition = centre + dir * (mida.x * 0.3f);
-                p.velocitat = dir * Random.Range(velocitatMoneda.x, velocitatMoneda.y);
-                p.vida = Random.Range(vidaMoneda.x, vidaMoneda.y);
-                p.mida = Random.Range(midaMoneda.x, midaMoneda.y);
-            }
-            else
-            {
-                // Des del cos de la granota cap enfora (es veuen pel voltant del dibuix).
-                p.rt.anchoredPosition = centre + new Vector2(dir.x * mida.x * 0.3f, dir.y * mida.y * 0.3f);
-                p.velocitat = dir * Random.Range(velocitatGranota.x, velocitatGranota.y) + Vector2.up * 15f;
-                p.vida = Random.Range(vidaGranota.x, vidaGranota.y);
-                p.mida = Random.Range(midaGranota.x, midaGranota.y);
-            }
+            p.emissor = e;
+            p.img.sprite = sprite;
+            p.rt.anchoredPosition = centre + new Vector2(dir.x * mida.x * e.sortida.x, dir.y * mida.y * e.sortida.y);
+            p.rt.localRotation = Quaternion.identity;
+            p.velocitat = dir * Random.Range(e.velocitat.x, e.velocitat.y);
+            p.vida = Mathf.Max(0.05f, Random.Range(e.vida.x, e.vida.y));
+            p.mida = Random.Range(e.mida.x, e.mida.y);
+            p.gir = Random.Range(e.gir.x, e.gir.y);
             p.edat = 0f;
             p.rt.sizeDelta = new Vector2(p.mida, p.mida);
-            p.img.color = new Color(colorDeLesParticules.r, colorDeLesParticules.g, colorDeLesParticules.b, 0f);
+            Color c = e.color;
+            c.a = 0f;
+            p.img.color = c;
         }
 
         private Particula Agafar(RectTransform capa)
@@ -199,7 +303,6 @@ namespace IdleFrogs.UI
             {
                 var go = new GameObject("Particula", typeof(RectTransform), typeof(Image));
                 p = new Particula { rt = (RectTransform)go.transform, img = go.GetComponent<Image>() };
-                p.img.sprite = spriteDeParticula;
                 p.img.raycastTarget = false;
             }
             p.rt.SetParent(capa, false);
