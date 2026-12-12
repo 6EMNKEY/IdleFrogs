@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using IdleFrogs.Game;
@@ -57,6 +58,30 @@ namespace IdleFrogs.UI
 
         public static Color ColorDelRang(int r) =>
             C != null && r >= 0 && r < C.rangs.Length ? C.rangs[r].color : UnityEngine.Color.gray;
+
+        // El dibuix de la medalla del rang (null si encara no n'hi ha).
+        public static UnityEngine.Sprite MedallaDelRang(int r) =>
+            C != null && r >= 0 && r < C.rangs.Length ? C.rangs[r].medalla : null;
+
+        // La insígnia d'un rang: la medalla si n'hi ha (sense la lletra a sobre); si
+        // no, el dibuix per defecte del color del rang, amb la lletra.
+        public static void PosarRang(Image insignia, TMP_Text lletra, int r, UnityEngine.Sprite perDefecte)
+        {
+            UnityEngine.Sprite medalla = MedallaDelRang(r);
+            if (insignia != null)
+            {
+                insignia.sprite = medalla != null ? medalla : perDefecte;
+                insignia.color = medalla != null ? UnityEngine.Color.white : ColorDelRang(r);
+                if (medalla != null) insignia.preserveAspect = true;
+            }
+            if (lletra != null)
+            {
+                lletra.gameObject.SetActive(medalla == null);
+                lletra.text = NomDelRang(r);
+            }
+        }
+
+        public static string NomDelClient(long numero) => C != null ? C.NomDelClient(numero) : string.Empty;
     }
 
     // Dibuixos fets per codi per als objectes de mostra (sense imatges).

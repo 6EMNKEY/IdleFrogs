@@ -5,15 +5,18 @@ using IdleFrogs.Game;
 
 namespace IdleFrogs.UI
 {
-    // Una nota del tauler de comandes: què paga i el rang (F…S), amb una
-    // marca verda si ja la pots enviar. Tocar-la la mostra al detall. Si el
-    // lloc és buit, el temps que falta per a la següent.
+    // Una nota del tauler de comandes: el client (un nom inventat), què paga i
+    // el rang (F…S, la medalla si n'hi ha), amb una marca verda si ja la pots
+    // enviar. Tocar-la la mostra al detall i la fa balancejar (BalanceigDeNota).
+    // Si el lloc és buit, el temps que falta per a la següent.
     public class TargetaDeComanda : MonoBehaviour
     {
         [SerializeField] private Button boto;
         [SerializeField] private Image fons;
         [Tooltip("Es veu a la nota triada")]
         [SerializeField] private GameObject vora;
+        [Tooltip("El nom del client (inventat: Resources/Cuina → Noms De Clients)")]
+        [SerializeField] private TMP_Text textNom;
         [SerializeField] private TMP_Text textRecompensa;
         [SerializeField] private Image insignia;
         [SerializeField] private TMP_Text textRang;
@@ -23,9 +26,24 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textEspera;
         [SerializeField] private Color colorNormal = new Color(1f, 0.96f, 0.7f);
         [SerializeField] private Color colorBuida = new Color(0.82f, 0.78f, 0.66f);
+        [Tooltip("Opcional: el balanceig en tocar-la. Buit: el del mateix objecte, si n'hi ha")]
+        [SerializeField] private BalanceigDeNota balanceig;
 
         public int Index { get; set; }
         public Button Boto => boto;
+
+        private Sprite _insigniaPerDefecte;
+
+        private void Awake()
+        {
+            if (insignia != null) _insigniaPerDefecte = insignia.sprite;
+            if (balanceig == null) balanceig = GetComponent<BalanceigDeNota>();
+        }
+
+        public void Balancejar()
+        {
+            if (balanceig != null) balanceig.Balancejar();
+        }
 
         public void Omplir(ComandaGuardada c, bool triada)
         {
@@ -36,12 +54,10 @@ namespace IdleFrogs.UI
             if (vora != null) vora.SetActive(triada && activa);
             if (textRecompensa != null)
                 textRecompensa.text = activa && g != null ? $"{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}" : string.Empty;
-            if (insignia != null)
-            {
-                insignia.gameObject.SetActive(activa);
-                if (activa) insignia.color = IconesDeCuina.ColorDelRang(c.rang);
-            }
-            if (textRang != null) textRang.text = activa ? IconesDeCuina.NomDelRang(c.rang) : string.Empty;
+            if (textNom != null) textNom.text = activa ? IconesDeCuina.NomDelClient(c.numero) : string.Empty;
+            if (insignia != null) insignia.gameObject.SetActive(activa);
+            if (activa) IconesDeCuina.PosarRang(insignia, textRang, c.rang, _insigniaPerDefecte);
+            else if (textRang != null) textRang.text = string.Empty;
             if (marca != null) marca.SetActive(activa && g != null && g.PotServir(Index));
             if (textEspera != null)
                 textEspera.text = activa || g == null ? string.Empty

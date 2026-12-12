@@ -13,6 +13,8 @@ namespace IdleFrogs.Game
         [Min(0)] public double multiplicador = 1;
         [Tooltip("Com de sovint surt (pes)")]
         [Min(0)] public float pes = 1;
+        [Tooltip("La medalla (el dibuix amb la lletra). Buida: un cercle del color, amb la lletra a sobre")]
+        public Sprite medalla;
     }
 
     // La cuina i les comandes: ingredients, plats, el control diners ↔
@@ -128,6 +130,24 @@ namespace IdleFrogs.Game
             new RangDeComanda { nom = "A", color = new Color(0.95f, 0.55f, 0.15f), multiplicador = 2.3, pes = 6 },
             new RangDeComanda { nom = "S", color = new Color(0.9f, 0.15f, 0.2f), multiplicador = 3.5, pes = 2 },
         };
+
+        [Header("Clients")]
+        [Tooltip("Els noms inventats dels clients de les notes de comandes. Cada comanda en té sempre el mateix")]
+        public string[] nomsDeClients =
+        {
+            "Don Croac", "Lola Charca", "Pepe Nenúfar", "Tía Renata", "Kiko Saltarín",
+            "Toni Tritón", "Marga Musgo", "Rufo Barro", "Lula Libélula", "Bruno Charco",
+            "Coco Cieno", "Pipa Verde", "Abuela Junco", "Señor Lirio", "Nina Gota",
+            "Paco Pantano", "Rita Rana", "Fermín Fango", "Olga Orilla", "Dante Sapo",
+        };
+
+        // El nom del client d'una comanda (pel seu número: sempre el mateix).
+        public string NomDelClient(long numero)
+        {
+            if (nomsDeClients == null || nomsDeClients.Length == 0) return string.Empty;
+            ulong h = unchecked((ulong)numero * 2654435761UL + 0x9E3779B9UL);
+            return nomsDeClients[(int)(h % (ulong)nomsDeClients.Length)];
+        }
 
         [Header("Fora del joc")]
         [Tooltip("Fora del joc (idle) només es guanyen diners, com si tots els pantans fessin tot diners. " +

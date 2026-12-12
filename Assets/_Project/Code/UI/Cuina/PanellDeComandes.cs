@@ -25,6 +25,8 @@ namespace IdleFrogs.UI
         [Header("El detall de la triada")]
         [Tooltip("El client que la porta")]
         [SerializeField] private Image retrat;
+        [Tooltip("Opcional: el nom del client de la comanda triada")]
+        [SerializeField] private TMP_Text textNomDelClient;
         [SerializeField] private TMP_Text textRecompensa;
         [SerializeField] private Image insignia;
         [SerializeField] private TMP_Text textRang;
@@ -38,13 +40,14 @@ namespace IdleFrogs.UI
         [SerializeField] private TMP_Text textBuit;
 
         [Header("A baix")]
-        [Tooltip("Obre la cuina")]
+        [Tooltip("Ja no es fa servir (el panell no porta a la cuina): s'amaga")]
         [SerializeField] private Button botoCuina;
         [Tooltip("\"123/300\"")]
         [SerializeField] private TMP_Text textInventari;
 
         private readonly List<TargetaDeComanda> _targetes = new List<TargetaDeComanda>();
         private readonly List<CasellaDeCuina> _linies = new List<CasellaDeCuina>();
+        private Sprite _insigniaPerDefecte;
         private int _seleccionada = -1;
 
         public bool EstaObert => arrel != null && arrel.activeSelf;
@@ -58,11 +61,8 @@ namespace IdleFrogs.UI
             if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
             if (botoEnviar != null) botoEnviar.onClick.AddListener(Enviar);
             if (botoDescartar != null) botoDescartar.onClick.AddListener(Descartar);
-            if (botoCuina != null) botoCuina.onClick.AddListener(() =>
-            {
-                Tancar();
-                if (PanellDeCuina.Instancia != null) PanellDeCuina.Instancia.Obrir();
-            });
+            if (botoCuina != null) botoCuina.gameObject.SetActive(false);
+            if (insignia != null) _insigniaPerDefecte = insignia.sprite;
             if (arrel != null) arrel.SetActive(false);
         }
 
@@ -114,7 +114,11 @@ namespace IdleFrogs.UI
             {
                 TargetaDeComanda t = Instantiate(plantilla, contingut);
                 TargetaDeComanda aquesta = t;
-                if (t.Boto != null) t.Boto.onClick.AddListener(() => Triar(aquesta.Index));
+                if (t.Boto != null) t.Boto.onClick.AddListener(() =>
+                {
+                    aquesta.Balancejar();
+                    Triar(aquesta.Index);
+                });
                 _targetes.Add(t);
             }
             for (int i = 0; i < _targetes.Count; i++)
@@ -149,12 +153,10 @@ namespace IdleFrogs.UI
             }
             if (textRecompensa != null)
                 textRecompensa.text = hi ? $"{FormatadorDeNombres.Doblers(g.Recompensa(c))} {Icones.Moneda}" : string.Empty;
-            if (insignia != null)
-            {
-                insignia.gameObject.SetActive(hi);
-                if (hi) insignia.color = IconesDeCuina.ColorDelRang(c.rang);
-            }
-            if (textRang != null) textRang.text = hi ? IconesDeCuina.NomDelRang(c.rang) : string.Empty;
+            if (textNomDelClient != null) textNomDelClient.text = hi ? IconesDeCuina.NomDelClient(c.numero) : string.Empty;
+            if (insignia != null) insignia.gameObject.SetActive(hi);
+            if (hi) IconesDeCuina.PosarRang(insignia, textRang, c.rang, _insigniaPerDefecte);
+            else if (textRang != null) textRang.text = string.Empty;
             if (textMultiplicador != null)
             {
                 CuinaConfigSO config = CuinaConfigSO.Actual;
