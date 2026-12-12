@@ -43,6 +43,8 @@ namespace IdleFrogs.Platform
             // recompensa) passen per FilPrincipal, que les torna al fil del joc. No es
             // fa servir RaiseAdEventsOnUnityMainThread (obsolet): la seva cua no es
             // buidava fins a inicialitzar AdMob i el consentiment no tornava mai.
+            // A l'iPhone, el joc s'atura mentre surt un vídeo (que el so sigui del vídeo).
+            MobileAds.SetiOSAppPauseOnBackground(true);
             // El consentiment d'una altra vegada ja val: no cal esperar el formulari.
             if (ConsentInformation.CanRequestAds()) Inicialitzar();
             DemanarConsentiment();
@@ -132,6 +134,7 @@ namespace IdleFrogs.Platform
             {
                 if (acabat) return;
                 acabat = true;
+                AudioListener.pause = false;
                 anunci.Destroy();
                 Carregar();
                 enAcabar?.Invoke(recompensa);
@@ -143,6 +146,8 @@ namespace IdleFrogs.Platform
                 Error("mostrar", error != null ? error.GetCode() : -1, error?.GetMessage());
                 Acabar();
             });
+            // La música i els efectes del joc, en pausa mentre es veu el vídeo.
+            AudioListener.pause = true;
             anunci.Show(_ => FilPrincipal.Fer(() => recompensa = true));
         }
 
