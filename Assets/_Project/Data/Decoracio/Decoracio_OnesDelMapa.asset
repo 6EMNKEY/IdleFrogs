@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c3e9a1f5b2d4e6a8f0c1d2e3b4a5968, type: 3}
+  m_Name: Decoracio_OnesDelMapa
+  m_EditorClassIdentifier: IdleFrogs.Game::IdleFrogs.Game.PerfilDeDecoracio
+  capes:
+  - nom: Ones
+    variants:
+    - sprite: {fileID: 21300000, guid: 5c769c7b78bcd03a1ac2e31627859c1c, type: 3}
+      pes: 2
+      escalaMinima: 0.2
+      escalaMaxima: 0.4
+      girarALAtzar: 1
+    - sprite: {fileID: 5494130706350819823, guid: 2b3b67a8012945c91b5f590fe853516c, type: 3}
+      pes: 2
+      escalaMinima: 0.2
+      escalaMaxima: 0.4
+      girarALAtzar: 1
+    llavor: 575797
+    llavorsDesades: []
+    densitat: 0.14
+    distanciaMinima: 1
+    nomsAEvitar: []
+    marge: 0.15
+    capaDeDibuix: Default
+    ordreDeDibuix: -99
+  campFornejat: {fileID: 0}
