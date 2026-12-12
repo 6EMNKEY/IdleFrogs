@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Globalization;
 using TMPro;
 using UnityEngine;
@@ -13,6 +14,9 @@ namespace IdleFrogs.UI
     // que el jugador tria. Dos botons cobren el doble, un pagant gemes i
     // l'altre veient un vídeo; la creu cobra el que hi ha, sense doblar. Les
     // monedes volen del total cap al comptador.
+    //
+    // En obrir-lo, el total compta de 0 fins al que s'ha guanyat amb les lletres
+    // ballant (uns 2 segons) i fa un petit salt en arribar.
     public class PanellDeProgresOffline : MonoBehaviour
     {
         [Header("Arrel del panell (el que s'amaga i es mostra)")]
@@ -21,8 +25,16 @@ namespace IdleFrogs.UI
         [Header("Textos")]
         [Tooltip("\"36000s x 18.5B\" i la moneda")]
         [SerializeField] private TMP_Text textCalcul;
+        [Tooltip("El càlcul ja no surt (només el total): marca-ho per tornar-lo a ensenyar")]
+        [SerializeField] private bool mostrarElCalcul;
         [Tooltip("\"78T!!\" i la moneda")]
         [SerializeField] private TMP_Text textTotal;
+
+        [Header("Animació del total en obrir")]
+        [Tooltip("Segons que triga a comptar de 0 al total")]
+        [Range(0.5f, 3f)] [SerializeField] private float segonsDelComptador = 2f;
+        [Tooltip("Quant ballen les lletres mentre compta, en unitats del Canvas")]
+        [Min(0f)] [SerializeField] private float ballDeLesLletres = 10f;
 
         [Header("Esclat de monedes en cobrar")]
         [Tooltip("D'on surten les monedes. Buit: del text del total")]
@@ -44,9 +56,12 @@ namespace IdleFrogs.UI
         [SerializeField] private Button botoTancar;
 
         private bool _esperantAnunci;
+        private Coroutine _animacio;
+        private Vector3 _escalaDelTotal = Vector3.one;
 
         private void Awake()
         {
+            if (textTotal != null) _escalaDelTotal = textTotal.transform.localScale;
             if (botoTancar != null) botoTancar.onClick.AddListener(Cobrar);
             if (botoX2Gemes != null)
             {
@@ -89,14 +104,66 @@ namespace IdleFrogs.UI
         {
             if (textCalcul != null)
             {
+                textCalcul.gameObject.SetActive(mostrarElCalcul);
                 string segons = System.Math.Round(r.segonsComptats).ToString("0", CultureInfo.InvariantCulture);
                 textCalcul.text = $"{segons}s x {FormatadorDeNombres.Doblers(r.PerSegon)}{Icones.Moneda}";
             }
-            if (textTotal != null)
-                textTotal.text = $"{FormatadorDeNombres.Doblers(r.doblers)}!!{Icones.Moneda}";
+            if (textTotal != null) textTotal.text = TextDelTotal(r.doblers);
 
             if (arrel != null) arrel.SetActive(true);
             RefrescarBotons();
+            if (textTotal != null && isActiveAndEnabled)
+            {
+                AturarLAnimacio();
+                _animacio = StartCoroutine(ComptarElTotal(r.doblers));
+            }
+        }
+
+        private static string TextDelTotal(double doblers) => $"{FormatadorDeNombres.Doblers(doblers)}!!{Icones.Moneda}";
+
+        // De 0 al total (cada cop més a poc a poc) amb les lletres ballant, i un
+        // petit salt en arribar: uns 2,25 segons en total.
+        private IEnumerator ComptarElTotal(double total)
+        {
+            for (float t = 0f; t < segonsDelComptador; t += Time.unscaledDeltaTime)
+            {
+                float f = t / segonsDelComptador;
+                textTotal.text = TextDelTotal(total * (1f - Mathf.Pow(1f - f, 3f)));
+                BallarLesLletres(Time.unscaledTime, ballDeLesLletres * (1f - 0.7f * f));
+                yield return null;
+            }
+            textTotal.text = TextDelTotal(total);
+            const float salt = 0.25f;
+            for (float t = 0f; t < salt; t += Time.unscaledDeltaTime)
+            {
+                textTotal.transform.localScale = _escalaDelTotal * (1f + 0.15f * Mathf.Sin(t / salt * Mathf.PI));
+                yield return null;
+            }
+            textTotal.transform.localScale = _escalaDelTotal;
+            _animacio = null;
+        }
+
+        // Cada lletra puja i baixa una mica, desfasada de la del costat (una onada).
+        private void BallarLesLletres(float temps, float amplitud)
+        {
+            textTotal.ForceMeshUpdate();
+            TMP_TextInfo info = textTotal.textInfo;
+            for (int i = 0; i < info.characterCount; i++)
+            {
+                TMP_CharacterInfo c = info.characterInfo[i];
+                if (!c.isVisible) continue;
+                Vector3[] vertexs = info.meshInfo[c.materialReferenceIndex].vertices;
+                var d = new Vector3(0f, Mathf.Sin(temps * 12f + i * 0.8f) * amplitud, 0f);
+                for (int k = 0; k < 4; k++) vertexs[c.vertexIndex + k] += d;
+            }
+            textTotal.UpdateVertexData(TMP_VertexDataUpdateFlags.Vertices);
+        }
+
+        private void AturarLAnimacio()
+        {
+            if (_animacio != null) StopCoroutine(_animacio);
+            _animacio = null;
+            if (textTotal != null) textTotal.transform.localScale = _escalaDelTotal;
         }
 
         private void RefrescarPerGemes(int _)
@@ -157,6 +224,7 @@ namespace IdleFrogs.UI
                                  : textTotal != null ? textTotal.rectTransform : null;
             Vector2 punt = origen != null ? EfecteDeRecompensa.PuntDePantalla(origen) : Vector2.zero;
 
+            AturarLAnimacio();
             if (arrel != null) arrel.SetActive(false);
             if (GameManager.Instancia == null) return;
 
