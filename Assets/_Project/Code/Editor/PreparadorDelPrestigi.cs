@@ -60,10 +60,7 @@ namespace IdleFrogs.EditorTools
             var canvasGo = new GameObject("CanvasPrestigi", typeof(RectTransform));
             Canvas canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var escalat = canvasGo.AddComponent<CanvasScaler>();
-            escalat.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            escalat.referenceResolution = new Vector2(1920, 1080);
-            escalat.matchWidthOrHeight = 0.5f;
+            MidesDeLaUI.Configurar(canvasGo.AddComponent<CanvasScaler>());
             canvasGo.AddComponent<GraphicRaycaster>();
             Transform arrel = canvasGo.transform;
 

@@ -50,10 +50,7 @@ namespace IdleFrogs.UI
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 130;
-            var escalat = go.AddComponent<CanvasScaler>();
-            escalat.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            escalat.referenceResolution = new Vector2(1920, 1080);
-            escalat.matchWidthOrHeight = 0.5f;
+            MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             var grup = go.AddComponent<CanvasGroup>();
             grup.blocksRaycasts = false;
             grup.interactable = false;

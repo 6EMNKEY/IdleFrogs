@@ -10,8 +10,9 @@ using IdleFrogs.UI;
 namespace IdleFrogs.EditorTools
 {
     // Posa tots els Canvas de pantalla del joc a la mateixa mida: Scale With
-    // Screen Size, 1920×1080, Match 0,5 (el joc és apaïsat). Així un número
-    // mesura el mateix a totes les escenes i a tots els mòbils.
+    // Screen Size, 1920×1080, seguint l'alçada (MidesDeLaUI: el joc és
+    // apaïsat; l'alçada sempre és 1080 i l'amplada canvia amb la pantalla).
+    // Així un número mesura el mateix a totes les escenes i a tots els mòbils.
     //
     // Els que tenien una altra escala es reescalen per dins (posicions, mides,
     // lletra, vores, separacions) perquè en una pantalla 16:9 es vegin igual
@@ -19,10 +20,10 @@ namespace IdleFrogs.EditorTools
     // de l'escena principal) es veuran una mica més petits: és el que toca.
     public static class IgualadorDeCanvas
     {
-        public static readonly Vector2 Referencia = new Vector2(1920, 1080);
-        public const float Match = 0.5f;
+        public static readonly Vector2 Referencia = MidesDeLaUI.Referencia;
+        public const float Match = MidesDeLaUI.Match;
 
-        [MenuItem("IdleFrogs/HUD/Igualar tots els canvas (1920×1080, 0,5)")]
+        [MenuItem("IdleFrogs/UI/1. Igualar tots els canvas (1920×1080, seguint l'alçada)")]
         public static void IgualarTots()
         {
             if (!EditorUtility.DisplayDialog("Igualar els canvas",

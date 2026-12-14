@@ -35,10 +35,7 @@ namespace IdleFrogs.UI
             Canvas c = go.AddComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 500;
-            var s = go.AddComponent<CanvasScaler>();
-            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            s.referenceResolution = new Vector2(1920, 1080);
-            s.matchWidthOrHeight = 0.5f;
+            MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             var b = go.AddComponent<BombollaDInformacio>();
             b._canvas = (RectTransform)go.transform;
 

@@ -265,10 +265,7 @@ namespace IdleFrogs.EditorTools
             var canvasGo = new GameObject("CanvasHUD", typeof(RectTransform));
             Canvas canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var escalat = canvasGo.AddComponent<CanvasScaler>();
-            escalat.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            escalat.referenceResolution = new Vector2(1920, 1080);
-            escalat.matchWidthOrHeight = 0.5f;
+            MidesDeLaUI.Configurar(canvasGo.AddComponent<CanvasScaler>());
             canvasGo.AddComponent<GraphicRaycaster>();
 
             Button tornar = BotoUI("BotoTornar", canvasGo.transform, new Vector2(0, 1), new Vector2(140, -70), new Vector2(220, 90), "mapa.tornar");
@@ -350,9 +347,16 @@ namespace IdleFrogs.EditorTools
                     informe.Add($"Lloc {p.Accio} esborrat del món");
                     Undo.DestroyObjectImmediate(p.gameObject);
                 }
-            foreach (string b in CrearBotonsFixos(hud.transform)) informe.Add($"Botó {b} afegit");
+            foreach (string b in CrearBotonsFixos(DinsDelHud(hud))) informe.Add($"Botó {b} afegit");
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorUtility.DisplayDialog("Mapa", informe.Count > 0 ? string.Join("\n", informe) + "\n\nDesa l'escena." : "Ja hi eren.", "D'acord");
+        }
+
+        // On van les coses del HUD: dins de la ZonaSegura, si n'hi ha (IdleFrogs → UI).
+        private static Transform DinsDelHud(Canvas hud)
+        {
+            Transform zona = hud.transform.Find("ZonaSegura");
+            return zona != null ? zona : hud.transform;
         }
 
         // El canvas del HUD: el del text de missatges del gestor, o el CanvasHUD.
@@ -416,7 +420,7 @@ namespace IdleFrogs.EditorTools
                 return;
             }
             var informe = new List<string>();
-            Transform t = hud.transform;
+            Transform t = DinsDelHud(hud);
 
             if (t.Find("BotoCompte") == null)
             {

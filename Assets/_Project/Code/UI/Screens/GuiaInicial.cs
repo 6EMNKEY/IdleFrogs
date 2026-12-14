@@ -650,10 +650,7 @@ namespace IdleFrogs.UI
             Canvas c = go.AddComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
             c.sortingOrder = 300;
-            var s = go.AddComponent<CanvasScaler>();
-            s.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            s.referenceResolution = new Vector2(1920, 1080);
-            s.matchWidthOrHeight = 0.5f;
+            MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             _canvasDeLaFletxa = (RectTransform)go.transform;
 
             var f = new GameObject("Fletxa", typeof(RectTransform));
