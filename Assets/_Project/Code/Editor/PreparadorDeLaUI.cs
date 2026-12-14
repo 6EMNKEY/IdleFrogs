@@ -53,7 +53,7 @@ namespace IdleFrogs.EditorTools
         // Escenes i UIGlobal
         // ---------------------------------------------------------------
 
-        private static void PerTot(System.Func<GameObject[], string, bool> fer, bool desar)
+        internal static void PerTot(System.Func<GameObject[], string, bool> fer, bool desar)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             string oberta = SceneManager.GetActiveScene().path;
@@ -76,7 +76,7 @@ namespace IdleFrogs.EditorTools
             if (!string.IsNullOrEmpty(oberta)) EditorSceneManager.OpenScene(oberta, OpenSceneMode.Single);
         }
 
-        private static void Mostrar(string titol, List<string> informe, string siBuit)
+        internal static void Mostrar(string titol, List<string> informe, string siBuit)
         {
             string text = informe.Count > 0 ? string.Join("\n", informe) : siBuit;
             Debug.Log($"{titol}:\n{text}");
