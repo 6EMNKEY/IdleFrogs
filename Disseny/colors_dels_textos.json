@@ -1,0 +1,2492 @@
+[
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 101376971,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 118434238,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 127624502,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 128190130,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 131765492,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 204674236,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 263671284,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 294783792,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 378637072,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 449529105,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 537182203,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 596881524,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 633269148,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 635178949,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 676035812,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 838945548,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 927184552,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 947257171,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1023679368,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1064201282,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1081622481,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1104528521,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1131209849,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1133654985,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1185693466,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1310353037,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1312631071,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1314802394,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1408362075,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1461692990,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1477818696,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1554615318,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1561876446,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1588142009,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1650397430,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1716185056,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1721507850,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1731864467,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1780580990,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1785893812,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1809431871,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1829117586,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1848065228,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1894981316,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1906038248,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1908861250,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1948871923,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1963356735,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1965197958,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 1987522617,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 2036038104,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 2088155929,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Arena.unity",
+"fileID": 2139438936,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 36086097,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 42413486,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 43964121,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 107379832,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 126733694,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 145521174,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 149108223,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 151413091,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 219572880,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 242015571,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 260658520,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 286680106,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 328284961,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 356260511,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 359146277,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 415967406,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 432342611,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 452144136,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 504447199,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 506926145,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 514680860,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 536788560,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 588081422,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 626355072,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 628890716,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 631864466,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 646023456,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 672257541,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 690694765,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 709461321,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 725759712,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 740738239,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 740910673,
+"color": [
+0.0,
+0.0,
+0.0,
+0.35
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 760120635,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 762143227,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 804485963,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 809298003,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 867941283,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 870897745,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 897441039,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 905954517,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 921101601,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 924098278,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 952819491,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 961199342,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 965906853,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 968682576,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 997642787,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1062114041,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1076035006,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1112890501,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1130590219,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1155538460,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1157865992,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1170019531,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1181512917,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1213451236,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1245203862,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1250921246,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1307263062,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1308553224,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1326911172,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1330412097,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1374133265,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1416821815,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1499726555,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1517512558,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1532029806,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1560826473,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1603261561,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1603742620,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1636738604,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1637511651,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1673447467,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1688248584,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1726692856,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1729446795,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1746368305,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1786571187,
+"color": [
+0.77254903,
+0.68235296,
+0.627451,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1794929209,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1814039628,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1824800105,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1840150432,
+"color": [
+0.77254903,
+0.68235296,
+0.627451,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1861657202,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1879352347,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1922887922,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1954388596,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1955418060,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1955966926,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1969642199,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 1976299996,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 2042951503,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 2047140984,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 2111580860,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 2128160228,
+"color": [
+0.77254903,
+0.68235296,
+0.627451,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/MainScene.unity",
+"fileID": 2146764519,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 19785494,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 57419491,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 280707743,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 577244795,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 1019772418,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Mapa.unity",
+"fileID": 1269515244,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 27038664,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 58359414,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 103098068,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 105000061,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 222402256,
+"color": [
+0.5377358,
+0.2967693,
+0.2967693,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 286521720,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 446471113,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 542062788,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 1095405260,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 1665310574,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 1814916756,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 1995139343,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 2025717496,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Prestigi.unity",
+"fileID": 2092389000,
+"color": [
+0.754717,
+0.74553496,
+0.7226771,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 42523903,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 174506130,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 331285619,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 405606047,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 478468960,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 582978551,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 647455524,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 828535394,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1045870149,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1069281782,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1184093769,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1726212819,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1806776541,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1898617144,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 1932136060,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/Scenes/Recerca.unity",
+"fileID": 2070939890,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1316096117515052153,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7035278687850053098,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7730624318742694744,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7027080278653211467,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 4282125592948729418,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 9067201016837886852,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6588407243951438630,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6757267700588099796,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 4507977163515551494,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1181846671864748319,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8501534171637815444,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2252027246755159767,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3456858640676825872,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 4607984566480161155,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8419032052731515902,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7273795759266355520,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 289611302921143650,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6601861635050654168,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6958333237510535330,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1157040434620631078,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6694404818704003024,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2408832834263157646,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2629718376944543332,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5054250040296781018,
+"color": [
+0.85,
+0.2,
+0.2,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3545606811170177596,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5246486983716671412,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7276169065282034570,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 665343242798774538,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3330962334288493595,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5183589529669395696,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8016263141910452958,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2475090043615011556,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1521930817384386810,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 249794553247217199,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 34165881722080396,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1214991589574472524,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5914199327874991539,
+"color": [
+0.0,
+0.0,
+0.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5160936286281227963,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3448311918192270966,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2091701537320877181,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2181284722864100501,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2346948343773384819,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3889111731012706995,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 6231653356985911196,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7486350767332578929,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7431977481266640645,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 5922277799364044574,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 263872547068643379,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 57346932641482114,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 4675462946317376439,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7390604749549258057,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 427001470886479304,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7744758620402671735,
+"color": [
+0.98039216,
+0.9411765,
+0.87058824,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7837717004298340807,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 3083832013781656165,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8227621024748593533,
+"color": [
+0.33,
+0.05,
+0.05,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8868773373772464328,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 8923537021853208503,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 4185411039759510347,
+"color": [
+0,
+0,
+0,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 1625475974784624533,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2774856030651194641,
+"color": [
+1.0,
+1.0,
+1.0,
+1.0
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 7738028932870369230,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 9038560990231606520,
+"color": [
+1,
+1,
+1,
+1
+]
+},
+{
+"fitxer": "Assets/_Project/Resources/UIGlobal.prefab",
+"fileID": 2437721411979020691,
+"color": [
+1,
+1,
+1,
+1
+]
+}
+]

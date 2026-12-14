@@ -12,8 +12,10 @@ namespace IdleFrogs.UI
     public class EstilDeText : MonoBehaviour
     {
         [SerializeField] private RolDeText rol = RolDeText.Cos;
-        [Tooltip("Desmarca-ho si el color el posa el codi (p. ex. vermell quan no arriba)")]
-        [SerializeField] private bool posarColor = true;
+        // Desmarcat per defecte: en afegir el component (que s'aplica a l'acte) no
+        // ha de canviar el color que ja té el text.
+        [Tooltip("Marca-ho perquè el color també sigui el de l'estil (si no, es queda el que té el text)")]
+        [SerializeField] private bool posarColor;
         [Tooltip("Desmarca-ho per a una mida pròpia (fora de l'escala)")]
         [SerializeField] private bool posarMida = true;
 

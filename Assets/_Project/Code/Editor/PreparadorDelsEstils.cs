@@ -51,6 +51,59 @@ namespace IdleFrogs.EditorTools
             PreparadorDeLaUI.Mostrar("Estils assignats", informe, "Tots els textos ja tenien estil.");
         }
 
+        // ---------------------------------------------------------------
+        // Una vegada: tornar els colors que '5b' va canviar (Disseny/colors_dels_textos.json:
+        // el color de git, o el del generador que va crear el text). Fitxer: fileID → color.
+        // ---------------------------------------------------------------
+
+        [System.Serializable] private class ColorDeText { public string fitxer; public long fileID; public float[] color; }
+        [System.Serializable] private class Colors { public ColorDeText[] llista; }
+
+        [MenuItem("IdleFrogs/UI/Recuperar els colors dels textos (una vegada)")]
+        public static void RecuperarColors()
+        {
+            string ruta = System.IO.Path.Combine(System.IO.Directory.GetParent(Application.dataPath).FullName, "Disseny/colors_dels_textos.json");
+            if (!System.IO.File.Exists(ruta)) { EditorUtility.DisplayDialog("Colors", "No trobo " + ruta, "D'acord"); return; }
+            Colors colors = JsonUtility.FromJson<Colors>("{\"llista\":" + System.IO.File.ReadAllText(ruta) + "}");
+            if (!UnityEditor.SceneManagement.EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            string oberta = UnityEngine.SceneManagement.SceneManager.GetActiveScene().path;
+            var informe = new List<string>();
+
+            foreach (IGrouping<string, ColorDeText> perFitxer in colors.llista.GroupBy(c => c.fitxer))
+            {
+                var perId = perFitxer.ToDictionary(c => unchecked((ulong)c.fileID), c => c.color);
+                int fets = 0;
+                if (perFitxer.Key.EndsWith(".prefab"))
+                {
+                    foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(perFitxer.Key))
+                        if (o is TMP_Text t && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(t, out string _, out long id) &&
+                            perId.TryGetValue(unchecked((ulong)id), out float[] c))
+                        {
+                            t.color = new Color(c[0], c[1], c[2], c[3]);
+                            EditorUtility.SetDirty(t);
+                            fets++;
+                        }
+                    AssetDatabase.SaveAssets();
+                }
+                else
+                {
+                    var escena = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(perFitxer.Key, UnityEditor.SceneManagement.OpenSceneMode.Single);
+                    foreach (GameObject arrel in escena.GetRootGameObjects())
+                        foreach (TMP_Text t in arrel.GetComponentsInChildren<TMP_Text>(true))
+                            if (perId.TryGetValue(GlobalObjectId.GetGlobalObjectIdSlow(t).targetObjectId, out float[] c))
+                            {
+                                t.color = new Color(c[0], c[1], c[2], c[3]);
+                                EditorUtility.SetDirty(t);
+                                fets++;
+                            }
+                    if (fets > 0) UnityEditor.SceneManagement.EditorSceneManager.SaveScene(escena);
+                }
+                informe.Add($"{perFitxer.Key}: {fets} de {perFitxer.Count()} textos");
+            }
+            if (!string.IsNullOrEmpty(oberta)) UnityEditor.SceneManagement.EditorSceneManager.OpenScene(oberta);
+            PreparadorDeLaUI.Mostrar("Colors recuperats", informe, "Res a fer.");
+        }
+
         // Torna si n'ha assignat algun.
         private static bool Recorrer(GameObject[] arrels, string escena, List<string> informe, bool assignar)
         {
