@@ -181,6 +181,29 @@ namespace IdleFrogs.EditorTools
             return contingut;
         }
 
+        // Un fill amb aquest nom a qualsevol fondària (també apagat): els canvas poden
+        // ser dins de carpetes (IdleFrogs → UI → Ordenar la jerarquia).
+        public static Transform TrobarFill(Transform pare, string nom)
+        {
+            if (pare == null) return null;
+            foreach (Transform t in pare.GetComponentsInChildren<Transform>(true))
+                if (t != pare && t.name == nom) return t;
+            return null;
+        }
+
+        // La carpeta d'un canvas nou, si les carpetes ja hi són: a UIGlobal, filla de
+        // l'arrel; a l'escena (pare null), dins de l'objecte "UI". Si no, el pare tal qual.
+        public static Transform PareDelCanvas(string nom, Transform pare)
+        {
+            if (!OrdresDeCanvas.Lloc(nom, out _, out string carpeta)) return pare;
+            Transform contenidor = pare;
+            if (contenidor == null)
+                foreach (GameObject g in UnityEngine.SceneManagement.SceneManager.GetActiveScene().GetRootGameObjects())
+                    if (g.name == "UI" && g.GetComponent<Canvas>() == null) { contenidor = g.transform; break; }
+            Transform c = contenidor != null ? contenidor.Find(carpeta) : null;
+            return c != null ? c : pare;
+        }
+
         public static void Assignar(Object desti, string camp, Object valor)
         {
             var so = new SerializedObject(desti);

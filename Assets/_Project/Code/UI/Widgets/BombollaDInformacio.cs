@@ -34,7 +34,7 @@ namespace IdleFrogs.UI
             DontDestroyOnLoad(go);
             Canvas c = go.AddComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 500;
+            c.sortingOrder = OrdresDeCanvas.BombollaDInformacio;
             MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             var b = go.AddComponent<BombollaDInformacio>();
             b._canvas = (RectTransform)go.transform;

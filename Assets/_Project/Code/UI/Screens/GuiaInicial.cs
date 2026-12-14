@@ -649,7 +649,7 @@ namespace IdleFrogs.UI
             var go = new GameObject("CanvasFletxaDeLaGuia", typeof(RectTransform));
             Canvas c = go.AddComponent<Canvas>();
             c.renderMode = RenderMode.ScreenSpaceOverlay;
-            c.sortingOrder = 300;
+            c.sortingOrder = OrdresDeCanvas.FletxaDeLaGuia;
             MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             _canvasDeLaFletxa = (RectTransform)go.transform;
 

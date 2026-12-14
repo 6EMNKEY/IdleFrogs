@@ -49,7 +49,7 @@ namespace IdleFrogs.UI
             DontDestroyOnLoad(go);
             var canvas = go.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 130;
+            canvas.sortingOrder = OrdresDeCanvas.AvisBreu;
             MidesDeLaUI.Configurar(go.AddComponent<CanvasScaler>());
             var grup = go.AddComponent<CanvasGroup>();
             grup.blocksRaycasts = false;

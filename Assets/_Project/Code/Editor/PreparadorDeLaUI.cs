@@ -49,6 +49,86 @@ namespace IdleFrogs.EditorTools
             Mostrar("Revisar l'ancoratge", informe, "Tot bé: res ancorat al centre lluny, cap panell massa gran ni amb Preserve Aspect.");
         }
 
+        [MenuItem("IdleFrogs/UI/6. Ordenar la jerarquia (carpetes i ordre de dibuix)")]
+        public static void Ordenar()
+        {
+            if (!EditorUtility.DisplayDialog("Ordenar la jerarquia",
+                    "Cada canvas anirà a la seva carpeta (UI/HUD, Panells, Guies, Popups, Avisos, Efectes; a UIGlobal, " +
+                    "carpetes a l'arrel) amb el seu ordre de dibuix (OrdresDeCanvas). Es desaran les escenes i " +
+                    "UIGlobal. Has fet un commit abans?", "Endavant", "Cancel·lar"))
+                return;
+            var informe = new List<string>();
+            PerTot((arrels, nom) => OrdenarArrels(arrels, nom, informe), desar: true);
+            Mostrar("Ordenar la jerarquia", informe, "Ja estava tot ordenat.");
+        }
+
+        private static bool OrdenarArrels(GameObject[] arrels, string escena, List<string> informe)
+        {
+            bool esUIGlobal = escena == "UIGlobal";
+            bool canvi = false;
+            Transform contenidor = null;
+            var paresVells = new HashSet<Transform>();
+            foreach (Canvas canvas in CanvasDePantalla(arrels).ToList())
+            {
+                if (!OrdresDeCanvas.Lloc(canvas.name, out int ordre, out string carpeta))
+                {
+                    informe.Add($"{escena}/{canvas.name}: no és a la llista d'OrdresDeCanvas (es deixa)");
+                    continue;
+                }
+                if (canvas.sortingOrder != ordre)
+                {
+                    informe.Add($"{escena}/{canvas.name}: ordre {canvas.sortingOrder} → {ordre}");
+                    canvas.sortingOrder = ordre;
+                    EditorUtility.SetDirty(canvas);
+                    canvi = true;
+                }
+                if (contenidor == null) contenidor = esUIGlobal ? arrels[0].transform : ContenidorUI(ref canvi);
+                Transform desti = Carpeta(contenidor, carpeta);
+                if (canvas.transform.parent == desti) continue;
+                if (canvas.transform.parent != null) paresVells.Add(canvas.transform.parent);
+                canvas.transform.SetParent(desti, true);
+                informe.Add($"{escena}/{canvas.name}: → {(esUIGlobal ? "" : "UI/")}{carpeta}");
+                canvi = true;
+            }
+            if (contenidor == null) return canvi;
+
+            // Les carpetes, en l'ordre de dibuix; fora les buides.
+            int i = 0;
+            foreach (string nom in OrdresDeCanvas.Carpetes)
+            {
+                Transform c = contenidor.Find(nom);
+                if (c == null) continue;
+                if (c.childCount == 0) { Object.DestroyImmediate(c.gameObject); continue; }
+                c.SetSiblingIndex(i++);
+            }
+            // Les carpetes d'abans que han quedat buides (p. ex. UICANVAS).
+            foreach (Transform vell in paresVells)
+                if (vell != null && vell != contenidor && vell.childCount == 0 && vell.GetComponents<Component>().Length == 1)
+                {
+                    informe.Add($"{escena}/{vell.name}: carpeta buida, esborrada");
+                    Object.DestroyImmediate(vell.gameObject);
+                }
+            return canvi;
+        }
+
+        // L'objecte "UI" de l'arrel de l'escena (es crea si no hi és).
+        private static Transform ContenidorUI(ref bool canvi)
+        {
+            foreach (GameObject g in SceneManager.GetActiveScene().GetRootGameObjects())
+                if (g.name == "UI" && g.GetComponent<Canvas>() == null) return g.transform;
+            canvi = true;
+            return new GameObject("UI").transform;
+        }
+
+        private static Transform Carpeta(Transform contenidor, string nom)
+        {
+            Transform c = contenidor.Find(nom);
+            if (c != null) return c;
+            c = new GameObject(nom).transform;
+            c.SetParent(contenidor, false);
+            return c;
+        }
+
         // ---------------------------------------------------------------
         // Escenes i UIGlobal
         // ---------------------------------------------------------------

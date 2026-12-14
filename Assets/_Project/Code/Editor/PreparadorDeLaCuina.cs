@@ -585,10 +585,15 @@ namespace IdleFrogs.EditorTools
 
         // Congelat: el que ja hi és no es toca mai (s'hi pot posar l'art a mà).
         // Només es crea el que falta; per refer-ne una peça, esborra-la i torna-hi.
+        // A qualsevol fondària: els canvas poden ser dins de carpetes (UI/Panells...).
         private static GameObject ALEscena(string nom)
         {
             foreach (GameObject g in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
                 if (g.name == nom) return g;
+                Transform t = EinesDEscenes.TrobarFill(g.transform, nom);
+                if (t != null) return t.gameObject;
+            }
             return null;
         }
 
@@ -762,6 +767,9 @@ namespace IdleFrogs.EditorTools
 
         private static Transform NouCanvas(string nom, int ordre, Transform pare)
         {
+            // L'ordre i la carpeta de la llista comuna, si el canvas hi és.
+            if (OrdresDeCanvas.Lloc(nom, out int ordreComu, out _)) ordre = ordreComu;
+            pare = EinesDEscenes.PareDelCanvas(nom, pare);
             var go = new GameObject(nom, typeof(RectTransform));
             if (pare != null) go.transform.SetParent(pare, false);
             Canvas c = go.AddComponent<Canvas>();
@@ -1452,7 +1460,7 @@ namespace IdleFrogs.EditorTools
             try
             {
                 // Si ja hi és (i potser l'has retocat), no es toca.
-                if (arrel.transform.Find("CanvasInventari") != null) { informe.Add("UIGlobal: CanvasInventari es conserva"); return; }
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasInventari") != null) { informe.Add("UIGlobal: CanvasInventari es conserva"); return; }
                 Transform canvas = NouCanvas("CanvasInventari", 43, arrel.transform);
                 var (ombra, c) = Finestra("PanellDInventari", canvas, 0.17f, 0.05f, 0.83f, 0.95f);
                 TMP_Text titol = Text("TextTitol", c, 0.04f, 0.905f, 0.86f, 0.985f, "Inventory", LletraTitol, Color.black, TextAlignmentOptions.Left);
@@ -1510,7 +1518,7 @@ namespace IdleFrogs.EditorTools
             try
             {
                 bool canvi = false;
-                if (arrel.transform.Find("CanvasCompte") == null)
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasCompte") == null)
                 {
                     Transform canvas = NouCanvas("CanvasCompte", 47, arrel.transform);
                     var (ombra, c) = Finestra("PanellDelCompte", canvas, 0.27f, 0.12f, 0.73f, 0.88f);
@@ -1592,7 +1600,7 @@ namespace IdleFrogs.EditorTools
             try
             {
                 bool canvi = false;
-                if (arrel.transform.Find("CanvasPrivacitat") == null)
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasPrivacitat") == null)
                 {
                     Transform canvas = NouCanvas("CanvasPrivacitat", 120, arrel.transform);
                     // Fons opac: tapa el joc fins que s'accepta (sense tocar fora per tancar).
@@ -1610,7 +1618,7 @@ namespace IdleFrogs.EditorTools
                     canvi = true;
                     informe.Add("UIGlobal: avís de privacitat (la primera vegada)");
                 }
-                if (arrel.transform.Find("CanvasComentaris") == null)
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasComentaris") == null)
                 {
                     Transform canvas = NouCanvas("CanvasComentaris", 48, arrel.transform);
                     var (ombra, c) = Finestra("PanellDeComentaris", canvas, 0.22f, 0.1f, 0.78f, 0.9f);
@@ -1699,7 +1707,7 @@ namespace IdleFrogs.EditorTools
             try
             {
                 // Si ja hi és (i potser l'has retocat), no es toca.
-                if (arrel.transform.Find("CanvasCadena") != null) { informe.Add("UIGlobal: CanvasCadena es conserva"); return; }
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasCadena") != null) { informe.Add("UIGlobal: CanvasCadena es conserva"); return; }
                 Transform canvas = NouCanvas("CanvasCadena", 46, arrel.transform);
                 var (ombra, c) = Finestra("PanellDeLaCadena", canvas, 0.28f, 0.22f, 0.72f, 0.78f);
                 Localitzat(Text("TextTitol", c, 0.05f, 0.82f, 0.85f, 0.97f, "Production", LletraTitol, Color.black, TextAlignmentOptions.Left), "cadena.titol");
@@ -1769,7 +1777,7 @@ namespace IdleFrogs.EditorTools
             try
             {
                 // Si ja hi és (i potser l'has retocat), no es toca.
-                if (arrel.transform.Find("CanvasCalendari") != null) { informe.Add("UIGlobal: CanvasCalendari es conserva"); return; }
+                if (EinesDEscenes.TrobarFill(arrel.transform, "CanvasCalendari") != null) { informe.Add("UIGlobal: CanvasCalendari es conserva"); return; }
                 // Per sobre de la botiga (40) i per sota de la informació (45).
                 Transform canvas = NouCanvas("CanvasCalendari", 44, arrel.transform);
                 var (ombra, c) = Finestra("PanellDelCalendari", canvas, 0.12f, 0.03f, 0.88f, 0.97f);
