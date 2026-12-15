@@ -8,25 +8,86 @@ using IdleFrogs.UI;
 
 namespace IdleFrogs.EditorTools
 {
-    // Els estils de text de la UI (Resources/EstilUI i EstilDeText): crear
-    // l'asset, proposar a cada text el seu paper (títol, subtítol, cos...) i
-    // posar-l'hi. En assignar-los només canvien la lletra i la mida (l'escala
-    // comuna); el color es queda el que tenen (es pot activar a cada text).
+    // Els estils de text de la UI: cada estil és un fitxer (TipusDeText, a
+    // "Assets/_Project/Estils de text") que es posa al component EstilDeText de
+    // cada text. Aquí: la paleta (Resources/EstilUI), passar els 6 papers
+    // d'abans a fitxers, i proposar/assignar un estil a cada text sense (en
+    // assignar-los canvien la lletra i la mida; el color es queda el que tenen).
     public static class PreparadorDelsEstils
     {
         private const string RutaDeLEstil = "Assets/_Project/Resources/EstilUI.asset";
         private const string RutaDeLaLletra = "Assets/_Project/Art/Fonts/Fredoka/Fredoka-SemiBold SDF.asset";
         private const string RutaDelContorn = "Assets/_Project/Art/Fonts/Fredoka/Fredoka-SemiBold Atlas Contour.mat";
+        private const string CarpetaDEstils = "Assets/_Project/Estils de text";
 
-        [MenuItem("IdleFrogs/UI/4. Crear l'estil de la UI (Resources/EstilUI)")]
+        private static string NomDelRol(RolDeText r)
+        {
+            switch (r)
+            {
+                case RolDeText.Titol: return "Títol";
+                case RolDeText.Subtitol: return "Subtítol";
+                case RolDeText.Boto: return "Botó";
+                default: return r.ToString();
+            }
+        }
+
+        // El fitxer d'estil d'un dels 6 papers d'abans (es crea amb els seus valors si no hi és).
+        private static TipusDeText TipusDelRol(RolDeText r)
+        {
+            string ruta = $"{CarpetaDEstils}/{NomDelRol(r)}.asset";
+            var t = AssetDatabase.LoadAssetAtPath<TipusDeText>(ruta);
+            if (t != null) return t;
+            if (!AssetDatabase.IsValidFolder(CarpetaDEstils)) AssetDatabase.CreateFolder("Assets/_Project", "Estils de text");
+            EstilDeTextUI vell = Estil().De(r);
+            t = ScriptableObject.CreateInstance<TipusDeText>();
+            t.lletra = vell.lletra;
+            t.material = vell.material;
+            t.estil = vell.estil;
+            t.mida = vell.mida;
+            t.autoajust = vell.autoajust;
+            t.midaMinima = vell.midaMinima;
+            t.color = vell.color;
+            AssetDatabase.CreateAsset(t, ruta);
+            return t;
+        }
+
+        [MenuItem("IdleFrogs/UI/7. Passar els estils a fitxers (un per paper)")]
+        public static void PassarAFitxers()
+        {
+            if (!EditorUtility.DisplayDialog("Estils en fitxers",
+                    $"Es crearan els fitxers Títol, Subtítol, Cos, Petit, Botó i Xifra a \"{CarpetaDEstils}\" (amb els valors " +
+                    "de Resources/EstilUI) i cada text que ja tenia paper apuntarà al seu fitxer, amb el color que té ara. " +
+                    "Es desaran les escenes i UIGlobal. Has fet un commit abans?", "Endavant", "Cancel·lar"))
+                return;
+            foreach (RolDeText r in System.Enum.GetValues(typeof(RolDeText))) TipusDelRol(r);
+            AssetDatabase.SaveAssets();
+            var informe = new List<string>();
+            PreparadorDeLaUI.PerTot((arrels, nom) =>
+            {
+                int n = 0;
+                foreach (EstilDeText e in arrels.SelectMany(a => a.GetComponentsInChildren<EstilDeText>(true)))
+                {
+                    if (e.Estil != null) continue;
+                    var so = new SerializedObject(e);
+                    so.FindProperty("estil").objectReferenceValue = TipusDelRol(e.Rol);
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    n++;
+                }
+                if (n > 0) informe.Add($"{nom}: {n} textos");
+                return n > 0;
+            }, desar: true);
+            Selection.activeObject = AssetDatabase.LoadAssetAtPath<Object>(CarpetaDEstils);
+            PreparadorDeLaUI.Mostrar("Estils en fitxers", informe, "Tots els textos ja tenien fitxer d'estil.");
+        }
+
+        [MenuItem("IdleFrogs/UI/4. Crear la paleta de la UI (Resources/EstilUI)")]
         public static void CrearLEstil()
         {
             EstilDeLaUI e = Estil();
             Selection.activeObject = e;
             EditorUtility.DisplayDialog("Estil de la UI",
-                $"{RutaDeLEstil}: els estils de text (Títol {e.titol.mida}, Subtítol {e.subtitol.mida}, Cos {e.cos.mida}, " +
-                $"Petit {e.petit.mida}, Botó {e.boto.mida}, Xifra {e.xifra.mida}), la paleta i les mides de panell. " +
-                "Són els mateixos que a Figma (Disseny/GUIA_UI.md).", "D'acord");
+                $"{RutaDeLEstil}: la paleta i les mides de panell (Disseny/GUIA_UI.md). Els estils de text són fitxers a " +
+                $"\"{CarpetaDEstils}\" (IdleFrogs → UI → 7, i Create → IdleFrogs → Estil de text per fer-ne de nous).", "D'acord");
         }
 
         [MenuItem("IdleFrogs/UI/5a. Proposar estils als textos (només mira)")]
@@ -115,11 +176,12 @@ namespace IdleFrogs.EditorTools
                 // Els de dins dels camps de text i dels desplegables els porta el seu control.
                 if (t.GetComponentInParent<TMP_InputField>(true) != null || t.GetComponentInParent<TMP_Dropdown>(true) != null) continue;
                 (RolDeText rol, string motiu) = Paper(t, estil);
-                float nova = estil.De(rol).mida;
-                informe.Add($"{escena}/{Cami(t.transform)}: {t.fontSize:0} → {rol} ({nova:0}){motiu}");
+                TipusDeText tipus = TipusDelRol(rol);
+                informe.Add($"{escena}/{Cami(t.transform)}: {t.fontSize:0} → {tipus.name} ({tipus.mida:0}){motiu}");
                 if (!assignar) continue;
+                // Sense fitxer, el component no fa res en afegir-lo; després, l'estil sense el color.
                 var e = t.gameObject.AddComponent<EstilDeText>();
-                e.Configurar(rol, false);
+                e.Configurar(tipus, false);
                 e.Aplicar();
                 EditorUtility.SetDirty(t);
                 canvi = true;
@@ -137,7 +199,7 @@ namespace IdleFrogs.EditorTools
             if (b != null && t.transform.parent == b.transform) return (RolDeText.Boto, " (text d'un botó)");
             if (t.fontSize >= 85f) return (RolDeText.Xifra, "");
             var candidats = new[] { RolDeText.Titol, RolDeText.Subtitol, RolDeText.Cos, RolDeText.Petit };
-            RolDeText millor = candidats.OrderBy(r => Mathf.Abs(e.De(r).mida - t.fontSize)).First();
+            RolDeText millor = candidats.OrderBy(r => Mathf.Abs(TipusDelRol(r).mida - t.fontSize)).First();
             return (millor, "");
         }
 

@@ -36,8 +36,17 @@ la X a la cantonada de dalt a la dreta, el contingut, i els botons a baix.
 
 ## Text
 
-Lletra: **Fredoka SemiBold**. Els estils són els mateixos que a `Resources/EstilUI`
-(Unity → IdleFrogs → UI → 4): si en canvies un allà, canvien tots els textos que el fan servir.
+Lletra: **Fredoka SemiBold**. Cada estil de text és **un fitxer** a `Assets/_Project/Estils de text`,
+i cada text del joc en fa servir un (component `EstilDeText` → **Estil**).
+
+- **Fer-ne un de nou:** a la finestra Project, botó dret → **Create → IdleFrogs → Estil de text**.
+  Posa-hi el nom (el mateix que a Figma), la lletra, el material (normal o amb contorn), la mida,
+  l'autoajust, el color i, si vols, l'alineació i els espais.
+- **Fer-lo servir:** al text, **Add Component → EstilDeText** i arrossega el fitxer a **Estil**.
+  Si el color l'ha de posar el codi (p. ex. un número que es torna vermell), desmarca **Posar Color**.
+- **Canviar-lo:** edita el fitxer; tots els textos que el fan servir canvien a l'acte.
+
+Els de partida (IdleFrogs → UI → 7 els crea a partir dels papers d'abans):
 
 | Estil | Mida | Color | Contorn | On |
 |---|---|---|---|---|
@@ -48,7 +57,7 @@ Lletra: **Fredoka SemiBold**. Els estils són els mateixos que a `Resources/Esti
 | **Botó** | 46 | Text clar | Sí | El text dels botons |
 | **Xifra** | 100 | Text clar | Sí | Números grans (el total de l'offline) |
 
-A Figma, crea'ls com a *Text styles* amb aquests noms.
+A Figma, crea cada fitxer com a *Text style* amb el mateix nom.
 
 ## Paleta
 

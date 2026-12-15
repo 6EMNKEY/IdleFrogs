@@ -22,13 +22,14 @@ namespace IdleFrogs.UI
         [Min(1f)] public float midaMinima = 18f;
     }
 
-    // Els "tokens" de la UI en un sol lloc (Resources/EstilUI): estils de text,
-    // paleta i mides de panell. Cada text amb un EstilDeText agafa el del seu
-    // paper, i en canviar-lo aquí canvien tots.
+    // Els "tokens" de la UI en un sol lloc (Resources/EstilUI): la paleta i les
+    // mides de panell. Els estils de text són fitxers a part (TipusDeText).
     [CreateAssetMenu(menuName = "IdleFrogs/Estil de la UI", fileName = "EstilUI")]
     public class EstilDeLaUI : ScriptableObject
     {
-        [Header("Estils de text")]
+        // Els estils de text d'abans (6 papers fixos). Ara cada estil és un fitxer
+        // (TipusDeText): IdleFrogs → UI → 7 els hi passa. Aquests ja no s'apliquen.
+        [Header("Estils de text (antics: ara són fitxers d'estil)")]
         public EstilDeTextUI titol = new EstilDeTextUI { mida = 68f };
         public EstilDeTextUI subtitol = new EstilDeTextUI { mida = 46f };
         public EstilDeTextUI cos = new EstilDeTextUI { mida = 36f };
