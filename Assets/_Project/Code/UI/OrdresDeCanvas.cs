@@ -11,7 +11,7 @@ namespace IdleFrogs.UI
         public const int Cuina = 10, Ventall = 11, PopUps = 20;
         public const int GuiaCuina = 35;
         public const int Botiga = 40, Ajustos = 42, Inventari = 43, Calendari = 44, Cadena = 46, Compte = 47, Comentaris = 48;
-        public const int Confirmacio = 60;
+        public const int Confirmacio = 60, ConfirmacioEscrita = 65;
         public const int Carrega = 58;
         public const int Privacitat = 110, AltreDispositiu = 115;
         public const int Efectes = 120, AvisBreu = 130;
