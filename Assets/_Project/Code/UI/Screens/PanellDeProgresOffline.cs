@@ -36,6 +36,12 @@ namespace IdleFrogs.UI
         [Tooltip("Quant ballen les lletres mentre compta, en unitats del Canvas")]
         [Min(0f)] [SerializeField] private float ballDeLesLletres = 10f;
 
+        [Header("Sons (GestorDAudio: OfflineEntrar i OfflineComptador; sense clips, Recompensa i Moneda)")]
+        [Tooltip("Segons entre dos tics mentre el número puja")]
+        [Range(0.03f, 0.5f)] [SerializeField] private float segonsEntreTics = 0.08f;
+        [Tooltip("El to del primer tic i del darrer (cada cop més agut)")]
+        [SerializeField] private Vector2 toDelsTics = new Vector2(0.9f, 1.5f);
+
         [Header("Esclat de monedes en cobrar")]
         [Tooltip("D'on surten les monedes. Buit: del text del total")]
         [SerializeField] private RectTransform origenDeLEsclat;
@@ -112,6 +118,7 @@ namespace IdleFrogs.UI
 
             if (arrel != null) arrel.SetActive(true);
             RefrescarBotons();
+            GestorDAudio.Sonar(So.OfflineEntrar, So.Recompensa);
             if (textTotal != null && isActiveAndEnabled)
             {
                 AturarLAnimacio();
@@ -125,9 +132,15 @@ namespace IdleFrogs.UI
         // petit salt en arribar: uns 2,25 segons en total.
         private IEnumerator ComptarElTotal(double total)
         {
+            float properTic = 0f;
             for (float t = 0f; t < segonsDelComptador; t += Time.unscaledDeltaTime)
             {
                 float f = t / segonsDelComptador;
+                if (t >= properTic)
+                {
+                    properTic = t + segonsEntreTics;
+                    GestorDAudio.Sonar(So.OfflineComptador, So.Moneda, Mathf.Lerp(toDelsTics.x, toDelsTics.y, f));
+                }
                 textTotal.text = TextDelTotal(total * (1f - Mathf.Pow(1f - f, 3f)));
                 BallarLesLletres(Time.unscaledTime, ballDeLesLletres * (1f - 0.7f * f));
                 yield return null;

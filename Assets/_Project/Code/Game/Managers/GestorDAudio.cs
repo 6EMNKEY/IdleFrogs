@@ -6,7 +6,9 @@ using UnityEngine.SceneManagement;
 namespace IdleFrogs.Game
 {
     // Els sons de les accions de la interfície: obrir, tancar, comprar...
-    public enum So { Toc, Obrir, Tancar, Acceptar, Cancellar, Error, Comprar, Millorar, Vendre, Desbloquejar, Moneda, Gema, Recompensa, Potenciador }
+    // (Els nous, sempre al final: es desen pel número.)
+    public enum So { Toc, Obrir, Tancar, Acceptar, Cancellar, Error, Comprar, Millorar, Vendre, Desbloquejar, Moneda, Gema, Recompensa, Potenciador,
+                     OfflineEntrar, OfflineComptador }
 
     [Serializable]
     public class EfecteDeSo
@@ -98,10 +100,25 @@ namespace IdleFrogs.Game
 
         public static void Sonar(So so)
         {
-            if (Instancia != null) Instancia.SonarAra(so);
+            if (Instancia != null) Instancia.SonarAra(so, 1f);
         }
 
-        private void SonarAra(So so)
+        // Amb un to (1 = el normal; 1,5 = més agut) i, si aquest so no té clips
+        // posats, un altre en el seu lloc.
+        public static void Sonar(So so, So siNoEnTe, float to = 1f)
+        {
+            if (Instancia == null) return;
+            if (!Instancia.TeClips(so)) so = siNoEnTe;
+            Instancia.SonarAra(so, to);
+        }
+
+        private bool TeClips(So so)
+        {
+            EfecteDeSo e = efectes != null ? Array.Find(efectes, x => x != null && x.so == so) : null;
+            return e != null && e.clips != null && Array.Exists(e.clips, c => c != null);
+        }
+
+        private void SonarAra(So so, float to)
         {
             if (VolumEfectes <= 0f || efectes == null) return;
             EfecteDeSo e = Array.Find(efectes, x => x != null && x.so == so);
@@ -116,7 +133,7 @@ namespace IdleFrogs.Game
 
             AudioSource veu = _veus[_seguentVeu];
             _seguentVeu = (_seguentVeu + 1) % _veus.Length;
-            veu.pitch = 1f + UnityEngine.Random.Range(-e.variacioDeTo, e.variacioDeTo);
+            veu.pitch = to + UnityEngine.Random.Range(-e.variacioDeTo, e.variacioDeTo);
             veu.PlayOneShot(clip, e.volum * VolumEfectes);
         }
 
