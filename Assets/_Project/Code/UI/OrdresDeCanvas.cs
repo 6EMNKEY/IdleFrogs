@@ -12,7 +12,8 @@ namespace IdleFrogs.UI
         public const int GuiaCuina = 35;
         public const int Botiga = 40, Ajustos = 42, Inventari = 43, Calendari = 44, Cadena = 46, Compte = 47, Comentaris = 48;
         public const int Confirmacio = 60;
-        public const int Privacitat = 110;
+        public const int Carrega = 58;
+        public const int Privacitat = 110, AltreDispositiu = 115;
         public const int Efectes = 120, AvisBreu = 130;
         // Per sobre de tot (es creen en joc).
         public const int FletxaDeLaGuia = 300, BombollaDInformacio = 500;
@@ -41,6 +42,7 @@ namespace IdleFrogs.UI
                 case "CanvasCompte": ordre = Compte; return true;
                 case "CanvasComentaris": ordre = Comentaris; return true;
                 case "CanvasPrivacitat": ordre = Privacitat; carpeta = CarpetaAvisos; return true;
+                case "CanvasCarrega": ordre = Carrega; return true;
                 case "CanvasEffects": ordre = Efectes; carpeta = CarpetaEfectes; return true;
             }
             if (nom != null && nom.StartsWith("CanvasConfirmaci")) { ordre = Confirmacio; carpeta = CarpetaPopups; return true; }

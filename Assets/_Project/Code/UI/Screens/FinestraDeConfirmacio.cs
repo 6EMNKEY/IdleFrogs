@@ -76,6 +76,8 @@ namespace IdleFrogs.UI
 
         private Action _siAccepta;
         private Action _siCancella;
+        // La creu i tocar fora: si hi és, fan això (no el mateix que "No").
+        private Action _siTanca;
         private Action _siAnunci;
         private Color _colorNormal = Color.white;
 
@@ -96,8 +98,8 @@ namespace IdleFrogs.UI
             if (botoAcceptar != null) botoAcceptar.onClick.AddListener(Acceptar);
             if (botoCancellar != null) botoCancellar.onClick.AddListener(Cancellar);
             if (botoAnunci != null) botoAnunci.onClick.AddListener(VeureAnunci);
-            if (botoTancar != null) botoTancar.onClick.AddListener(Cancellar);
-            if (botoDelFons != null) botoDelFons.onClick.AddListener(Cancellar);
+            if (botoTancar != null) botoTancar.onClick.AddListener(TancarSenseTriar);
+            if (botoDelFons != null) botoDelFons.onClick.AddListener(TancarSenseTriar);
 
             if (arrel != null) arrel.SetActive(false);
         }
@@ -117,7 +119,8 @@ namespace IdleFrogs.UI
                                      string textCancellar = null, bool perillosa = false,
                                      Action siAnunci = null, string textAnunci = null,
                                      IList<IconaDeConfirmacio> icones = null,
-                                     Func<EstatDeConfirmacio> refresc = null)
+                                     Func<EstatDeConfirmacio> refresc = null,
+                                     Action siTanca = null)
         {
             if (Instancia == null)
             {
@@ -140,6 +143,7 @@ namespace IdleFrogs.UI
             // (la caça s'ha acabat sola) i es tanca com si es cancel·lés.
             Instancia._refresc = refresc;
             Instancia._properRefresc = 0f;
+            Instancia._siTanca = siTanca;
         }
 
         private Func<EstatDeConfirmacio> _refresc;
@@ -202,6 +206,16 @@ namespace IdleFrogs.UI
         {
             GestorDAudio.Sonar(So.Acceptar);
             Action accio = _siAnunci;
+            Tancar();
+            accio?.Invoke();
+        }
+
+        // La creu o tocar fora: sense triar (si la pregunta en té un, el seu "tancar"; si no, com "No").
+        private void TancarSenseTriar()
+        {
+            if (_siTanca == null) { Cancellar(); return; }
+            GestorDAudio.Sonar(So.Cancellar);
+            Action accio = _siTanca;
             Tancar();
             accio?.Invoke();
         }
@@ -349,6 +363,7 @@ namespace IdleFrogs.UI
             _siAccepta = null;
             _siCancella = null;
             _siAnunci = null;
+            _siTanca = null;
             if (arrel != null) arrel.SetActive(false);
         }
     }

@@ -34,8 +34,10 @@ namespace IdleFrogs.UI
             if (Instancia != null && Instancia != this) { Destroy(gameObject); return; }
             Instancia = this;
             if (botoTancar != null) botoTancar.onClick.AddListener(Tancar);
-            Lligar(botoVincularApple, c => c.Vincular(ClientDelServidor.Proveidor.Apple));
-            Lligar(botoVincularGoogle, c => c.Vincular(ClientDelServidor.Proveidor.Google));
+            // Un sol botó per proveïdor: sense compte, entra (i si el compte ja té partida,
+            // es pregunta); amb el compte d'un altre proveïdor, hi vincula aquest.
+            Lligar(botoVincularApple, c => EntrarOVincular(c, ClientDelServidor.Proveidor.Apple));
+            Lligar(botoVincularGoogle, c => EntrarOVincular(c, ClientDelServidor.Proveidor.Google));
             Lligar(botoEntrarApple, c => c.Entrar(ClientDelServidor.Proveidor.Apple));
             Lligar(botoEntrarGoogle, c => c.Entrar(ClientDelServidor.Proveidor.Google));
             Lligar(botoTancarSessio, c => FinestraDeConfirmacio.Preguntar(
@@ -56,6 +58,13 @@ namespace IdleFrogs.UI
             ClientDelServidor.EnMissatge -= Missatge;
             ClientDelServidor.EnPartidaAlNuvol -= OferirLaPartida;
             if (Instancia == this) Instancia = null;
+        }
+
+        private static void EntrarOVincular(ClientDelServidor c, ClientDelServidor.Proveidor p)
+        {
+            bool vinculat = c.EstaVinculatAmb(ClientDelServidor.Proveidor.Apple) || c.EstaVinculatAmb(ClientDelServidor.Proveidor.Google);
+            if (vinculat) c.Vincular(p);
+            else c.Entrar(p);
         }
 
         private static void Lligar(Button b, System.Action<ClientDelServidor> accio)
@@ -98,10 +107,13 @@ namespace IdleFrogs.UI
                 textEstat.text = !hiHa ? Textos.T("compte.sense_servidor")
                     : apple || google ? Textos.F("compte.vinculat_amb", apple && google ? "Apple · Google" : apple ? "Apple" : "Google")
                     : Textos.T("compte.anonim");
-            Boto(botoVincularApple, textVincularApple, hiHa && !apple && !c.Ocupat, apple ? "compte.vinculat_apple" : "compte.vincular_apple");
-            Boto(botoVincularGoogle, textVincularGoogle, hiHa && !google && !c.Ocupat, google ? "compte.vinculat_google" : "compte.vincular_google");
-            // Entrar amb un altre compte, només mentre aquesta partida no està vinculada.
-            if (seccioDEntrar != null) seccioDEntrar.SetActive(hiHa && !apple && !google);
+            bool cap = !apple && !google;
+            Boto(botoVincularApple, textVincularApple, hiHa && !apple && !c.Ocupat,
+                 apple ? "compte.vinculat_apple" : cap ? "compte.entrar_apple" : "compte.vincular_apple");
+            Boto(botoVincularGoogle, textVincularGoogle, hiHa && !google && !c.Ocupat,
+                 google ? "compte.vinculat_google" : cap ? "compte.entrar_google" : "compte.vincular_google");
+            // Ja no cal: els botons de dalt fan d'entrar i de vincular alhora.
+            if (seccioDEntrar != null) seccioDEntrar.SetActive(false);
             if (botoEntrarApple != null) botoEntrarApple.interactable = hiHa && !c.Ocupat;
             if (botoEntrarGoogle != null) botoEntrarGoogle.interactable = hiHa && !c.Ocupat;
             if (botoTancarSessio != null)
@@ -130,23 +142,43 @@ namespace IdleFrogs.UI
             Refrescar();
         }
 
-        // Has entrat amb un compte que té partida: carregar-la substitueix la d'aquí;
-        // si no, es continua amb la d'aquí (sense vincular) i la del compte no es toca.
+        // Has entrat amb un compte que ja té partida al núvol:
+        //  · Acceptar → "Tot el d'aquest mòbil es perdrà" → es carrega la del núvol.
+        //  · No → es queda la d'aquí, que passa a desar-se en aquest compte.
+        //  · La creu → cancel·lar: no canvia res ni es vincula res.
         private void OferirLaPartida(string json)
         {
             FinestraDeConfirmacio.Preguntar(
                 Textos.T("compte.nuvol_titol"),
                 Textos.T("compte.nuvol_text"),
+                () => Assegurar(json),
+                siCancella: () =>
+                {
+                    if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.QuedarseLaDAqui();
+                },
+                textAcceptar: Textos.T("compte.nuvol_si"),
+                textCancellar: Textos.T("compte.nuvol_no"),
+                siTanca: () =>
+                {
+                    if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.CancellarLEntrada();
+                });
+        }
+
+        private void Assegurar(string json)
+        {
+            FinestraDeConfirmacio.Preguntar(
+                Textos.T("compte.segur_titol"),
+                Textos.T("compte.segur_text"),
                 () =>
                 {
                     Tancar();
                     if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.CarregarLaPartidaDelNuvol(json);
                 },
-                siCancella: () =>
-                {
-                    if (ClientDelServidor.Instancia != null) ClientDelServidor.Instancia.QuedarseLaDAqui();
-                },
-                perillosa: true);
+                // S'ho ha repensat: torna a la primera pregunta.
+                siCancella: () => OferirLaPartida(json),
+                textAcceptar: Textos.T("compte.nuvol_si"),
+                perillosa: true,
+                siTanca: () => OferirLaPartida(json));
         }
     }
 }

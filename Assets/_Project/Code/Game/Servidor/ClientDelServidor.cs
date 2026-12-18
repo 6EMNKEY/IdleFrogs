@@ -52,9 +52,16 @@ namespace IdleFrogs.Game
         public static event Action<string> EnPartidaAlNuvol;
 
         public bool TeSessio => _sessio != null && !string.IsNullOrEmpty(_sessio.access_token);
+        // Va entrar en un compte amb partida i encara no ha triat quina es queda.
+        public bool DecisioPendent => PlayerPrefs.GetInt(ClauDeDecisioPendent, 0) == 1;
         public bool EsAnonim => _sessio?.user == null || _sessio.user.is_anonymous;
         public string IdDelJugador => _sessio?.user?.id;
         public bool Ocupat { get; private set; }
+        // Ha acabat d'arrencar (amb sessió, o sense connexió): la pantalla de càrrega l'espera.
+        public bool Preparat { get; private set; }
+        // La partida s'ha obert en un altre dispositiu: aquí ja no es desa al núvol.
+        public bool Expulsat { get; private set; }
+        public static event Action EnExpulsat;
 
         public bool EstaVinculatAmb(Proveidor p)
         {
@@ -82,6 +89,16 @@ namespace IdleFrogs.Game
         private const string ClauDEntrar = "IdleFrogs.Servidor.Entrant";
         // S'ha entrat en un compte amb partida i el jugador encara no ha triat (ha tancat el joc).
         private const string ClauDeDecisioPendent = "IdleFrogs.Servidor.DecisioPendent";
+        // La sessió d'abans d'entrar amb Apple o Google: cancel·lar hi torna.
+        private const string ClauDelRefrescAnterior = "IdleFrogs.Servidor.RefrescAnterior";
+        // Expulsat per un altre dispositiu: en tornar-hi, mana la partida del núvol.
+        public const string ClauDePreferirElNuvol = "IdleFrogs.Servidor.PreferirElNuvol";
+
+        // Un sol dispositiu per compte: cada obertura reclama la partida (taula
+        // sessions_actives) i cada 20 s (i en tornar al joc) mira que encara sigui seva.
+        private const float SegonsEntreBatecs = 20f;
+        private float _properBatec = float.MaxValue;
+        private bool _comprovantDispositiu;
 
         // ---------------------------------------------------------------
         // Arrencada
@@ -140,12 +157,15 @@ namespace IdleFrogs.Game
             if (!string.IsNullOrEmpty(refresc)) yield return Refrescar(refresc);
             if (!TeSessio) yield return EntrarAnonim();
             else if (PlayerPrefs.GetInt(ClauDeDecisioPendent, 0) == 1) yield return TornarAOferirLaPartida();
+            yield return ReclamarElDispositiu();
+            Preparat = true;
             if (!string.IsNullOrEmpty(obert) && obert.StartsWith(_config.esquema + "://")) EnllacDeTornada(obert);
         }
 
         private void Update()
         {
-            if (_pujadaPendent && !_pujadesAturades && Time.unscaledTime >= _properaPujada && !Ocupat) StartCoroutine(PujarPartida());
+            if (_pujadaPendent && !_pujadesAturades && !Expulsat && Time.unscaledTime >= _properaPujada && !Ocupat) StartCoroutine(PujarPartida());
+            if (!Expulsat && Time.unscaledTime >= _properBatec) StartCoroutine(ComprovarElDispositiu());
             if (Time.unscaledTime >= _properEnviament && !_enviant && TeSessio && Analitica.Pendents > 0)
                 StartCoroutine(EnviarEsdeveniments());
         }
@@ -166,7 +186,123 @@ namespace IdleFrogs.Game
                 if (_pausaDes > 0)
                     Analitica.Registrar("sessio_represa", ("segons_fora", Math.Round(Time.realtimeSinceStartup - _pausaDes, 1)));
                 if (_esperantNavegador) StartCoroutine(TornatDelNavegador());
+                // Potser mentrestant s'ha obert en un altre dispositiu.
+                if (!Expulsat && _properBatec < float.MaxValue) StartCoroutine(ComprovarElDispositiu());
             }
+        }
+
+        // ---------------------------------------------------------------
+        // Un sol dispositiu per compte (taula sessions_actives)
+        // ---------------------------------------------------------------
+
+        // Aquesta obertura del joc es queda la partida (la darrera guanya).
+        public IEnumerator ReclamarElDispositiu()
+        {
+            if (!TeSessio) yield break;
+            yield return TokenVigent();
+            var fila = new FilaDeSessio
+            {
+                user_id = IdDelJugador,
+                sessio = Analitica.Sessio,
+                dispositiu = SystemInfo.deviceModel,
+                actualitzat = Rellotge.Ara.ToString("o"),
+            };
+            bool fet = false;
+            yield return Peticio("POST", "/rest/v1/sessions_actives?on_conflict=user_id", JsonUtility.ToJson(fila), true, (ok, text) =>
+            {
+                fet = ok;
+                if (!ok) Debug.LogWarning("Servidor: no s'ha pogut reclamar el dispositiu: " + text);
+            }, "resolution=merge-duplicates,return=minimal");
+            if (!fet) yield break;
+            Expulsat = false;
+            _properBatec = Time.unscaledTime + SegonsEntreBatecs;
+        }
+
+        // Si una altra obertura del compte (un altre dispositiu) s'ha quedat la partida.
+        private IEnumerator ComprovarElDispositiu()
+        {
+            _properBatec = Time.unscaledTime + SegonsEntreBatecs;
+            if (_comprovantDispositiu || !TeSessio || Expulsat) yield break;
+            _comprovantDispositiu = true;
+            yield return TokenVigent();
+            bool llegit = false;
+            string sessio = null;
+            yield return Peticio("GET", "/rest/v1/sessions_actives?select=sessio&user_id=eq." + IdDelJugador, null, true, (ok, text) =>
+            {
+                if (!ok) return;
+                llegit = true;
+                FilesDeSessio f = JsonUtility.FromJson<FilesDeSessio>("{\"files\":" + text + "}");
+                if (f?.files != null && f.files.Length > 0) sessio = f.files[0].sessio;
+            });
+            _comprovantDispositiu = false;
+            if (!llegit) yield break;
+            if (sessio == null) { yield return ReclamarElDispositiu(); yield break; }
+            if (sessio == Analitica.Sessio) yield break;
+            Expulsat = true;
+            _pujadaPendent = false;
+            PlayerPrefs.SetInt(ClauDePreferirElNuvol, 1);
+            PlayerPrefs.Save();
+            Analitica.Registrar("sessio_expulsada");
+            EnExpulsat?.Invoke();
+        }
+
+        // "Jugar aquí": aquest dispositiu torna a quedar-se la partida i carrega la del
+        // núvol (la que ha jugat l'altre). enAcabar(false) si no s'ha pogut.
+        public void RecuperarAqui(Action<bool> enAcabar)
+        {
+            if (!TeSessio) { enAcabar?.Invoke(false); return; }
+            StartCoroutine(RecuperarAquiCo(enAcabar));
+        }
+
+        private IEnumerator RecuperarAquiCo(Action<bool> enAcabar)
+        {
+            yield return ReclamarElDispositiu();
+            if (Expulsat) { enAcabar?.Invoke(false); yield break; }
+            string partida = null;
+            bool baixada = false;
+            yield return BaixarPartida((h, b, json) => { baixada = b; partida = h ? json : null; });
+            PlayerPrefs.DeleteKey(ClauDePreferirElNuvol);
+            if (baixada && partida != null && GameManager.Instancia != null) GameManager.Instancia.CarregarPartidaDeFora(partida);
+            enAcabar?.Invoke(baixada);
+        }
+
+        // ---------------------------------------------------------------
+        // Per a la pantalla de càrrega
+        // ---------------------------------------------------------------
+
+        // La configuració del joc (taula configuracio: versio_minima, url_ios, url_android...).
+        public IEnumerator LlegirConfiguracio(Action<Dictionary<string, string>> enAcabar)
+        {
+            var valors = new Dictionary<string, string>();
+            yield return Peticio("GET", "/rest/v1/configuracio?select=clau,valor", null, false, (ok, text) =>
+            {
+                if (!ok) { Debug.LogWarning("Servidor: sense configuració: " + text); return; }
+                FilesDeConfiguracio f = JsonUtility.FromJson<FilesDeConfiguracio>("{\"files\":" + text + "}");
+                if (f?.files != null)
+                    foreach (FilaDeConfiguracio c in f.files)
+                        if (c != null && !string.IsNullOrEmpty(c.clau)) valors[c.clau] = c.valor;
+            });
+            enAcabar?.Invoke(valors);
+        }
+
+        // La partida del compte al núvol i quan es va desar (per triar la més nova).
+        public IEnumerator PartidaDelNuvol(Action<string, DateTime> enAcabar)
+        {
+            if (!TeSessio) { enAcabar?.Invoke(null, DateTime.MinValue); yield break; }
+            string dades = null;
+            DateTime quan = DateTime.MinValue;
+            yield return TokenVigent();
+            yield return Peticio("GET", "/rest/v1/partides?select=dades,actualitzat&user_id=eq." + IdDelJugador, null, true, (ok, text) =>
+            {
+                if (!ok) return;
+                Files f = JsonUtility.FromJson<Files>("{\"files\":" + text + "}");
+                if (f?.files == null || f.files.Length == 0 || string.IsNullOrEmpty(f.files[0].dades)) return;
+                dades = f.files[0].dades;
+                if (DateTimeOffset.TryParse(f.files[0].actualitzat, System.Globalization.CultureInfo.InvariantCulture,
+                                            System.Globalization.DateTimeStyles.AssumeUniversal, out DateTimeOffset d))
+                    quan = d.UtcDateTime;
+            });
+            enAcabar?.Invoke(dades, quan);
         }
 
         // Ha tornat del navegador sense l'enllaç (l'ha tancat): els botons, actius un altre cop.
@@ -282,10 +418,14 @@ namespace IdleFrogs.Game
             else StartCoroutine(VincularAmbLaWeb(p));
         }
 
-        // Entra amb un compte d'Apple o Google que ja té partida (un altre mòbil).
+        // Entrar amb Apple o Google (un sol botó): si el compte ja és d'aquesta partida, res;
+        // si és nou, s'hi guarda la d'aquí (queda vinculada); si ja té partida, es pregunta
+        // (EnPartidaAlNuvol): carregar-la, quedar-se la d'aquí, o cancel·lar (CancellarLEntrada).
         public void Entrar(Proveidor p)
         {
-            if (Ocupat) return;
+            if (Ocupat || EstaVinculatAmb(p)) return;
+            PlayerPrefs.SetString(ClauDelRefrescAnterior, _sessio?.refresh_token ?? "");
+            PlayerPrefs.Save();
             if (p == Proveidor.Apple && Natiu != null && Natiu.AppleNatiu) { StartCoroutine(AppleNatiu(true)); return; }
             Ocupat = true;
             EnCanvi?.Invoke();
@@ -455,13 +595,14 @@ namespace IdleFrogs.Game
             {
                 _pujadesAturades = false;
                 Ocupat = false;
+                PlayerPrefs.DeleteKey(ClauDelRefrescAnterior);
                 Avisar("compte.sense_partida", null);
                 yield return PujarPartida();
                 EnCanvi?.Invoke();
                 yield break;
             }
             Avisar("compte.error", null);
-            yield return SortirDelCompte();
+            yield return CancellarLEntradaCo();
         }
 
         // El joc es va tancar abans de triar: es torna a preguntar.
@@ -482,28 +623,52 @@ namespace IdleFrogs.Game
                 return;
             }
             Avisar("compte.error", null);
-            StartCoroutine(SortirDelCompte());
+            StartCoroutine(CancellarLEntradaCo());
         }
 
-        // El jugador es queda la partida d'aquí: es surt del compte sense tocar-lo
-        // i aquesta continua en un compte anònim nou (sense vincular).
+        // "No": el jugador es queda la partida d'aquí, que passa a desar-se en aquest
+        // compte (la que hi havia al núvol es substitueix).
         public void QuedarseLaDAqui()
         {
             if (Ocupat) return;
-            StartCoroutine(SortirDelCompte());
+            PlayerPrefs.DeleteKey(ClauDeDecisioPendent);
+            PlayerPrefs.DeleteKey(ClauDelRefrescAnterior);
+            _pujadesAturades = false;
+            Analitica.Registrar("compte", ("accio", "quedar_la_del_mobil"));
+            Avisar("compte.vinculat", null);
+            StartCoroutine(PujarPartida());
+            EnCanvi?.Invoke();
         }
 
-        private IEnumerator SortirDelCompte()
+        // La creu: no canvia res. Es surt del compte d'Apple o Google i es torna a la
+        // sessió d'abans (la partida d'aquí, com estava).
+        public void CancellarLEntrada()
+        {
+            if (Ocupat) return;
+            StartCoroutine(CancellarLEntradaCo());
+        }
+
+        private IEnumerator CancellarLEntradaCo()
         {
             Ocupat = true;
             EnCanvi?.Invoke();
             PlayerPrefs.DeleteKey(ClauDeDecisioPendent);
+            string anterior = PlayerPrefs.GetString(ClauDelRefrescAnterior, "");
+            PlayerPrefs.DeleteKey(ClauDelRefrescAnterior);
             yield return TokenVigent();
             yield return Peticio("POST", "/auth/v1/logout?scope=local", null, true, (ok, text) =>
             {
                 if (!ok) Debug.LogWarning("Servidor: no s'ha pogut tancar la sessió al servidor: " + text);
             });
-            yield return CompteNou(false);
+            _sessio = null;
+            PlayerPrefs.DeleteKey(ClauDelRefresc);
+            if (!string.IsNullOrEmpty(anterior)) yield return Refrescar(anterior);
+            if (!TeSessio) yield return EntrarAnonim();
+            _pujadesAturades = false;
+            Ocupat = false;
+            yield return ReclamarElDispositiu();
+            Analitica.Registrar("compte", ("accio", "cancellar_entrada"));
+            EnCanvi?.Invoke();
         }
 
         // ---------------------------------------------------------------
@@ -593,7 +758,10 @@ namespace IdleFrogs.Game
 
         public IEnumerator PujarPartida()
         {
-            if (!TeSessio || _pujadesAturades) yield break;
+            if (!TeSessio || _pujadesAturades || Expulsat) yield break;
+            // Abans de xafar la del núvol: encara és d'aquest dispositiu?
+            if (_properBatec < float.MaxValue) yield return ComprovarElDispositiu();
+            if (Expulsat) yield break;
             string dades = ServeiDeGuardat.LlegirText();
             if (string.IsNullOrEmpty(dades)) yield break;
             _pujadaPendent = false;
@@ -604,7 +772,7 @@ namespace IdleFrogs.Game
                 user_id = IdDelJugador,
                 dades = dades,
                 versio = Application.version,
-                actualitzat = DateTime.UtcNow.ToString("o"),
+                actualitzat = Rellotge.Ara.ToString("o"),
             };
             yield return Peticio("POST", "/rest/v1/partides?on_conflict=user_id", JsonUtility.ToJson(fila), true, (ok, text) =>
             {
@@ -678,6 +846,9 @@ namespace IdleFrogs.Game
                 if (prefer != null) r.SetRequestHeader("Prefer", prefer);
                 r.timeout = 20;
                 yield return r.SendWebRequest();
+                // L'hora del servidor (antitrampes del rellotge del mòbil).
+                string data = r.GetResponseHeader("Date");
+                if (!string.IsNullOrEmpty(data) && Rellotge.LlegirCapcalera(data, out DateTime servidor)) Rellotge.Sincronitzar(servidor);
                 bool ok = r.result == UnityWebRequest.Result.Success;
                 enAcabar?.Invoke(ok, r.downloadHandler != null ? r.downloadHandler.text : r.error);
             }
@@ -715,5 +886,10 @@ namespace IdleFrogs.Game
         [Serializable] private class FilaDePartida { public string user_id; public string dades; public string versio; public string actualitzat; }
         [Serializable] private class FilaBaixada { public string dades; public string actualitzat; }
         [Serializable] private class Files { public FilaBaixada[] files; }
+        [Serializable] private class FilaDeSessio { public string user_id; public string sessio; public string dispositiu; public string actualitzat; }
+        [Serializable] private class FilaDeSessioLlegida { public string sessio; }
+        [Serializable] private class FilesDeSessio { public FilaDeSessioLlegida[] files; }
+        [Serializable] private class FilaDeConfiguracio { public string clau; public string valor; }
+        [Serializable] private class FilesDeConfiguracio { public FilaDeConfiguracio[] files; }
     }
 }

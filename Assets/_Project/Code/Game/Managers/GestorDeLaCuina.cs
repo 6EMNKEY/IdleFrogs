@@ -112,7 +112,7 @@ namespace IdleFrogs.Game
         private bool Tick()
         {
             if (Receptari == null) return false;
-            DateTime ara = DateTime.UtcNow;
+            DateTime ara = Rellotge.Ara;
             bool canvi = ModelDeCuina.AvancarLaCua(_dades, Receptari, ara) > 0;
             GameManager gm = GameManager.Instancia;
             bool abans = _desbloquejada;
@@ -243,7 +243,7 @@ namespace IdleFrogs.Game
         public void AcabarLaCaca(int panta, int k, string id)
         {
             if (Receptari == null) return;
-            ModelDeCuina.Acabar(Control(panta), k, Receptari.SegonsDeCaca(id), DateTime.UtcNow);
+            ModelDeCuina.Acabar(Control(panta), k, Receptari.SegonsDeCaca(id), Rellotge.Ara);
             EnCanvi?.Invoke();
         }
 
@@ -251,7 +251,7 @@ namespace IdleFrogs.Game
         public double ValorDeLaCaca(int panta, int k, string id)
         {
             if (Receptari == null || GameManager.Instancia == null) return 0;
-            double falten = ModelDeCuina.SegonsQueFalten(Control(panta), k, Receptari.SegonsDeCaca(id), DateTime.UtcNow);
+            double falten = ModelDeCuina.SegonsQueFalten(Control(panta), k, Receptari.SegonsDeCaca(id), Rellotge.Ara);
             return falten * GameManager.Instancia.IngresDUnaGranota();
         }
 
@@ -457,13 +457,13 @@ namespace IdleFrogs.Game
             c.activa = false;
             c.guiada = 0;   // si era fixa, tornarà a sortir
             c.linies.Clear();
-            c.properaUtc = DateTime.UtcNow.AddSeconds(segons).ToBinary();
+            c.properaUtc = Rellotge.Ara.AddSeconds(segons).ToBinary();
             Desar();
             EnCanvi?.Invoke();
         }
 
         public double SegonsPerALaSeguent(ComandaGuardada c) =>
-            c == null || c.activa ? 0 : Math.Max(0, (DateTime.FromBinary(c.properaUtc) - DateTime.UtcNow).TotalSeconds);
+            c == null || c.activa ? 0 : Math.Max(0, (DateTime.FromBinary(c.properaUtc) - Rellotge.Ara).TotalSeconds);
 
         // ---------------------------------------------------------------
         // La cua de la cuina
@@ -482,7 +482,7 @@ namespace IdleFrogs.Game
             }
         }
 
-        public double ProgresDelPrimer => Receptari != null ? ModelDeCuina.ProgresDelPrimer(_dades, Receptari, DateTime.UtcNow) : 0;
+        public double ProgresDelPrimer => Receptari != null ? ModelDeCuina.ProgresDelPrimer(_dades, Receptari, Rellotge.Ara) : 0;
 
         public bool PlatDesbloquejat(PlatSO p) => p != null && Receptari != null && ModelDeCuina.Desbloquejat(p.Def, Receptari, _territori, Comprats);
         public bool IngredientDesbloquejat(IngredientSO i) => i != null && ModelDeCuina.Desbloquejat(i.Def, _territori, Comprats);
@@ -494,7 +494,7 @@ namespace IdleFrogs.Game
             DefPlat plat = Receptari.Plat(platId);
             PlatSO so = Config.Plat(platId);
             if (plat == null || !PlatDesbloquejat(so)) return false;
-            bool fet = ModelDeCuina.Encuar(_dades, plat, CuaMaxima, DateTime.UtcNow);
+            bool fet = ModelDeCuina.Encuar(_dades, plat, CuaMaxima, Rellotge.Ara);
             if (fet) { Analitica.Registrar("plat_encuat", ("id", platId)); EnCanvi?.Invoke(); }
             return fet;
         }
@@ -509,7 +509,7 @@ namespace IdleFrogs.Game
             string plat = index >= 0 && index < _dades.cua.Count ? _dades.cua[index] : null;
             int perduts = 0;
             foreach ((string _, int n) in PerdutsEnDesencuar(index)) perduts += n;
-            bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, DateTime.UtcNow, Capacitat);
+            bool fet = ModelDeCuina.Desencuar(_dades, Receptari, index, Rellotge.Ara, Capacitat);
             if (fet) Analitica.Registrar("plat_cancellat", ("id", plat), ("perduts", perduts));
             if (fet) EnCanvi?.Invoke();
             return fet;
@@ -522,7 +522,7 @@ namespace IdleFrogs.Game
             if (Receptari == null) return 0;
             int n = 0;
             foreach (string id in ModelDeCuina.PlatsQueFalten(_dades, Receptari))
-                if (ModelDeCuina.Encuar(_dades, Receptari.Plat(id), CuaMaxima, DateTime.UtcNow)) n++;
+                if (ModelDeCuina.Encuar(_dades, Receptari.Plat(id), CuaMaxima, Rellotge.Ara)) n++;
             if (n > 0) EnCanvi?.Invoke();
             return n;
         }

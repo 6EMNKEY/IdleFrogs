@@ -411,7 +411,7 @@ namespace IdleFrogs.Game
             if (id == null) return -1;
             ControlDePanta c = Control;
             if (!string.IsNullOrEmpty(ModelDeCuina.Pendent(c, k))) return 1;
-            return ModelDeCuina.Progres(c, k, SegonsDeCaca(id), System.DateTime.UtcNow);
+            return ModelDeCuina.Progres(c, k, SegonsDeCaca(id), Rellotge.Ara);
         }
 
         public bool TeBombolla(int k) => !string.IsNullOrEmpty(ModelDeCuina.Pendent(Control, k));
@@ -419,7 +419,7 @@ namespace IdleFrogs.Game
         public double SegonsQueFalten(int k)
         {
             string id = MoscaDeLaGranota(k);
-            return id == null ? 0 : ModelDeCuina.SegonsQueFalten(Control, k, SegonsDeCaca(id), System.DateTime.UtcNow);
+            return id == null ? 0 : ModelDeCuina.SegonsQueFalten(Control, k, SegonsDeCaca(id), Rellotge.Ara);
         }
 
         // Per al panell: la granota que va més avançada amb aquesta mosca (-1 si no la caça cap).
@@ -439,7 +439,7 @@ namespace IdleFrogs.Game
             GestorDeLaCuina g = GestorDeLaCuina.Instancia;
             if (g == null || !EstaComprat || !g.Desbloquejada) return;
             ControlDePanta c = Control;
-            var ara = System.DateTime.UtcNow;
+            var ara = Rellotge.Ara;
             double pas = _darreraCaca != default ? (ara - _darreraCaca).TotalSeconds : 0;
             _darreraCaca = ara;
             double factorDHabilitat = BonusPassiu.treball > 0 ? Bonus.treball / BonusPassiu.treball : 1;

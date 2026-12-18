@@ -85,3 +85,34 @@ end;
 $$;
 revoke all on function public.eliminar_el_meu_compte() from public, anon;
 grant execute on function public.eliminar_el_meu_compte() to authenticated;
+
+-- Un sol dispositiu per compte (guanya el darrer): cada obertura del joc hi escriu
+-- la seva sessió; els altres dispositius ho veuen i deixen de desar al núvol.
+create table if not exists public.sessions_actives (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  sessio      text not null,
+  dispositiu  text,
+  actualitzat timestamptz not null default now()
+);
+alter table public.sessions_actives enable row level security;
+drop policy if exists "sessions: la meva" on public.sessions_actives;
+create policy "sessions: la meva" on public.sessions_actives
+  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.sessions_actives to authenticated;
+
+-- La configuració del joc, que llegeix la pantalla de càrrega (també sense compte).
+-- versio_minima: si el joc és més vell, demana actualitzar (buida: no es demana mai).
+create table if not exists public.configuracio (
+  clau  text primary key,
+  valor text
+);
+alter table public.configuracio enable row level security;
+drop policy if exists "configuracio: llegir" on public.configuracio;
+create policy "configuracio: llegir" on public.configuracio
+  for select to anon, authenticated using (true);
+grant select on public.configuracio to anon, authenticated;
+insert into public.configuracio (clau, valor) values
+  ('versio_minima', ''),
+  ('url_ios', 'https://apps.apple.com/app/id0000000000'),
+  ('url_android', 'https://play.google.com/store/apps/details?id=com.aresgamescompany.idlefrogs')
+on conflict (clau) do nothing;

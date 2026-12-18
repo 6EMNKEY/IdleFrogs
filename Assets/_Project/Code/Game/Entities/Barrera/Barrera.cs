@@ -70,7 +70,7 @@ namespace IdleFrogs.Game
             {
                 if (oberta) return 0;
                 if (!iniciada) return SegonsTotals;
-                double queden = (_venciment - DateTime.UtcNow).TotalSeconds;
+                double queden = (_venciment - Rellotge.Ara).TotalSeconds;
                 return queden < 0 ? 0 : queden;
             }
         }
@@ -119,7 +119,7 @@ namespace IdleFrogs.Game
                 return false;
 
             iniciada = true;
-            _venciment = DateTime.UtcNow.AddSeconds(SegonsTotals);
+            _venciment = Rellotge.Ara.AddSeconds(SegonsTotals);
             Analitica.Registrar("barrera", ("nom", name), ("accio", "inicia"), ("segons", Math.Round(SegonsTotals)));
             EnCanviDeTemps?.Invoke();
             return true;

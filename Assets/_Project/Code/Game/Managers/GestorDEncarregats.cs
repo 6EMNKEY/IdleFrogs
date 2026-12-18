@@ -24,14 +24,14 @@ namespace IdleFrogs.Game
         // Perquè el tick sàpiga que ja ha recalculat després de caducar
         public bool caducitatAvisada = true;
 
-        public bool HabilitatActiva => System.DateTime.UtcNow < fiDeLHabilitat;
-        public bool HabilitatLlesta => System.DateTime.UtcNow >= fiDeRecarrega;
+        public bool HabilitatActiva => Rellotge.Ara < fiDeLHabilitat;
+        public bool HabilitatLlesta => Rellotge.Ara >= fiDeRecarrega;
 
         public double SegonsDHabilitatRestants
         {
             get
             {
-                double queden = (fiDeLHabilitat - System.DateTime.UtcNow).TotalSeconds;
+                double queden = (fiDeLHabilitat - Rellotge.Ara).TotalSeconds;
                 return queden < 0 ? 0 : queden;
             }
         }
@@ -40,7 +40,7 @@ namespace IdleFrogs.Game
         {
             get
             {
-                double queden = (fiDeRecarrega - System.DateTime.UtcNow).TotalSeconds;
+                double queden = (fiDeRecarrega - Rellotge.Ara).TotalSeconds;
                 return queden < 0 ? 0 : queden;
             }
         }
@@ -427,7 +427,7 @@ namespace IdleFrogs.Game
             if (e == null || e.definicio == null) return false;
             if (!e.assignat || !e.HabilitatLlesta) return false;
 
-            System.DateTime ara = System.DateTime.UtcNow;
+            System.DateTime ara = Rellotge.Ara;
             e.fiDeLHabilitat = ara.AddSeconds(e.definicio.segonsDeDuracio * Recerca.Factor(TipusDEfecteDeRecerca.DuracioDHabilitats));
             // La recàrrega compta des de l'activació, no des que s'apaga:
             // és el que fa que 1 min de durada amb 5 de recàrrega sigui un
@@ -526,7 +526,7 @@ namespace IdleFrogs.Game
                         // (true) el tick se la saltaria i la bonificació es
                         // quedaria posada per sempre.
                         caducitatAvisada =
-                            System.DateTime.UtcNow >= System.DateTime.FromBinary(d.fiDeLHabilitatUtc)
+                            Rellotge.Ara >= System.DateTime.FromBinary(d.fiDeLHabilitatUtc)
                     });
 
                     if (d.idInstancia >= _seguentId) _seguentId = d.idInstancia + 1;

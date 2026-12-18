@@ -140,7 +140,36 @@ namespace IdleFrogs.Game
 
         // Start i no Awake: aquí ja s'han executat tots els Awake (CurrencyManager,
         // GestorDeBotiga...). Si el país arrenca abans, ell mateix ho demana.
-        private void Start() => CarregarGlobals();
+        // Si el joc arrenca a la pantalla de càrrega, els globals s'esperen que hi acabi
+        // (l'hora del servidor, la partida del núvol): ho fa AcabarLaCarrega.
+        public const string EscenaDeCarrega = "Carrega";
+        public string NomDeLEscenaDelPais => escenaDelPais;
+
+        private void Start()
+        {
+            if (SceneManager.GetActiveScene().name == EscenaDeCarrega) return;
+            CarregarGlobals();
+        }
+
+        // Quan es va desar la partida d'aquest mòbil (MinValue si no n'hi ha). Fins que
+        // no es carreguen els globals no es desa res, i és la de l'última vegada.
+        public DateTime MomentDeLaPartidaLocal =>
+            _dades != null && _dades.marcaDeTempsUtc != 0 ? DateTime.FromBinary(_dades.marcaDeTempsUtc) : DateTime.MinValue;
+
+        // La pantalla de càrrega ha acabat: si cal, la partida del núvol substitueix la
+        // d'aquí; després es carreguen els globals. L'escena del país la carrega ella.
+        public void AcabarLaCarrega(string partidaDelNuvol)
+        {
+            if (!string.IsNullOrEmpty(partidaDelNuvol) && ServeiDeGuardat.GuardarText(partidaDelNuvol))
+            {
+                Analitica.Registrar("compte", ("accio", "sincronitzar_del_nuvol"));
+                _dades = ServeiDeGuardat.Carregar();
+                _globalsCarregats = false;
+                _paisDeLaMoneda = -1;
+                zona = _dades != null && EsObert(_dades.zonaActual) ? _dades.zonaActual : 0;
+            }
+            CarregarGlobals();
+        }
 
         void Update()
         {
@@ -224,7 +253,7 @@ namespace IdleFrogs.Game
             if (pauseStatus)
             {
                 SaveGameData();
-                _momentDePausa = DateTime.UtcNow;
+                _momentDePausa = Rellotge.Ara;
                 _enPausa = true;
             }
             else if (_enPausa)
@@ -395,7 +424,7 @@ namespace IdleFrogs.Game
         public void SimularTempsFora(double segons)
         {
             if (segons <= 0 || !PartidaCarregada) return;
-            AplicarProgresOffline(DateTime.UtcNow.AddSeconds(-segons));
+            AplicarProgresOffline(Rellotge.Ara.AddSeconds(-segons));
             SaveGameData();
         }
 
@@ -405,7 +434,7 @@ namespace IdleFrogs.Game
         private void AplicarProgresOffline(DateTime desDe)
         {
             if (_pais == null) return;
-            double segons = (DateTime.UtcNow - desDe).TotalSeconds;
+            double segons = (Rellotge.Ara - desDe).TotalSeconds;
             if (segons <= 1) return;
 
             RecompensaOffline r = RecompensaOffline.Calcular(segons, horesMaximesOffline * 3600.0, IngresIdlePerSegon() * FactorOffline);
@@ -441,7 +470,7 @@ namespace IdleFrogs.Game
             double total = d.offlinePendent.doblers;
             if (d.marcaDeTempsUtc != 0 && d.idlePerSegon > 0)
             {
-                double segons = (DateTime.UtcNow - DateTime.FromBinary(d.marcaDeTempsUtc)).TotalSeconds;
+                double segons = (Rellotge.Ara - DateTime.FromBinary(d.marcaDeTempsUtc)).TotalSeconds;
                 total += RecompensaOffline.Calcular(segons, horesMaximesOffline * 3600.0, d.idlePerSegon * FactorOffline).doblers;
             }
             return total;
@@ -476,7 +505,7 @@ namespace IdleFrogs.Game
             ZonaGuardada d = _dades.zones[z];
             AfegirDoblersAlPais(Territoris.PaisDe(z), guanys);
             d.offlinePendent = default;
-            d.marcaDeTempsUtc = DateTime.UtcNow.ToBinary();
+            d.marcaDeTempsUtc = Rellotge.Ara.ToBinary();
 
             SaveGameData();
             return guanys;
@@ -552,7 +581,7 @@ namespace IdleFrogs.Game
             if (GestorDeBotiga.Instancia != null)
             {
                 double fora = _dades.marcaDeTempsUtc != 0
-                    ? (DateTime.UtcNow - DateTime.FromBinary(_dades.marcaDeTempsUtc)).TotalSeconds : 0;
+                    ? (Rellotge.Ara - DateTime.FromBinary(_dades.marcaDeTempsUtc)).TotalSeconds : 0;
                 GestorDeBotiga.Instancia.Carregar(_dades.botiga, fora);
             }
             // La recerca abans que l'arena: posar-la al dia pot donar punts.
@@ -583,7 +612,7 @@ namespace IdleFrogs.Game
             AplicarZona(z);
 
             // La cuina del territori, amb el que s'hi ha caçat mentre no hi eres.
-            double fora = z.marcaDeTempsUtc != 0 ? (DateTime.UtcNow - DateTime.FromBinary(z.marcaDeTempsUtc)).TotalSeconds : 0;
+            double fora = z.marcaDeTempsUtc != 0 ? (Rellotge.Ara - DateTime.FromBinary(z.marcaDeTempsUtc)).TotalSeconds : 0;
             if (GestorDeLaCuina.Instancia != null) GestorDeLaCuina.Instancia.Carregar(z.cuina, Territori, fora);
 
             // Els doblers són del país; el que quedava per cobrar i el rellotge, del territori.
@@ -682,7 +711,7 @@ namespace IdleFrogs.Game
         {
             if (_dades == null || !_globalsCarregats) return;
 
-            DateTime ara = DateTime.UtcNow;
+            DateTime ara = Rellotge.Ara;
             _dades.versio = DadesDePartida.VersioActual;
             _dades.marcaDeTempsUtc = ara.ToBinary();
             _dades.gemes = CurrencyManager.Instancia != null ? CurrencyManager.Instancia.gemesActuals : 0;
@@ -870,7 +899,7 @@ namespace IdleFrogs.Game
             {
                 nivellsDePanta = new int[pantans],
                 capsesDePanta = new double[pantans],
-                marcaDeTempsUtc = DateTime.UtcNow.ToBinary(),
+                marcaDeTempsUtc = Rellotge.Ara.ToBinary(),
                 estrelles = estrelles,
                 // Fins que s'hi torni a entrar: el mateix pantà amb la dificultat nova.
                 preuDelDarrerPanta = vella.preuDelDarrerPanta / costAbans * costAra,

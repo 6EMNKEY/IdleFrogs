@@ -146,7 +146,7 @@ namespace IdleFrogs.UI
         }
 
         private static double SegonsFinsDema() =>
-            System.Math.Max(0, (System.DateTime.Today.AddDays(1) - System.DateTime.Now).TotalSeconds);
+            System.Math.Max(0, (Rellotge.Avui.AddDays(1) - Rellotge.AraLocal).TotalSeconds);
 
         // origen: la casella tocada (o la targeta); d'allà volen les monedes.
         public void Recollir(RectTransform origen)

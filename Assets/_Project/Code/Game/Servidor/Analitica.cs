@@ -50,7 +50,7 @@ namespace IdleFrogs.Game
             Carregar();
             var json = new StringBuilder(256);
             json.Append("{\"sessio\":").Append(Cadena(Sessio));
-            json.Append(",\"moment\":").Append(Cadena(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)));
+            json.Append(",\"moment\":").Append(Cadena(Rellotge.Ara.ToString("o", CultureInfo.InvariantCulture)));
             json.Append(",\"nom\":").Append(Cadena(nom));
             json.Append(",\"versio\":").Append(Cadena(Application.version));
             json.Append(",\"plataforma\":").Append(Cadena(Application.platform.ToString()));
@@ -70,7 +70,7 @@ namespace IdleFrogs.Game
         {
             var json = new StringBuilder(256 + (text?.Length ?? 0));
             json.Append("{\"sessio\":").Append(Cadena(Sessio));
-            json.Append(",\"moment\":").Append(Cadena(DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture)));
+            json.Append(",\"moment\":").Append(Cadena(Rellotge.Ara.ToString("o", CultureInfo.InvariantCulture)));
             json.Append(",\"text\":").Append(Cadena(text ?? string.Empty));
             json.Append(",\"versio\":").Append(Cadena(Application.version));
             json.Append(",\"plataforma\":").Append(Cadena(Application.platform.ToString()));

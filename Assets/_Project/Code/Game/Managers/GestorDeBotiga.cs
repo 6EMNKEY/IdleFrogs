@@ -97,7 +97,7 @@ namespace IdleFrogs.Game
             return c;
         }
 
-        private static int Avui => Calendari.Dia(DateTime.Now);
+        private static int Avui => Calendari.Dia(Rellotge.AraLocal);
 
         public int Vegades(ProducteDeBotiga p) => p != null && _compres.TryGetValue(p.id, out CompraGuardada c) ? c.vegades : 0;
 
@@ -121,11 +121,11 @@ namespace IdleFrogs.Game
         public double SegonsFinsDisponible(ProducteDeBotiga p)
         {
             if (p != null && p.obreElCalendari)
-                return PotRecollirElCalendari ? 0 : Math.Max(0, (DateTime.Today.AddDays(1) - DateTime.Now).TotalSeconds);
+                return PotRecollirElCalendari ? 0 : Math.Max(0, (Rellotge.Avui.AddDays(1) - Rellotge.AraLocal).TotalSeconds);
             if (p == null || p.horesEntreUsos <= 0) return 0;
             if (!_compres.TryGetValue(p.id, out CompraGuardada c) || c.ultimaUtc == 0) return 0;
             DateTime proper = DateTime.FromBinary(c.ultimaUtc).AddHours(p.horesEntreUsos);
-            return Math.Max(0, (proper - DateTime.UtcNow).TotalSeconds);
+            return Math.Max(0, (proper - Rellotge.Ara).TotalSeconds);
         }
 
         // Les ofertes amb temps comencen a comptar la primera vegada que es veuen.
@@ -133,7 +133,7 @@ namespace IdleFrogs.Game
         {
             if (p == null || p.horesDOferta <= 0) return;
             CompraGuardada c = Registre(p);
-            if (c.primeraVistaUtc == 0) c.primeraVistaUtc = DateTime.UtcNow.ToBinary();
+            if (c.primeraVistaUtc == 0) c.primeraVistaUtc = Rellotge.Ara.ToBinary();
         }
 
         // -1 = sense temps.
@@ -142,7 +142,7 @@ namespace IdleFrogs.Game
             if (p == null || p.horesDOferta <= 0) return -1;
             if (!_compres.TryGetValue(p.id, out CompraGuardada c) || c.primeraVistaUtc == 0) return p.horesDOferta * 3600.0;
             DateTime fi = DateTime.FromBinary(c.primeraVistaUtc).AddHours(p.horesDOferta);
-            return Math.Max(0, (fi - DateTime.UtcNow).TotalSeconds);
+            return Math.Max(0, (fi - Rellotge.Ara).TotalSeconds);
         }
 
         public EstatDeProducte Estat(ProducteDeBotiga p)
@@ -248,7 +248,7 @@ namespace IdleFrogs.Game
             c.vegades++;
             if (c.diaDeVegadesAvui != Avui) { c.diaDeVegadesAvui = Avui; c.vegadesAvui = 0; }
             c.vegadesAvui++;
-            c.ultimaUtc = DateTime.UtcNow.ToBinary();
+            c.ultimaUtc = Rellotge.Ara.ToBinary();
 
             Analitica.Registrar("compra", ("producte", p.id), ("pagament", p.pagament), ("doble", doble),
                                 ("preu", p.pagament == TipusDePagament.Gemes ? p.preuEnGemes : 0));
@@ -319,7 +319,7 @@ namespace IdleFrogs.Game
 
                 case TipusDeRecompensa.PaseMensual:
                     // Si ja en tens un, s'allarga.
-                    DateTime avui = DateTime.Now.Date;
+                    DateTime avui = Rellotge.AraLocal.Date;
                     DateTime fi = _dades.paseFiTicks > avui.Ticks ? new DateTime(_dades.paseFiTicks) : avui;
                     _dades.paseFiTicks = fi.AddDays(r.dies).Ticks;
                     _dades.paseGemesPerDia = r.quantitat;
@@ -458,9 +458,9 @@ namespace IdleFrogs.Game
         // Pase mensual
         // ---------------------------------------------------------------
 
-        public bool PaseActiu => _dades.paseFiTicks > DateTime.Now.Date.Ticks;
+        public bool PaseActiu => _dades.paseFiTicks > Rellotge.AraLocal.Date.Ticks;
 
-        public int DiesDelPase => PaseActiu ? (int)(new DateTime(_dades.paseFiTicks) - DateTime.Now.Date).TotalDays : 0;
+        public int DiesDelPase => PaseActiu ? (int)(new DateTime(_dades.paseFiTicks) - Rellotge.AraLocal.Date).TotalDays : 0;
 
         public double GemesDelPasePerDia => _dades.paseGemesPerDia;
 

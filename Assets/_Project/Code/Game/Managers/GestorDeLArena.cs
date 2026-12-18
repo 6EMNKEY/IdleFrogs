@@ -97,7 +97,7 @@ namespace IdleFrogs.Game
             ArenaGuardada a = Arena(z);
             if (!a.desbloquejada || Config == null) return 0;
             DateTime fi = DateTime.FromBinary(a.iniciDelCicleUtc).AddHours(Config.horesDelCicle);
-            return Math.Max(0, (fi - DateTime.UtcNow).TotalSeconds);
+            return Math.Max(0, (fi - Rellotge.Ara).TotalSeconds);
         }
 
         public double PuntsDe(int z, BossALArena b)
@@ -117,7 +117,7 @@ namespace IdleFrogs.Game
             ArenaGuardada a = Arena(z);
             if (a.desbloquejada) return;
 
-            DateTime ara = DateTime.UtcNow;
+            DateTime ara = Rellotge.Ara;
             a.desbloquejada = true;
             a.iniciDelCicleUtc = ara.ToBinary();
             a.actualitzadaUtc = ara.ToBinary();
@@ -137,7 +137,7 @@ namespace IdleFrogs.Game
             if (Config == null || !Desbloquejada(z)) return;
             TaulaDeLArena t = Config.Taula;
             ArenaGuardada a = Arena(z);
-            ModelDeLArena.Avancar(a, DateTime.UtcNow, t,
+            ModelDeLArena.Avancar(a, Rellotge.Ara, t,
                 id => Dany(z, ModelDeLArena.Exemplar(a, id)),
                 b => Morir(z, b),
                 (ar, inici) => BossesNous(z, ar, new System.Random(Llavor(z, inici))));
@@ -174,7 +174,7 @@ namespace IdleFrogs.Game
         {
             if (Config == null) return 0;
             ArenaGuardada a = Arena(z);
-            int fets = a.diaDelsRefrescos == Calendari.Dia(DateTime.Now) ? a.refrescosGratisFets : 0;
+            int fets = a.diaDelsRefrescos == Calendari.Dia(Rellotge.AraLocal) ? a.refrescosGratisFets : 0;
             int total = Config.refrescosGratisAlDia + (int)Math.Round(Recerca.Suma(TipusDEfecteDeRecerca.RefrescosGratis, z));
             return Math.Max(0, total - fets);
         }
@@ -188,7 +188,7 @@ namespace IdleFrogs.Game
             if (Config == null || !Desbloquejada(z)) return false;
             Avancar(z);
             ArenaGuardada a = Arena(z);
-            int avui = Calendari.Dia(DateTime.Now);
+            int avui = Calendari.Dia(Rellotge.AraLocal);
             if (RefrescosGratisQueQueden(z) > 0)
             {
                 if (a.diaDelsRefrescos != avui) { a.diaDelsRefrescos = avui; a.refrescosGratisFets = 0; }
@@ -197,7 +197,7 @@ namespace IdleFrogs.Game
             else if (CurrencyManager.Instancia == null || !CurrencyManager.Instancia.GastarGemes(Config.gemesPerRefresc))
                 return false;
 
-            DateTime ara = DateTime.UtcNow;
+            DateTime ara = Rellotge.Ara;
             a.iniciDelCicleUtc = ara.ToBinary();
             a.actualitzadaUtc = ara.ToBinary();
             BossesNous(z, a, new System.Random(Llavor(z, ara) ^ a.refrescosGratisFets));
