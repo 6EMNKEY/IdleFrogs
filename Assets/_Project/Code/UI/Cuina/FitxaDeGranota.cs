@@ -20,8 +20,12 @@ namespace IdleFrogs.UI
         [SerializeField] private Color colorNormal = new Color(0.95f, 0.9f, 0.78f);
         [SerializeField] private Color colorTriada = new Color(1f, 0.85f, 0.4f);
         [SerializeField] private Color colorBloquejada = new Color(0.55f, 0.55f, 0.55f);
+        [Tooltip("El color dels textos (número i estat) quan la granota es pot fer servir. " +
+                 "Bloquejada, es queda el color que tenen a la plantilla")]
+        [SerializeField] private Color colorDelTextDesbloquejada = new Color(0.37f, 0.26f, 0.19f);
 
         private PanellDelPanta _panell;
+        private Color? _numeroBloquejada, _estatBloquejada;
 
         public int Index { get; private set; }
         public bool Bloquejada { get; private set; }
@@ -44,8 +48,18 @@ namespace IdleFrogs.UI
                 icona.preserveAspect = true;
                 icona.color = bloquejada ? new Color(0.2f, 0.2f, 0.2f, 0.5f) : Color.white;
             }
-            if (textNumero != null) textNumero.text = (Index + 1).ToString();
-            if (textEstat != null) textEstat.text = estat;
+            if (textNumero != null)
+            {
+                textNumero.text = (Index + 1).ToString();
+                _numeroBloquejada ??= textNumero.color;
+                textNumero.color = bloquejada ? _numeroBloquejada.Value : colorDelTextDesbloquejada;
+            }
+            if (textEstat != null)
+            {
+                textEstat.text = estat;
+                _estatBloquejada ??= textEstat.color;
+                textEstat.color = bloquejada ? _estatBloquejada.Value : colorDelTextDesbloquejada;
+            }
             if (fons != null) fons.color = bloquejada ? colorBloquejada : triada ? colorTriada : colorNormal;
         }
 
