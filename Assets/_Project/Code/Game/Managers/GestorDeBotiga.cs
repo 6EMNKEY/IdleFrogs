@@ -334,8 +334,52 @@ namespace IdleFrogs.Game
                 case TipusDeRecompensa.PuntsDeRecerca:
                     GestorDeRecerca.Instancia?.AfegirPunts(r.paisDelsPunts, Math.Round(r.quantitat * f));
                     break;
+
+                case TipusDeRecompensa.Objecte:
+                    if (r.objecte != null) AfegirObjecte(r.objecte, Math.Max(1, (int)Math.Round(r.quantitat)) * vegades);
+                    break;
             }
             EnCanvi?.Invoke();
+        }
+
+        // ---------------------------------------------------------------
+        // L'inventari d'objectes (pocions i sacs d'or)
+        // ---------------------------------------------------------------
+
+        private readonly Dictionary<string, int> _objectes = new Dictionary<string, int>();
+
+        // Els que tens (quantitat > 0), en l'ordre dels assets.
+        public List<(ObjecteDInventariSO objecte, int quantitat)> Objectes()
+        {
+            var l = new List<(ObjecteDInventariSO, int)>();
+            foreach (ObjecteDInventariSO o in ObjecteDInventariSO.Tots)
+                if (_objectes.TryGetValue(o.Id, out int n) && n > 0) l.Add((o, n));
+            l.Sort((a, b) => a.Item1.tipus != b.Item1.tipus ? a.Item1.tipus.CompareTo(b.Item1.tipus)
+                           : a.Item1.multiplicador != b.Item1.multiplicador ? a.Item1.multiplicador.CompareTo(b.Item1.multiplicador)
+                           : a.Item1.minuts.CompareTo(b.Item1.minuts));
+            return l;
+        }
+
+        public int Quants(ObjecteDInventariSO o) => o != null && _objectes.TryGetValue(o.Id, out int n) ? n : 0;
+
+        public void AfegirObjecte(ObjecteDInventariSO o, int quants)
+        {
+            if (o == null || quants <= 0) return;
+            _objectes[o.Id] = Quants(o) + quants;
+            EnCanvi?.Invoke();
+        }
+
+        // Fer servir una poció o un sac: el que dona (per a l'efecte), o null si no en tens.
+        public Recompensa FerServir(ObjecteDInventariSO o)
+        {
+            int n = Quants(o);
+            if (n <= 0) return null;
+            _objectes[o.Id] = n - 1;
+            Recompensa efecte = o.Efecte();
+            Donar(efecte);
+            Analitica.Registrar("objecte_usat", ("objecte", o.Id));
+            Desar();
+            return efecte;
         }
 
         // Temps d'ingressos = el ritme de tota la cadena del país on ets (el
@@ -539,6 +583,10 @@ namespace IdleFrogs.Game
         {
             _dades.compres = new List<CompraGuardada>(_compres.Values).ToArray();
             _dades.multiplicadors = _multiplicadors.Guardar();
+            var objectes = new List<QuantitatGuardada>();
+            foreach (KeyValuePair<string, int> o in _objectes)
+                if (o.Value > 0) objectes.Add(new QuantitatGuardada { id = o.Key, quantitat = o.Value });
+            _dades.objectes = objectes.ToArray();
             return _dades;
         }
 
@@ -551,6 +599,10 @@ namespace IdleFrogs.Game
                 foreach (CompraGuardada c in _dades.compres)
                     if (c != null && !string.IsNullOrEmpty(c.id)) _compres[c.id] = c;
             _multiplicadors.Carregar(_dades.multiplicadors);
+            _objectes.Clear();
+            if (_dades.objectes != null)
+                foreach (QuantitatGuardada q in _dades.objectes)
+                    if (q != null && !string.IsNullOrEmpty(q.id) && q.quantitat > 0) _objectes[q.id] = q.quantitat;
             if (segonsFora > 0) _multiplicadors.Avancar(segonsFora);
             EnCanvi?.Invoke();
         }

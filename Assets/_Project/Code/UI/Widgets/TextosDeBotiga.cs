@@ -37,6 +37,9 @@ namespace IdleFrogs.UI
                     return Textos.F("rec.ticket_comu", FormatadorDeNombres.Doblers(r.quantitat));
                 case TipusDeRecompensa.TicketPremium:
                     return Textos.F("rec.ticket_premium", FormatadorDeNombres.Doblers(r.quantitat));
+                case TipusDeRecompensa.Objecte:
+                    if (r.objecte == null) return string.Empty;
+                    return r.quantitat > 1 ? $"{Nom(r.objecte)} ×{FormatadorDeNombres.Doblers(r.quantitat)}" : Nom(r.objecte);
                 case TipusDeRecompensa.PuntsDeRecerca:
                     ArbreDeRecercaSO arbre = ArbreDeRecercaSO.Actual;
                     return Icones.Punts(r.quantitat, arbre != null ? arbre.ColorDe(r.paisDelsPunts) : UnityEngine.Color.white);
@@ -124,6 +127,13 @@ namespace IdleFrogs.UI
             foreach (Recompensa r in p.recompenses)
             {
                 if (r == null) continue;
+                if (r.tipus == TipusDeRecompensa.Objecte)
+                {
+                    if (r.objecte == null || !vistes.Add("objecte." + r.objecte.Id)) continue;
+                    if (vistes.Count == 1) linies.Add(string.Empty);
+                    linies.Add("<color=#FFDB73>" + Nom(r.objecte) + "</color>: " + Explicacio(r.objecte));
+                    continue;
+                }
                 string clau = r.tipus == TipusDeRecompensa.Permanent
                     ? "rec.explica.perm." + r.efectePermanent
                     : "rec.explica." + r.tipus;
@@ -134,6 +144,37 @@ namespace IdleFrogs.UI
                 linies.Add("<color=#FFDB73>" + Descripcio(r) + "</color>: " + text);
             }
             return string.Join("\n", linies).Trim('\n');
+        }
+
+        // "Poció x10 (1h)", "Sac d'or (10m)": el nom de l'asset si en té, si no automàtic.
+        public static string Nom(ObjecteDInventariSO o)
+        {
+            if (o == null) return string.Empty;
+            string t = o.nom.Text;
+            if (!string.IsNullOrEmpty(t)) return t;
+            string temps = FormatadorDeNombres.TempsCurt(o.minuts * 60);
+            return o.tipus == TipusDObjecte.Pocio
+                ? Textos.F("objecte.pocio", FormatadorDeNombres.Factor(o.multiplicador), temps)
+                : Textos.F("objecte.sac", temps);
+        }
+
+        public static string Explicacio(ObjecteDInventariSO o)
+        {
+            if (o == null) return string.Empty;
+            string temps = FormatadorDeNombres.TempsCurt(o.minuts * 60);
+            return o.tipus == TipusDObjecte.Pocio
+                ? Textos.F("objecte.explica.pocio", FormatadorDeNombres.Factor(o.multiplicador), temps)
+                : Textos.F("objecte.explica.sac", temps);
+        }
+
+        // La bombolla de mantenir premuda una recompensa (calendari): què és i per a què serveix.
+        public static string Explicacio(Recompensa r)
+        {
+            if (r == null) return string.Empty;
+            if (r.tipus == TipusDeRecompensa.Objecte) return Explicacio(r.objecte);
+            string clau = r.tipus == TipusDeRecompensa.Permanent ? "rec.explica.perm." + r.efectePermanent : "rec.explica." + r.tipus;
+            string t = Textos.T(clau);
+            return t == clau ? string.Empty : char.ToUpper(t[0]) + t.Substring(1);
         }
 
         public static string Nom(ProducteDeBotiga p)

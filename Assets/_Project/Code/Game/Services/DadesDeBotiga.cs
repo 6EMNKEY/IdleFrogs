@@ -31,5 +31,8 @@ namespace IdleFrogs.Game
         public bool offlineX2;
 
         public MultiplicadorActiu[] multiplicadors;
+
+        // Les pocions i els sacs d'or de l'inventari (id de l'ObjecteDInventariSO).
+        public QuantitatGuardada[] objectes;
     }
 }

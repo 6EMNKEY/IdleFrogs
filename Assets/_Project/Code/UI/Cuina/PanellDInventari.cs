@@ -8,8 +8,8 @@ namespace IdleFrogs.UI
 {
     // L'inventari, amb pestanyes: mosques i menjar (el rebost del territori on
     // ets, amb el tope i el botó d'ampliar-lo), materials (encara cap) i
-    // objectes (el que tens de la botiga: el multiplicador que corre, els
-    // permanents, el passi). Global (Resources/UIGlobal): l'obren el botó del
+    // objectes (les pocions i els sacs d'or, que es fan servir tocant-los, i el
+    // que tens de la botiga: el multiplicador que corre, els permanents, el passi). Global (Resources/UIGlobal): l'obren el botó del
     // mapa i el del HUD del país.
     public class PanellDInventari : MonoBehaviour
     {
@@ -51,7 +51,12 @@ namespace IdleFrogs.UI
             public Color color;
             public string text;      // a la cantonada: quantes (o "x2")
             public string titol;     // mantenir premut, si no és de la cuina
+            public string descripcio;
+            public ObjecteDInventariSO objecte; // tocar-lo el fa servir
         }
+
+        // L'objecte de cada casella (per saber què fer en tocar-la).
+        private readonly List<ObjecteDInventariSO> _objecteDeLaCasella = new List<ObjecteDInventariSO>();
 
         private void Awake()
         {
@@ -122,18 +127,26 @@ namespace IdleFrogs.UI
                     pestanyes[i].image.color = i == (int)_pestanya ? colorDePestanyaTriada : colorDePestanya;
 
             List<Element> elements = Elements(g);
-            while (_caselles.Count < elements.Count) _caselles.Add(Instantiate(plantilla, contingut));
+            while (_caselles.Count < elements.Count)
+            {
+                CasellaDeCuina nova = Instantiate(plantilla, contingut);
+                int index = _caselles.Count;
+                _caselles.Add(nova);
+                _objecteDeLaCasella.Add(null);
+                if (nova.Boto != null) nova.Boto.onClick.AddListener(() => Tocar(index));
+            }
             for (int i = 0; i < _caselles.Count; i++)
             {
                 bool hi = i < elements.Count;
                 _caselles[i].gameObject.SetActive(hi);
                 if (!hi) continue;
                 Element e = elements[i];
+                _objecteDeLaCasella[i] = e.objecte;
                 if (e.id != null) _caselles[i].Omplir(e.id, e.text);
                 else
                 {
                     _caselles[i].OmplirAmb(e.dibuix, e.color, e.text);
-                    InfoDObjecte.Posar(_caselles[i].gameObject, e.titol, null);
+                    InfoDObjecte.Posar(_caselles[i].gameObject, e.titol, e.descripcio);
                 }
             }
 
@@ -174,6 +187,12 @@ namespace IdleFrogs.UI
                 case Pestanya.Objectes:
                     GestorDeBotiga b = GestorDeBotiga.Instancia;
                     if (b == null) break;
+                    foreach ((ObjecteDInventariSO o, int n) in b.Objectes())
+                        l.Add(new Element
+                        {
+                            dibuix = o.icona, color = Color.white, text = n.ToString(), objecte = o,
+                            titol = TextosDeBotiga.Nom(o), descripcio = TextosDeBotiga.Explicacio(o),
+                        });
                     MultiplicadorActiu m = b.MultiplicadorActiu;
                     if (m != null && m.segonsRestants > 0)
                         l.Add(Objecte(new Color(0.95f, 0.75f, 0.2f), $"x{FormatadorDeNombres.Factor(m.factor)}",
@@ -185,6 +204,34 @@ namespace IdleFrogs.UI
                     break;
             }
             return l;
+        }
+
+        // Tocar una poció o un sac: es pregunta i es fa servir.
+        private void Tocar(int index)
+        {
+            if (index < 0 || index >= _objecteDeLaCasella.Count) return;
+            ObjecteDInventariSO o = _objecteDeLaCasella[index];
+            GestorDeBotiga b = GestorDeBotiga.Instancia;
+            if (o == null || b == null || b.Quants(o) <= 0) return;
+            GestorDAudio.Sonar(So.Toc);
+            var origen = (RectTransform)_caselles[index].transform;
+            FinestraDeConfirmacio.Preguntar(
+                Textos.F("objecte.usar_titol", TextosDeBotiga.Nom(o)),
+                TextosDeBotiga.Explicacio(o) + "\n" + Textos.F("objecte.tens", b.Quants(o)),
+                () => FerServir(o, origen),
+                textAcceptar: Textos.T("objecte.usar"));
+        }
+
+        private void FerServir(ObjecteDInventariSO o, RectTransform origen)
+        {
+            GestorDeBotiga b = GestorDeBotiga.Instancia;
+            Recompensa efecte = b != null ? b.FerServir(o) : null;
+            if (efecte == null) return;
+            GestorDAudio.Sonar(o.tipus == TipusDObjecte.Pocio ? So.Potenciador : So.Recompensa);
+            if (efecte.tipus == TipusDeRecompensa.TempsDIngressos && EfecteDeRecompensa.Instancia != null && origen != null)
+                EfecteDeRecompensa.Instancia.LlancarDesDe(TipusDeMoneda.Doblers, origen, b.DoblersDeTemps(efecte.quantitat * 60));
+            AvisBreu.Mostrar(TextosDeBotiga.Descripcio(efecte));
+            Refrescar();
         }
 
         private static Element Objecte(Color color, string cantonada, string titol) =>

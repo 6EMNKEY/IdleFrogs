@@ -15,7 +15,8 @@ namespace IdleFrogs.Game
         TicketComu,         // quantitat = tickets comuns de l'arena (D–A)
         TicketPremium,      // quantitat = tickets prèmium de l'arena (D–SSS)
         PuntsDeRecerca,     // quantitat = punts del color de 'paisDelsPunts'
-        Doblers             // quantitat = monedes, fixes (la primera recompensa diària, a la guia)
+        Doblers,            // quantitat = monedes, fixes (la primera recompensa diària, a la guia)
+        Objecte             // quantitat = quants 'objecte' (poció o sac) a l'inventari
     }
 
     public enum EfectePermanent { X2Ingressos, SenseAnuncis, OfflineX2 }
@@ -49,6 +50,10 @@ namespace IdleFrogs.Game
         [Header("Punts de recerca")]
         [Tooltip("La zona del país (el color) dels punts: 0 = el primer")]
         [Min(0)] public int paisDelsPunts;
+
+        [Header("Objecte (poció o sac d'or)")]
+        [Tooltip("Va a l'inventari; quantitat = quants (0 = 1)")]
+        public ObjecteDInventariSO objecte;
 
         [Header("Regal a l'atzar")]
         [Tooltip("Pes quan el producte en dona una a l'atzar")]
