@@ -114,6 +114,28 @@ namespace IdleFrogs.UI
             return string.Join("\n", linies).TrimEnd('\n');
         }
 
+        // La bombolla del "?": el que dona el pack i les condicions (Detall) i, a sota,
+        // per a què serveix cada cosa que hi ha (un cop cada tipus).
+        public static string Explicacio(ProducteDeBotiga p)
+        {
+            if (p == null) return string.Empty;
+            var linies = new List<string> { Detall(p) };
+            var vistes = new HashSet<string>();
+            foreach (Recompensa r in p.recompenses)
+            {
+                if (r == null) continue;
+                string clau = r.tipus == TipusDeRecompensa.Permanent
+                    ? "rec.explica.perm." + r.efectePermanent
+                    : "rec.explica." + r.tipus;
+                if (!vistes.Add(clau)) continue;
+                string text = Textos.T(clau);
+                if (text == clau) continue; // sense explicació
+                if (vistes.Count == 1) linies.Add(string.Empty);
+                linies.Add("<color=#FFDB73>" + Descripcio(r) + "</color>: " + text);
+            }
+            return string.Join("\n", linies).Trim('\n');
+        }
+
         public static string Nom(ProducteDeBotiga p)
         {
             if (p == null) return string.Empty;
